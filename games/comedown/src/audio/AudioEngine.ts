@@ -4,6 +4,10 @@ export class AudioEngine {
   private ambientNodes: AudioNode[] = [];
   private started = false;
 
+  ready(): boolean {
+    return this.ctx?.state === 'running';
+  }
+
   async unlock(): Promise<void> {
     if (!this.ctx) {
       this.ctx = new AudioContext();
@@ -156,5 +160,15 @@ export class AudioEngine {
 
   sfxUi(): void {
     this.tone(300, 0.05, 'sine', 0.03);
+  }
+
+  sfxWheels(speed: number): void {
+    if (speed < 1.2) return;
+    this.tone(70 + speed * 8, 0.08, 'sawtooth', 0.018);
+  }
+
+  sfxBail(): void {
+    this.tone(80, 0.16, 'square', 0.07);
+    this.tone(140, 0.1, 'sawtooth', 0.04, 0.04);
   }
 }

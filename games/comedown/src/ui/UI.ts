@@ -11,6 +11,8 @@ export type OverlayKind =
   | 'encounter'
   | 'stash'
   | 'settings'
+  | 'gunshop'
+  | 'inventory'
   | 'none';
 
 export interface HudState {
@@ -28,6 +30,7 @@ export interface HudState {
   gang: number;
   stamina: number;
   maxStamina: number;
+  ammo: number | null;
 }
 
 export class UI {
@@ -60,6 +63,8 @@ export class UI {
   onPerk: ((id: PerkId) => void) | null = null;
   onEncounterChoice: ((choice: string) => void) | null = null;
   onStashAction: ((action: string) => void) | null = null;
+  onGunShop: ((choice: string) => void) | null = null;
+  onInventory: ((choice: string) => void) | null = null;
   onShowSettings: (() => void) | null = null;
   onSettingsChange: ((settings: GameSettings) => void) | null = null;
   private tape: HTMLElement | null = null;
@@ -91,10 +96,10 @@ export class UI {
         </div>
         <div class="crosshair"></div>
         <div class="prompt" id="prompt"></div>
-        <div class="speech" id="speech"><div class="who" id="speech-who"></div><div class="line" id="speech-line"></div></div>
         <div class="heat-banner" id="heat">WANTED</div>
-        <div class="toast" id="toast"></div>
       </div>
+      <div class="speech" id="speech"><div class="who" id="speech-who"></div><div class="line" id="speech-line"></div></div>
+      <div class="toast" id="toast"></div>
       <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
       <div class="fade-black" id="fade"></div>
     `;
@@ -155,7 +160,7 @@ export class UI {
     this.meta.innerHTML = `
       CASH <strong>$${Math.floor(s.cash)}</strong><br/>
       PRODUCT <strong>${s.product}</strong> · SCRAP <strong>${s.scrap}</strong><br/>
-      WEAPON <strong>${s.weapon}</strong> · HEAT <strong>${Math.floor(s.heat)}</strong><br/>
+      WEAPON <strong>${s.weapon}</strong>${s.ammo === null ? '' : ` · AMMO <strong>${s.ammo}</strong>`} · HEAT <strong>${Math.floor(s.heat)}</strong><br/>
       CREW <strong>${s.gang}</strong>
     `;
     this.heatBanner.classList.toggle('visible', s.heat >= 35);
@@ -242,7 +247,10 @@ export class UI {
         <li><span>Pickpocket</span><kbd>G</kbd></li>
         <li><span>Use product</span><kbd>X</kbd></li>
         <li><span>Recruit / crew orders</span><kbd>R</kbd></li>
+        <li><span>Skateboard</span><kbd>B</kbd></li>
+        <li><span>Inventory</span><kbd>I / Tab</kbd></li>
         <li><span>Pause</span><kbd>Esc</kbd></li>
+        <li><span>Mobile</span><kbd>Stick, look drag, on-screen buttons</kbd></li>
       </ul>
       <div class="btn-row">
         <button class="btn" id="btn-back">${fromPause ? 'Back' : 'Back to Title'}</button>
@@ -330,12 +338,19 @@ export class UI {
     });
   }
 
-  showStash(cash: number, product: number, stashCash: number, stashProduct: number): void {
+  showStash(
+    cash: number,
+    product: number,
+    stashCash: number,
+    stashProduct: number,
+    stashWeapon: string | null = null,
+    stashAmmo = 0,
+  ): void {
     this.overlayKind = 'stash';
     this.overlay.classList.add('visible');
     this.card.innerHTML = `
       <p class="logo" style="font-size:2.4rem">STASH SPOT</p>
-      <p class="blurb">Pockets: $${Math.floor(cash)} · ${product} product<br/>Buried: $${Math.floor(stashCash)} · ${stashProduct} product</p>
+      <p class="blurb">Pockets: $${Math.floor(cash)} · ${product} product<br/>Buried: $${Math.floor(stashCash)} · ${stashProduct} product<br/>Gun: ${stashWeapon ?? 'none'} · Ammo: ${stashAmmo}</p>
       <div class="btn-row">
         <button class="btn" data-stash="deposit">Bury Half</button>
         <button class="btn" data-stash="withdraw">Dig It Up</button>
@@ -344,6 +359,47 @@ export class UI {
     `;
     this.card.querySelectorAll('[data-stash]').forEach((btn) => {
       btn.addEventListener('click', () => this.onStashAction?.((btn as HTMLElement).dataset.stash!));
+    });
+  }
+
+  showGunShop(
+    cash: number,
+    level: number,
+    rows: Array<{ id: string; label: string; locked: boolean }>,
+  ): void {
+    this.overlayKind = 'gunshop';
+    this.overlay.classList.add('visible');
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:2.3rem">CLIP JOINT</p>
+      <p class="blurb">Cash $${Math.floor(cash)} · Level ${level}. Carl sells steel, not sympathy.</p>
+      <div class="btn-row">
+        ${rows
+          .map(
+            (r) =>
+              `<button class="btn ${r.locked ? 'ghost' : ''}" data-gun="${r.id}" ${r.locked ? 'disabled' : ''}>${r.label}</button>`,
+          )
+          .join('')}
+        <button class="btn ghost" data-gun="leave">Leave</button>
+      </div>
+    `;
+    this.card.querySelectorAll('[data-gun]').forEach((btn) => {
+      btn.addEventListener('click', () => this.onGunShop?.((btn as HTMLElement).dataset.gun!));
+    });
+  }
+
+  showInventory(lines: string[], weapons: Array<{ id: string; label: string }>): void {
+    this.overlayKind = 'inventory';
+    this.overlay.classList.add('visible');
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:2.3rem">POCKETS</p>
+      <p class="blurb">${lines.join('<br/>')}</p>
+      <div class="btn-row">
+        ${weapons.map((w) => `<button class="btn" data-inv="${w.id}">${w.label}</button>`).join('')}
+        <button class="btn ghost" data-inv="leave">Close</button>
+      </div>
+    `;
+    this.card.querySelectorAll('[data-inv]').forEach((btn) => {
+      btn.addEventListener('click', () => this.onInventory?.((btn as HTMLElement).dataset.inv!));
     });
   }
 

@@ -134,6 +134,42 @@ export function cameraInside(x: number, y: number, z: number, colliders: AABB[])
   return false;
 }
 
+/** Sphere-cast along a camera boom. Returns the clear fraction, 0..1. */
+export function cameraSphere(
+  fromX: number,
+  fromY: number,
+  fromZ: number,
+  toX: number,
+  toY: number,
+  toZ: number,
+  radius: number,
+  colliders: AABB[],
+): number {
+  let best = 1;
+  const steps = 10;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const x = fromX + (toX - fromX) * t;
+    const y = fromY + (toY - fromY) * t;
+    const z = fromZ + (toZ - fromZ) * t;
+    for (const box of colliders) {
+      const minY = (box.minY ?? 0) - radius;
+      const maxY = (box.maxY ?? 8) + radius;
+      if (y < minY || y > maxY) continue;
+      const cx = Math.max(box.minX, Math.min(x, box.maxX));
+      const cz = Math.max(box.minZ, Math.min(z, box.maxZ));
+      const dx = x - cx;
+      const dz = z - cz;
+      if (dx * dx + dz * dz < radius * radius) {
+        best = Math.min(best, Math.max(0, t - 1 / steps));
+        return best;
+      }
+    }
+  }
+  const line = cameraBlocked(fromX, fromY, fromZ, toX, toY, toZ, colliders);
+  return Math.min(best, line);
+}
+
 export function cameraBlocked(
   fromX: number,
   fromY: number,

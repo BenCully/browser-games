@@ -48,7 +48,37 @@ POOL_VOICE = {
     "player_hurt": ("am_adam", 1.22, "player"),
     "ambient_npc": ("af_sarah", 1.08, "civilian"),
     "bump_bark": ("am_eric", 1.32, "civilian"),
+    "gun_clerk_greet": ("am_onyx", 1.06, "gun_clerk"),
+    "gun_clerk_buy": ("am_onyx", 1.04, "gun_clerk"),
+    "gun_clerk_broke": ("am_onyx", 1.08, "gun_clerk"),
+    "gun_clerk_locked": ("am_onyx", 1.02, "gun_clerk"),
+    "npc_down": ("am_eric", 1.18, "civilian"),
+    "witness_flee": ("af_sarah", 1.2, "civilian"),
+    "skate_bail": ("am_adam", 1.16, "player"),
 }
+
+TYPE_VOICE = {
+    "dealer": ("am_michael", 1.08, "dealer"),
+    "undercover": ("am_liam", 1.2, "undercover"),
+    "rival": ("am_fenrir", 1.24, "rival"),
+    "hookup": ("af_nicole", 1.1, "worker"),
+    "buyer": ("am_puck", 1.34, "fiend"),
+    "clerk": ("af_sky", 1.02, "clerk"),
+    "gun": ("bm_lewis", 1.02, "gun_clerk"),
+    "cop": ("am_onyx", 1.12, "cop"),
+    "crew": ("am_echo", 1.12, "gang"),
+    "civilian": ("am_eric", 1.1, "civilian"),
+    "player": ("am_adam", 1.08, "player"),
+}
+
+
+def voice_for(pool: str) -> tuple[str, float, str]:
+    if pool in POOL_VOICE:
+        return POOL_VOICE[pool]
+    prefix = pool.split("_", 1)[0]
+    if prefix not in TYPE_VOICE:
+        raise KeyError(pool)
+    return TYPE_VOICE[prefix]
 
 
 def parse_lines(src: str) -> dict[str, list[str]]:
@@ -80,21 +110,24 @@ def main() -> None:
         for key, lines in clean.items():
             pools[f"clean_{key}"] = lines
     OUT.mkdir(parents=True, exist_ok=True)
-    for old in list(OUT.glob("*.ogg")) + list(OUT.glob("*.mp3")):
-        old.unlink()
-    kokoro = Kokoro(str(MODEL), str(VOICES))
+    manifest_path = OUT / "manifest.json"
     manifest: dict[str, dict] = {}
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+    kokoro = Kokoro(str(MODEL), str(VOICES))
     idx = 0
     for pool, lines in pools.items():
         voice_key = pool[6:] if pool.startswith("clean_") else pool
-        voice, speed, fx = POOL_VOICE[voice_key]
+        voice, speed, fx = voice_for(voice_key)
         for i, text in enumerate(lines):
-            if text in manifest:
+            stem = f"{pool}_{i:02d}"
+            mp3 = OUT / f"{stem}.mp3"
+            expected = f"voices/{stem}.mp3"
+            cached = manifest.get(text) or {}
+            if cached.get("file") == expected and mp3.exists():
                 continue
             idx += 1
-            stem = f"{pool}_{i:02d}"
             wav = OUT / f"{stem}.wav"
-            mp3 = OUT / f"{stem}.mp3"
             samples, sr = kokoro.create(text, voice=voice, speed=speed, lang="en-us")
             sf.write(wav, samples, sr)
             subprocess.check_call(
@@ -112,7 +145,7 @@ def main() -> None:
                     "-c:a",
                     "libmp3lame",
                     "-b:a",
-                    "64k",
+                    "48k",
                     str(mp3),
                 ],
                 stdout=subprocess.DEVNULL,

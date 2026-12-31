@@ -10,6 +10,7 @@ export type CharacterStyle =
   | 'worker'
   | 'rival'
   | 'clerk'
+  | 'gun_clerk'
   | 'gang';
 
 interface Parts {
@@ -567,6 +568,16 @@ export function attachWeaponMesh(holder: THREE.Group, weapon: string): void {
       new THREE.BoxGeometry(0.04, 0.45, 0.08),
       new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 0.8, roughness: 0.25 }),
     );
+  } else if (weapon === 'shotgun') {
+    mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.1, 0.72),
+      new THREE.MeshStandardMaterial({ color: 0x3a2a1c, metalness: 0.35, roughness: 0.55 }),
+    );
+  } else if (weapon === 'smg') {
+    mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.16, 0.48),
+      new THREE.MeshStandardMaterial({ color: 0x2a3034, metalness: 0.55, roughness: 0.4 }),
+    );
   } else {
     mesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.08, 0.12, 0.32),
@@ -578,7 +589,7 @@ export function attachWeaponMesh(holder: THREE.Group, weapon: string): void {
   const parts = holder.userData.parts as { foreR?: THREE.Object3D } | undefined;
   const hand = parts?.foreR ?? holder;
   mesh.position.set(0.02, -0.28, 0.06);
-  mesh.rotation.x = weapon === 'pistol' ? Math.PI / 2 : 0.9;
+  mesh.rotation.x = weapon === 'pistol' || weapon === 'shotgun' || weapon === 'smg' ? Math.PI / 2 : 0.9;
   hand.add(mesh);
 }
 
@@ -700,6 +711,18 @@ const LOOKS: Record<
     iris: 0x3a4a32,
     hat: 'cap',
     sleeves: true,
+  },
+  gun_clerk: {
+    skin: 0xc9a07a,
+    shirt: 0x4a3028,
+    pants: 0x2c3036,
+    hair: 0x1c1410,
+    accent: 0xc45a2a,
+    bulk: 0.52,
+    iris: 0x3a3020,
+    hat: 'beanie',
+    sleeves: true,
+    chain: true,
   },
   gang: {
     skin: 0x7a5438,
