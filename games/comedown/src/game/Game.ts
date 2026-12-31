@@ -95,12 +95,18 @@ export class Game {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     const unlockOnce = () => {
-      void this.unlockMedia();
-      window.removeEventListener('pointerdown', unlockOnce);
-      window.removeEventListener('touchstart', unlockOnce);
+      void this.unlockMedia().then(() => {
+        if (!this.audio.ready()) return;
+        window.removeEventListener('pointerdown', unlockOnce);
+        window.removeEventListener('touchend', unlockOnce);
+        window.removeEventListener('click', unlockOnce);
+        window.removeEventListener('keydown', unlockOnce);
+      });
     };
     window.addEventListener('pointerdown', unlockOnce);
-    window.addEventListener('touchstart', unlockOnce, { passive: true });
+    window.addEventListener('touchend', unlockOnce);
+    window.addEventListener('click', unlockOnce);
+    window.addEventListener('keydown', unlockOnce);
     this.ui.showTitle(!!loadSave());
     if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) this.exposeDebug();
     this.loop();
@@ -171,7 +177,7 @@ export class Game {
   }
 
   private async beginPlay(): Promise<void> {
-    await this.unlockMedia();
+    void Promise.race([this.unlockMedia(), new Promise((resolve) => window.setTimeout(resolve, 400))]);
     this.resetWorldActors();
     this.applySaveToPlayer();
     this.mode = 'play';
@@ -189,6 +195,7 @@ export class Game {
       this.scene.remove(n.mesh);
     }
     this.npcs = spawnRoster(this.scene);
+    this.world.clearDrops();
     for (const it of this.world.interactables) {
       it.taken = false;
       it.mesh.visible = it.kind === 'stash' ? (this.save.perks.stash ?? 0) > 0 : true;
@@ -325,7 +332,7 @@ export class Game {
       gang: this.npcs.filter((n) => n.recruited).length,
       stamina: this.player.stamina,
       maxStamina: this.player.maxStamina,
-      ammo: WEAPONS[this.player.weapon].isRanged ? (this.save.ammo[this.player.weapon] ?? 0) : 0,
+      ammo: WEAPONS[this.player.weapon].isRanged ? (this.save.ammo[this.player.weapon] ?? 0) : null,
     });
     const choices = this.perkChoices();
     this.ui.showLevelUp(this.save.level, choices.length ? choices : PERKS.slice(0, 3), this.save.perks);
@@ -378,9 +385,9 @@ export class Game {
     this.pendingLevel = false;
     this.input.exitLock();
     stopSpeaking();
-    this.ui.showHud(false);
-    this.say(null, 'player_die', 'player');
     this.ui.showGameOver(reason);
+    this.say(null, 'player_die', 'player');
+    this.ui.showHud(false);
     clearSave();
   }
 
@@ -396,6 +403,11 @@ export class Game {
     const profile =
       kind === 'undercover' ? 'undercover' : kind === 'hookup' ? 'worker' : kind === 'crew' ? 'gang' : kind === 'gun' ? 'gun_clerk' : kind;
     this.say(npc, `${kind}_${ctx}`, profile);
+  }
+
+  private hasLineOfSight(x: number, z: number): boolean {
+    const headY = this.player.y + (this.player.crouching ? 1.02 : 1.48);
+    return cameraBlocked(this.player.x, headY, this.player.z, x, headY, z, this.world.colliders) >= 0.99;
   }
 
   private facingScore(x: number, z: number): number {
@@ -420,6 +432,7 @@ export class Game {
       const d = dist2(this.player.x, this.player.z, it.x, it.z);
       if (d >= bestD) continue;
       if (this.facingScore(it.x, it.z) < 0.15 && d > 0.7 * 0.7) continue;
+      if (!this.hasLineOfSight(it.x, it.z)) continue;
       bestD = d;
       best = it;
     }
@@ -435,6 +448,7 @@ export class Game {
       if (d > max) continue;
       const face = this.facingScore(n.x, n.z);
       if (face < 0.28 && d > 0.85) continue;
+      if (!this.hasLineOfSight(n.x, n.z)) continue;
       const score = face * 2 - d;
       if (score > bestScore) {
         bestScore = score;
@@ -492,6 +506,7 @@ export class Game {
       it.taken = true;
       it.mesh.visible = false;
       this.giveWeapon(it.weapon);
+      this.ensureAmmo(it.weapon);
       this.audio.sfxPickup();
       this.ui.toastMsg(`Picked up ${WEAPONS[it.weapon].name}`);
       return;
@@ -550,8 +565,18 @@ export class Game {
       return;
     }
     if (it.kind === 'gunshop') {
+      const clerk = this.npcs.find((n) => n.role === 'gun_clerk');
+      if (!clerk || clerk.state === 'down') {
+        this.ui.toastMsg('Clip Joint is closed. Carl is face-down.');
+        return;
+      }
       this.openGunShop();
     }
+  }
+
+  private ensureAmmo(id: WeaponId): void {
+    if (!WEAPONS[id].isRanged) return;
+    if ((this.save.ammo[id] ?? 0) <= 0) this.save.ammo[id] = 6;
   }
 
   private giveWeapon(id: WeaponId): void {
@@ -773,6 +798,7 @@ export class Game {
       }
       if (this.player.weapon !== 'fists' && !this.save.stashWeapon) {
         this.save.stashWeapon = this.player.weapon;
+        this.save.ownedWeapons = this.save.ownedWeapons.filter((id) => id !== this.player.weapon);
         this.player.setWeapon('fists');
         this.save.weapon = 'fists';
       }
@@ -796,16 +822,23 @@ export class Game {
     this.resume();
   }
 
-  private openGunShop(): void {
+  private openGunShop(greet = true): void {
     const clerk = this.npcs.find((n) => n.role === 'gun_clerk');
-    if (clerk) this.sayNpc(clerk, 'greet');
+    if (!clerk || clerk.state === 'down') {
+      this.ui.toastMsg('Clip Joint is closed. Carl is face-down.');
+      this.resume();
+      return;
+    }
+    if (greet) this.sayNpc(clerk, 'greet');
     this.mode = 'overlay';
     this.input.exitLock();
     const rows = [
       ...SHOP_GUNS.map((g) => ({
         id: `buy-${g.id}`,
-        label: `${WEAPONS[g.id].name} $${g.price} · Lv ${g.level}`,
-        locked: this.save.level < g.level,
+        label: this.save.ownedWeapons.includes(g.id)
+          ? `${WEAPONS[g.id].name} · Owned`
+          : `${WEAPONS[g.id].name} $${g.price} · Lv ${g.level}`,
+        locked: this.save.level < g.level || this.save.ownedWeapons.includes(g.id),
       })),
       ...AMMO_PACKS.map((a) => ({
         id: `ammo-${a.id}`,
@@ -829,14 +862,19 @@ export class Game {
         this.resume();
         return;
       }
+      if (this.save.ownedWeapons.includes(id)) {
+        this.ui.toastMsg('You already own that.');
+        this.openGunShop(false);
+        return;
+      }
       if (this.save.level < gun.level) {
-        if (clerk) this.sayNpc(clerk, 'greet');
-        this.openGunShop();
+        this.ui.toastMsg('Carl wants a higher level.');
+        this.openGunShop(false);
         return;
       }
       if (this.player.cash < gun.price) {
-        if (clerk) this.sayNpc(clerk, 'deal');
-        this.openGunShop();
+        this.ui.toastMsg('Not enough cash.');
+        this.openGunShop(false);
         return;
       }
       this.player.cash -= gun.price;
@@ -847,7 +885,7 @@ export class Game {
       this.say(null, 'player_deal', 'player');
       this.ui.toastMsg(`Bought ${WEAPONS[id].name}`);
       this.persist();
-      this.openGunShop();
+      this.openGunShop(false);
       return;
     }
     if (choice.startsWith('ammo-')) {
@@ -858,8 +896,8 @@ export class Game {
         return;
       }
       if (this.player.cash < pack.price) {
-        if (clerk) this.sayNpc(clerk, 'deal');
-        this.openGunShop();
+        this.ui.toastMsg('Not enough cash.');
+        this.openGunShop(false);
         return;
       }
       this.player.cash -= pack.price;
@@ -868,7 +906,7 @@ export class Game {
       if (clerk) this.sayNpc(clerk, 'deal');
       this.ui.toastMsg(`+${pack.rounds} rounds`);
       this.persist();
-      this.openGunShop();
+      this.openGunShop(false);
     }
   }
 
@@ -990,10 +1028,11 @@ export class Game {
       const dist = Math.hypot(dx, dz);
       if (dist > w.range) continue;
       const facing = Math.atan2(dx, dz);
-      let diff = facing - this.player.yaw;
+      let diff = facing - (w.isRanged ? this.camYaw : this.player.yaw);
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       if (Math.abs(diff) > (w.isRanged ? 0.35 : 0.9)) continue;
+      if (w.isRanged && !this.hasLineOfSight(n.x, n.z)) continue;
       if (dist < targetDist) {
         target = n;
         targetDist = dist;
@@ -1007,7 +1046,7 @@ export class Game {
       if (n.role === 'wanderer' || n.role === 'buyer' || n.role === 'clerk') {
         this.save.heat = Math.min(100, this.save.heat + 12);
       }
-      if (n.role === 'cop_patrol' || n.truth === 'cop') {
+      if (n.role === 'cop_patrol' || n.truth === 'cop' || n.role === 'gun_clerk') {
         this.save.heat = Math.min(100, this.save.heat + 22);
       }
       if (down) this.onNpcKilled(n);
@@ -1021,10 +1060,11 @@ export class Game {
     this.sayNpc(n, 'die');
     if (n.weaponDrop && Math.random() < 0.7) {
       this.giveWeapon(n.weaponDrop);
+      this.ensureAmmo(n.weaponDrop);
       this.ui.toastMsg(`Took ${WEAPONS[n.weaponDrop].name} off ${n.name}`);
     }
     const loot = 6 + Math.floor(Math.random() * 14);
-    this.world.spawnDrop(n.x + 0.4, n.z, loot);
+    this.world.spawnDrop(n.x + 0.4, n.z, loot, this.world.colliders, this.world.bounds);
     this.ui.toastMsg(`${n.name} dropped $${loot}`);
     const civilian = n.role === 'wanderer' || n.role === 'buyer' || n.role === 'clerk' || n.role === 'worker' || n.role === 'gun_clerk';
     this.save.heat = Math.min(100, this.save.heat + (n.role === 'cop_patrol' ? 34 : civilian ? 22 : 14));
@@ -1038,9 +1078,13 @@ export class Game {
       }
     }
     const witness = this.npcs.find((o) => o !== n && o.state === 'flee');
-    if (witness) this.sayNpc(witness, 'ambient');
+    if (witness) {
+      window.setTimeout(() => {
+        if (this.mode === 'play' && witness.state === 'flee') this.sayNpc(witness, 'ambient');
+      }, 1600);
+    }
     if (n.recruited) this.ui.toastMsg(`${n.name} is down. Crew respawns later.`);
-    this.audio.playSirenWhoop();
+    if (witness || n.role === 'cop_patrol' || this.save.heat >= 35) this.audio.playSirenWhoop();
   }
 
   private stealFrom(npc: NPC): void {
@@ -1085,7 +1129,7 @@ export class Game {
         if (h.state !== 'fight' && h.state !== 'chase') continue;
         if (Math.hypot(g.x - h.x, g.z - h.z) < 1.8 && g.attackCd <= 0) {
           g.attackCd = 0.9;
-          h.takeDamage(9);
+          if (h.takeDamage(9)) this.onNpcKilled(h);
         }
       }
       if (g.state === 'fight' || Math.hypot(g.x - this.player.x, g.z - this.player.z) < 10) {
@@ -1246,57 +1290,48 @@ export class Game {
     const height = this.player.y + 2.05 + this.camPitch * 1.15 - crouchDrop;
     const leanSide = this.leanAmt * 1.45;
 
-    const sample = (yawOff: number, boom: number, camH: number, side: number) => {
-      const yaw = this.camYaw + yawOff;
-      const px = this.player.x - Math.sin(yaw) * boom + sideX * side;
-      const pz = this.player.z - Math.cos(yaw) * boom + sideZ * side;
-      let hit = cameraSphere(this.player.x, headY, this.player.z, px, camH, pz, 0.28, this.world.colliders);
-      if (cameraInside(px, camH, pz, this.world.colliders)) hit = Math.min(hit, 0.04);
-      return { px, pz, camH, hit, boom, yawOff, side };
-    };
-
-    const clearBoom = (yawOff: number, camH: number, side: number) => {
-      const far = sample(yawOff, dist, camH, side);
-      if (far.hit >= 0.995) return far;
-      let lo = 0.55;
-      let hi = dist;
-      for (let i = 0; i < 8; i++) {
-        const mid = (lo + hi) * 0.5;
-        const probe = sample(yawOff, mid, camH, side);
-        if (probe.hit >= 0.995) lo = mid;
-        else hi = mid;
-      }
-      return sample(yawOff, Math.max(0.7, lo - 0.06), camH, side);
-    };
-
-    const hit = cameraBlocked(
+    const cy = Math.min(height, lookY + 1.45);
+    const hit = cameraSphere(
       this.player.x,
       headY,
       this.player.z,
       this.player.x - Math.sin(this.camYaw) * dist + sideX * leanSide,
-      height,
+      cy,
       this.player.z - Math.cos(this.camYaw) * dist + sideZ * leanSide,
+      0.28,
       this.world.colliders,
     );
     const targetBoom = Math.max(0.45, hit * dist - 0.18);
-    if (targetBoom < this.camBoom) this.camBoom = targetBoom;
-    else this.camBoom += (targetBoom - this.camBoom) * (1 - Math.exp(-8 * this.frameDt));
+    const boomRate = targetBoom < this.camBoom ? 16 : 8;
+    this.camBoom += (targetBoom - this.camBoom) * (1 - Math.exp(-boomRate * this.frameDt));
     let cx = this.player.x - Math.sin(this.camYaw) * this.camBoom + sideX * leanSide;
     let cz = this.player.z - Math.cos(this.camYaw) * this.camBoom + sideZ * leanSide;
-    const cy = Math.min(height, lookY + 1.45);
     if (cameraInside(cx, cy, cz, this.world.colliders)) {
-      this.camBoom = Math.max(0.45, this.camBoom * 0.72);
+      this.camBoom = Math.max(0.45, this.camBoom * 0.82);
       cx = this.player.x - Math.sin(this.camYaw) * this.camBoom + sideX * leanSide;
       cz = this.player.z - Math.cos(this.camYaw) * this.camBoom + sideZ * leanSide;
     }
-    if (this.player.x > -2.4 && this.player.x < 5.4 && this.player.z > 23.7 && this.player.z < 30.3) {
-      cx = Math.max(-1.8, Math.min(4.8, cx));
-      cz = Math.max(24.1, Math.min(29.8, cz));
+    if (this.player.x > 12.7 && this.player.x < 20.3 && this.player.z > 20.4 && this.player.z < 26.6) {
+      cx = Math.max(12.9, Math.min(20.1, cx));
+      cz = Math.max(20.6, Math.min(26.4, cz));
     }
     const follow = 1 - Math.exp(-14 * this.frameDt);
     this.camX += (cx - this.camX) * follow;
     this.camY += (cy - this.camY) * follow;
     this.camZ += (cz - this.camZ) * follow;
+    if (cameraInside(this.camX, this.camY, this.camZ, this.world.colliders)) {
+      for (let step = 0.2; step <= 1; step += 0.2) {
+        const tx = this.player.x + (this.camX - this.player.x) * (1 - step);
+        const ty = this.player.y + 1.4 + (this.camY - this.player.y - 1.4) * (1 - step);
+        const tz = this.player.z + (this.camZ - this.player.z) * (1 - step);
+        if (!cameraInside(tx, ty, tz, this.world.colliders)) {
+          this.camX = tx;
+          this.camY = ty;
+          this.camZ = tz;
+          break;
+        }
+      }
+    }
     this.world.fadeFrom(this.camX, this.camZ, this.player.x, this.player.z);
     this.camera.up.set(0, 1, 0);
     this.camera.position.set(this.camX, this.camY, this.camZ);
@@ -1323,13 +1358,18 @@ export class Game {
     const dt = Math.min(0.05, this.clock.getDelta());
     this.frameDt = dt;
     this.input.gameplay = this.mode === 'play';
+    this.touch.sync(this.mode === 'play');
     this.time += dt;
     this.world.update(dt, this.time);
 
     if (this.input.pausePressed) {
       if (this.mode === 'play') this.pause();
       else if (this.mode === 'pause') this.resume();
+      else if (this.mode === 'overlay' && ['inventory', 'gunshop', 'stash', 'encounter'].includes(this.ui.overlayKind)) {
+        this.resume();
+      }
     }
+    if (this.input.inventoryPressed && this.mode === 'overlay' && this.ui.overlayKind === 'inventory') this.resume();
 
     if (this.mode === 'play') {
       if (this.pendingLevel) {
@@ -1450,7 +1490,7 @@ export class Game {
           gang: this.npcs.filter((n) => n.recruited).length,
           stamina: this.player.stamina,
           maxStamina: this.player.maxStamina,
-          ammo: WEAPONS[this.player.weapon].isRanged ? (this.save.ammo[this.player.weapon] ?? 0) : 0,
+          ammo: WEAPONS[this.player.weapon].isRanged ? (this.save.ammo[this.player.weapon] ?? 0) : null,
         });
         this.lastAutosave += dt;
         if (this.lastAutosave > 8) {

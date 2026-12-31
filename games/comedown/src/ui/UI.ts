@@ -30,7 +30,7 @@ export interface HudState {
   gang: number;
   stamina: number;
   maxStamina: number;
-  ammo: number;
+  ammo: number | null;
 }
 
 export class UI {
@@ -96,10 +96,10 @@ export class UI {
         </div>
         <div class="crosshair"></div>
         <div class="prompt" id="prompt"></div>
-        <div class="speech" id="speech"><div class="who" id="speech-who"></div><div class="line" id="speech-line"></div></div>
         <div class="heat-banner" id="heat">WANTED</div>
-        <div class="toast" id="toast"></div>
       </div>
+      <div class="speech" id="speech"><div class="who" id="speech-who"></div><div class="line" id="speech-line"></div></div>
+      <div class="toast" id="toast"></div>
       <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
       <div class="fade-black" id="fade"></div>
     `;
@@ -160,7 +160,7 @@ export class UI {
     this.meta.innerHTML = `
       CASH <strong>$${Math.floor(s.cash)}</strong><br/>
       PRODUCT <strong>${s.product}</strong> · SCRAP <strong>${s.scrap}</strong><br/>
-      WEAPON <strong>${s.weapon}</strong> · AMMO <strong>${s.ammo}</strong> · HEAT <strong>${Math.floor(s.heat)}</strong><br/>
+      WEAPON <strong>${s.weapon}</strong>${s.ammo === null ? '' : ` · AMMO <strong>${s.ammo}</strong>`} · HEAT <strong>${Math.floor(s.heat)}</strong><br/>
       CREW <strong>${s.gang}</strong>
     `;
     this.heatBanner.classList.toggle('visible', s.heat >= 35);

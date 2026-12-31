@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AABB } from './Collision';
+import { resolveWorld, type AABB } from './Collision';
 import type { WeaponId } from './types';
 
 export interface Interactable {
@@ -134,16 +134,10 @@ export class World {
   }
 
   private buildGround(): void {
-    const asphalt = this.mat(0x2a2e34, { roughness: 0.38, metalness: 0.18 });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), asphalt);
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
-
     const sidewalk = this.mat(0x454850, { roughness: 0.7 });
     const sw = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), sidewalk);
     sw.rotation.x = -Math.PI / 2;
-    sw.position.y = 0;
+    sw.position.y = 0.01;
     sw.receiveShadow = true;
     this.scene.add(sw);
 
@@ -219,7 +213,11 @@ export class World {
           n = (n * 1103515245 + 12345) >>> 0;
           const roll = n % 10;
           const mat = roll < 3 ? lit : roll < 7 ? dark : boarded;
-          const win = new THREE.Mesh(this.windowPlane, mat);
+          const win = new THREE.Mesh(this.windowPlane, mat.clone());
+          win.userData.fadeX = x;
+          win.userData.fadeZ = z;
+          win.userData.fadeR = Math.max(w, d) * 0.55;
+          this.occluders.push(win);
           const along = -face.span / 2 + 1.1 + c * ((face.span - 1.6) / Math.max(1, cols - 1 || 1));
           const y = 1.6 + r * 2.2;
           if (y > h - 0.8) continue;
@@ -242,8 +240,16 @@ export class World {
     this.addWindows(x, z, w, d, h, seed);
     const roof = this.addBox(x, h + 0.12, z, w + 0.3, 0.24, d + 0.3, this.mat(0x1c1e22), false);
     roof.castShadow = true;
+    roof.userData.fadeX = x;
+    roof.userData.fadeZ = z;
+    roof.userData.fadeR = Math.max(w, d) * 0.55;
+    this.occluders.push(roof);
     if (seed % 3 === 0) {
-      this.addBox(x + w * 0.2, h + 1.1, z - d * 0.15, 1.2, 1.8, 1.2, this.mat(0x2a2c30), false);
+      const top = this.addBox(x + w * 0.2, h + 1.1, z - d * 0.15, 1.2, 1.8, 1.2, this.mat(0x2a2c30), false);
+      top.userData.fadeX = x;
+      top.userData.fadeZ = z;
+      top.userData.fadeR = Math.max(w, d) * 0.55;
+      this.occluders.push(top);
     }
   }
 
@@ -795,38 +801,62 @@ export class World {
     const { camX, camZ, playerX, playerZ } = this.fadeCam;
     for (const mesh of this.occluders) {
       const mat = mesh.material as THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean };
-      const dx = mesh.position.x - camX;
-      const dz = mesh.position.z - camZ;
-      const half = Math.max(mesh.scale.x, mesh.scale.z) * 0.55;
+      const ox = (mesh.userData.fadeX as number | undefined) ?? mesh.position.x;
+      const oz = (mesh.userData.fadeZ as number | undefined) ?? mesh.position.z;
+      const dx = ox - camX;
+      const dz = oz - camZ;
+      const half = (mesh.userData.fadeR as number | undefined) ?? Math.max(mesh.scale.x, mesh.scale.z) * 0.55;
       const nearCam = Math.hypot(dx, dz) < half + 1.4;
       const between =
-        Math.min(camX, playerX) - half < mesh.position.x &&
-        mesh.position.x < Math.max(camX, playerX) + half &&
-        Math.min(camZ, playerZ) - half < mesh.position.z &&
-        mesh.position.z < Math.max(camZ, playerZ) + half;
+        Math.min(camX, playerX) - half < ox &&
+        ox < Math.max(camX, playerX) + half &&
+        Math.min(camZ, playerZ) - half < oz &&
+        oz < Math.max(camZ, playerZ) + half;
       const hide = nearCam && between && Math.hypot(camX - playerX, camZ - playerZ) < 3.2;
+      if (mat.transparent !== hide) mat.needsUpdate = true;
       mat.transparent = hide;
       mat.opacity = hide ? 0.22 : 1;
       mat.depthWrite = !hide;
     }
   }
 
-  spawnDrop(x: number, z: number, cash: number): void {
+  spawnDrop(
+    x: number,
+    z: number,
+    cash: number,
+    colliders: { minX: number; maxX: number; minZ: number; maxZ: number }[] = [],
+    bounds: { min: number; max: number } = { min: -50, max: 50 },
+  ): void {
+    const placed = resolveWorld(x, z, 0.28, colliders, bounds);
     const mesh = this.pickupMesh(0xd4b45a, true);
-    mesh.position.set(x, 0.22, z);
+    mesh.position.set(placed.x, 0.22, placed.z);
     this.scene.add(mesh);
     this.dropSeq += 1;
-    this.interactables.push({ id: `drop-${this.dropSeq}`, kind: 'drop', mesh, x, z, cash });
+    this.interactables.push({ id: `drop-${this.dropSeq}`, kind: 'drop', mesh, x: placed.x, z: placed.z, cash });
+  }
+
+  clearDrops(): void {
+    for (let i = this.interactables.length - 1; i >= 0; i--) {
+      const it = this.interactables[i]!;
+      if (it.kind !== 'drop') continue;
+      this.scene.remove(it.mesh);
+      const mesh = it.mesh as THREE.Mesh;
+      if (!mesh.geometry?.userData?.shared) mesh.geometry?.dispose();
+      const material = mesh.material;
+      if (Array.isArray(material)) material.forEach((m) => m.dispose());
+      else material?.dispose();
+      this.interactables.splice(i, 1);
+    }
   }
 
   private buildGunShop(): void {
     const wall = this.mat(0x3a2c28, { roughness: 0.9 });
     const floor = this.mat(0x2a2420, { roughness: 0.8 });
-    const cx = 1.5;
-    const cz = 27;
+    const cx = 16.5;
+    const cz = 23.5;
     const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 7.2), floor);
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.set(cx, 0.02, cz);
+    floorMesh.position.set(cx, 0.06, cz);
     this.scene.add(floorMesh);
 
     // Hollow shop. Door gap faces the block.
@@ -850,9 +880,14 @@ export class World {
     }
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(3.4, 0.55),
-      new THREE.MeshStandardMaterial({ color: 0x1a0808, emissive: 0xff6a2a, emissiveIntensity: 1.1 }),
+      new THREE.MeshStandardMaterial({
+        map: this.textTexture('CLIP JOINT', '#ffd2a1', '#1a0808'),
+        emissive: 0xff6a2a,
+        emissiveIntensity: 0.45,
+      }),
     );
     sign.position.set(cx, 2.85, cz - 3.68);
+    sign.rotation.y = Math.PI;
     this.scene.add(sign);
     const lamp = new THREE.PointLight(0xffc090, 5, 10, 2);
     lamp.position.set(cx, 2.8, cz);
@@ -862,7 +897,7 @@ export class World {
 
   private buildSkateboards(): void {
     const spots: Array<[number, number, string]> = [
-      [16.4, -13.2, 'skate-court'],
+      [28, -30.2, 'skate-court'],
       [18.5, 1.4, 'skate-alley'],
     ];
     for (const [x, z, id] of spots) {

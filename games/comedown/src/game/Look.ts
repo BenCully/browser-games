@@ -208,6 +208,9 @@ export class TapeLook {
       transparent: src.transparent,
       opacity: src.opacity,
     });
+    toon.polygonOffset = src.polygonOffset;
+    toon.polygonOffsetFactor = src.polygonOffsetFactor;
+    toon.polygonOffsetUnits = src.polygonOffsetUnits;
     this.toonCache.set(material, toon);
     src.dispose();
     return toon;

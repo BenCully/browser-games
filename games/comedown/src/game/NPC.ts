@@ -187,11 +187,16 @@ export class NPC {
       this.downTimer -= dt;
       if (this.downTimer <= 0) {
         this.hp = this.maxHp;
-        this.state = this.recruited ? 'follow' : 'wander';
         this.x = this.homeX;
         this.z = this.homeZ;
+        this.y = 0;
         this.mesh.rotation.x = 0;
-        this.pickWander(bounds);
+        if (this.recruited) this.state = this.job === 'follow' ? 'follow' : 'work';
+        else {
+          this.state = 'wander';
+          this.pickWander(bounds);
+        }
+        this.sync();
       } else {
         this.mesh.rotation.x = -1.15;
         this.mesh.position.y = 0.28;
@@ -297,7 +302,7 @@ export function spawnRoster(scene: THREE.Scene): NPC[] {
   add('wanderer', -30, 26, 'Scrap Neighbor');
 
   add('clerk', 10, 4.6, 'Register Reggie');
-  add('gun_clerk', 1.5, 29.35, 'Clip Joint Carl');
+  add('gun_clerk', 16.5, 25.85, 'Clip Joint Carl');
 
   return list;
 }

@@ -68,6 +68,10 @@ export class Player {
     this.stamina = this.maxStamina;
     this.attackCd = 0;
     this.invuln = 0;
+    this.skating = false;
+    this.boardVx = 0;
+    this.boardVz = 0;
+    this.bailTimer = 0;
   }
 
   takeDamage(amount: number): number {
@@ -102,7 +106,12 @@ export class Player {
     if (this.skating && (this.crouching || !this.hasBoard)) this.skating = false;
 
     const wantsSprint =
-      opts.sprint && !this.crouching && !this.exhausted && this.stamina > 1 && Math.hypot(move.x, move.z) > 0.1;
+      opts.sprint &&
+      !this.skating &&
+      !this.crouching &&
+      !this.exhausted &&
+      this.stamina > 1 &&
+      Math.hypot(move.x, move.z) > 0.1;
     this.sprinting = wantsSprint;
     if (wantsSprint) {
       const drain = 22 - opts.sprintRank * 5;
@@ -128,12 +137,14 @@ export class Player {
     const wz = move.x * rightZ + -move.z * forwardZ;
     const moving = Math.hypot(wx, wz) > 0.01;
     const step = this.grounded ? PLAYER_STEP : 0.12;
+    let impact = 0;
     const substep = (dx: number, dz: number) => {
       const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (this.radius * 0.45)));
       for (let i = 0; i < steps; i++) {
         this.x += dx / steps;
         this.z += dz / steps;
         const resolved = resolveCapsule(this.x, this.z, this.y, this.radius, this.height, colliders, bounds, step);
+        impact = Math.max(impact, Math.hypot(resolved.x - this.x, resolved.z - this.z));
         this.x = resolved.x;
         this.z = resolved.z;
       }
@@ -184,7 +195,7 @@ export class Player {
     }
 
     const resolved = resolveCapsule(this.x, this.z, this.y, this.radius, this.height, colliders, bounds, step);
-    const hit = Math.hypot(resolved.x - this.x, resolved.z - this.z);
+    const hit = Math.max(impact, Math.hypot(resolved.x - this.x, resolved.z - this.z));
     const boardSpeed = Math.hypot(this.boardVx, this.boardVz);
     this.x = resolved.x;
     this.z = resolved.z;
@@ -207,7 +218,7 @@ export class Player {
       this.grounded = false;
     }
 
-    animateWalk(this.mesh, this.walkT, moving || this.skating, this.crouching);
+    animateWalk(this.mesh, this.walkT, this.skating ? false : moving, this.crouching);
     this.syncMesh();
     this.syncBoard();
   }
@@ -222,6 +233,15 @@ export class Player {
         new THREE.MeshStandardMaterial({ color: 0xc45a2a, roughness: 0.55 }),
       );
       board.add(deck);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7 });
+      for (const wz of [-0.28, 0.28]) {
+        for (const wx of [-0.1, 0.1]) {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 8), wheelMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(wx, -0.04, wz);
+          board.add(wheel);
+        }
+      }
       board.visible = false;
       scene.add(board);
       this.boardMesh = board;

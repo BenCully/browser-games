@@ -122,9 +122,9 @@ def main() -> None:
         for i, text in enumerate(lines):
             stem = f"{pool}_{i:02d}"
             mp3 = OUT / f"{stem}.mp3"
-            if text in manifest and mp3.exists():
-                continue
-            if text in manifest:
+            expected = f"voices/{stem}.mp3"
+            cached = manifest.get(text) or {}
+            if cached.get("file") == expected and mp3.exists():
                 continue
             idx += 1
             wav = OUT / f"{stem}.wav"
@@ -145,7 +145,7 @@ def main() -> None:
                     "-c:a",
                     "libmp3lame",
                     "-b:a",
-                    "64k",
+                    "48k",
                     str(mp3),
                 ],
                 stdout=subprocess.DEVNULL,

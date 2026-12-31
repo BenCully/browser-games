@@ -30,6 +30,8 @@ export class Input {
   private dragging = false;
   private lastX = 0;
   private lastY = 0;
+  private dragDist = 0;
+  private onMouseUp: () => void;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -58,22 +60,33 @@ export class Input {
         return;
       }
       if (!this.lookFallback || !this.dragging) return;
-      this.mouseDX += e.clientX - this.lastX;
-      this.mouseDY += e.clientY - this.lastY;
+      const dx = e.clientX - this.lastX;
+      const dy = e.clientY - this.lastY;
+      this.dragDist += Math.hypot(dx, dy);
+      this.mouseDX += dx;
+      this.mouseDY += dy;
       this.lastX = e.clientX;
       this.lastY = e.clientY;
     };
     this.onMouseDown = (e) => {
-      if (e.button === 0) this.attackPressed = true;
-      if (this.lookFallback) {
+      if (e.button !== 0) return;
+      if (this.lookFallback && !this.pointerLocked) {
         this.dragging = true;
+        this.dragDist = 0;
         this.lastX = e.clientX;
         this.lastY = e.clientY;
+        return;
       }
+      this.attackPressed = true;
+    };
+    this.onMouseUp = () => {
+      if (this.lookFallback && !this.pointerLocked && this.dragging && this.dragDist < 5) this.attackPressed = true;
+      this.dragging = false;
     };
     this.onLockChange = () => {
       this.pointerLocked = document.pointerLockElement === this.canvas;
-      if (!this.pointerLocked) {
+      if (this.pointerLocked) this.lookFallback = false;
+      else {
         this.keys.clear();
         this.lookFallback = true;
       }
@@ -86,9 +99,7 @@ export class Input {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('mousemove', this.onMouseMove);
-    window.addEventListener('mouseup', () => {
-      this.dragging = false;
-    });
+    window.addEventListener('mouseup', this.onMouseUp);
     window.addEventListener('blur', this.onBlur);
     document.addEventListener('visibilitychange', this.onVisibility);
     canvas.addEventListener('mousedown', this.onMouseDown);
@@ -182,6 +193,7 @@ export class Input {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('mousemove', this.onMouseMove);
+    window.removeEventListener('mouseup', this.onMouseUp);
     window.removeEventListener('blur', this.onBlur);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.canvas.removeEventListener('mousedown', this.onMouseDown);

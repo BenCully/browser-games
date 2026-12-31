@@ -16,6 +16,7 @@ export class TouchControls {
   private lookX = 0;
   private lookY = 0;
   visible = false;
+  private armed = false;
 
   constructor(parent: HTMLElement, input: Input) {
     this.input = input;
@@ -27,15 +28,17 @@ export class TouchControls {
       <div class="touch-actions">
         <button type="button" data-act="pause">II</button>
         <button type="button" data-act="inv">BAG</button>
-        <button type="button" data-act="use">USE</button>
+        <button type="button" data-act="use">HEAL</button>
         <button type="button" data-act="skate">SK8</button>
-        <button type="button" data-act="leanL">L</button>
-        <button type="button" data-act="leanR">R</button>
+        <button type="button" data-act="leanL">LN L</button>
+        <button type="button" data-act="leanR">LN R</button>
         <button type="button" data-act="crouch">LOW</button>
         <button type="button" data-act="sprint">RUN</button>
         <button type="button" data-act="jump">JMP</button>
         <button type="button" data-act="attack">HIT</button>
-        <button type="button" data-act="interact">USE F</button>
+        <button type="button" data-act="interact">TALK</button>
+        <button type="button" data-act="lift">LIFT</button>
+        <button type="button" data-act="crew">CREW</button>
       </div>
       <p class="touch-hint">Landscape plays best. Left stick moves. Drag the right side to look.</p>
     `;
@@ -43,8 +46,15 @@ export class TouchControls {
     this.stick = this.root.querySelector('#touch-stick')!;
     this.knob = this.root.querySelector('#touch-knob')!;
     this.bind();
-    this.setVisible(wantsTouch());
-    window.addEventListener('touchstart', () => this.setVisible(true), { passive: true, once: true });
+    this.armed = wantsTouch();
+    this.setVisible(false);
+    window.addEventListener(
+      'touchstart',
+      () => {
+        this.armed = true;
+      },
+      { passive: true, once: true },
+    );
     window.setTimeout(() => this.root.querySelector('.touch-hint')?.remove(), 4200);
   }
 
@@ -52,6 +62,20 @@ export class TouchControls {
     this.visible = on;
     this.root.classList.toggle('visible', on);
     document.body.classList.toggle('touch-play', on);
+    if (!on) {
+      this.stickId = null;
+      this.lookId = null;
+      this.input.touchMove.x = 0;
+      this.input.touchMove.z = 0;
+      this.input.touchSprint = false;
+      this.input.touchCrouch = false;
+      this.input.touchLean = 0;
+      this.knob.style.transform = 'translate(-50%, -50%)';
+    }
+  }
+
+  sync(playing: boolean): void {
+    this.setVisible(playing && this.armed);
   }
 
   private bind(): void {
@@ -121,6 +145,8 @@ export class TouchControls {
         if (act === 'jump') this.input.jumpPressed = true;
         if (act === 'attack') this.input.attackPressed = true;
         if (act === 'interact') this.input.interactPressed = true;
+        if (act === 'lift') this.input.pickpocketPressed = true;
+        if (act === 'crew') this.input.recruitPressed = true;
         if (act === 'use') this.input.usePressed = true;
         if (act === 'skate') this.input.skatePressed = true;
         if (act === 'pause') this.input.pausePressed = true;

@@ -4,6 +4,10 @@ export class AudioEngine {
   private ambientNodes: AudioNode[] = [];
   private started = false;
 
+  ready(): boolean {
+    return this.ctx?.state === 'running';
+  }
+
   async unlock(): Promise<void> {
     if (!this.ctx) {
       this.ctx = new AudioContext();
