@@ -1,6 +1,16 @@
 import * as THREE from 'three';
 import { CityLife } from './CityLife';
 import { resolveWorld, type AABB } from './Collision';
+import {
+  BUILDING_BLOCKS,
+  CASH_SPOTS,
+  PIGEON_HOMES,
+  PLAYER_SPAWN,
+  SCRAP_SPOTS,
+  SKATE_SPOTS,
+  STASH_SPOT,
+  WEAPON_SPOTS,
+} from './layout';
 import { ROADS, type PlacementPoint, type PlacementSnapshot } from './placement';
 import type { WeaponId } from './types';
 
@@ -63,6 +73,7 @@ export class World {
     scatter: number;
     vx: number;
     vz: number;
+    returning: boolean;
   }> = [];
   private pigeonBodies: THREE.InstancedMesh | null = null;
   private pigeonHeads: THREE.InstancedMesh | null = null;
@@ -107,10 +118,24 @@ export class World {
       });
     }
     for (const it of this.interactables) {
-      if (it.kind === 'drop' || it.kind === 'store' || it.kind === 'gunshop' || it.kind === 'bodega' || it.kind === 'traphouse' || it.kind === 'barber' || it.kind === 'scrapyard') {
-        continue;
-      }
-      points.push({ id: it.id, kind: `prop-${it.kind}`, x: it.x, z: it.z, r: it.kind === 'skate' ? 0.45 : 0.28 });
+      if (it.kind === 'drop') continue;
+      const doorway =
+        it.kind === 'store' ||
+        it.kind === 'gunshop' ||
+        it.kind === 'bodega' ||
+        it.kind === 'traphouse' ||
+        it.kind === 'barber' ||
+        it.kind === 'scrapyard';
+      const indoor = it.kind === 'gunshop' || it.kind === 'bodega' || it.kind === 'traphouse' || it.kind === 'barber';
+      points.push({
+        id: it.id,
+        kind: `prop-${it.kind}`,
+        x: it.x,
+        z: it.z,
+        r: it.kind === 'skate' || it.kind === 'stash' ? 0.45 : 0.28,
+        indoor,
+        doorway,
+      });
     }
     for (const prop of this.life.placedProps) {
       points.push(prop);
@@ -124,8 +149,10 @@ export class World {
       roads: ROADS,
       doors: this.doors,
       interiors: this.interiors,
+      colliders: this.colliders,
       points,
       alleyVines: this.life.alleyVineCount,
+      alleyVineGap: this.life.alleyVineGap,
       foliageFrontOnly: this.foliageFrontOnly(),
     };
   }
@@ -346,25 +373,7 @@ export class World {
   }
 
   private buildBuildings(): void {
-    const blocks: Array<[number, number, number, number, number, number]> = [
-      [-22, -22, 16, 16, 11, 1],
-      [-22, -8, 16, 8, 8, 2],
-      [-8, -22, 8, 16, 9, 3],
-      [26.2, -22, 10, 16, 12, 4],
-      [26.2, -8, 10, 8, 7, 5],
-      [8, -22, 8, 16, 10, 6],
-      [-22, 22, 16, 16, 9, 7],
-      [-22, 10, 16, 8, 8, 8],
-      [-8, 22, 8, 16, 11, 9],
-      [8, 14, 8, 10, 6, 10],
-      [-36, -22, 10, 18, 8, 11],
-      [-36, 8, 10, 14, 7, 12],
-      [36, -8, 10, 18, 9, 13],
-      [36, 18, 10, 14, 8, 14],
-      [-8, 36, 10, 10, 7, 15],
-      [14, 36, 12, 10, 8, 16],
-    ];
-    for (const [x, z, w, d, h, seed] of blocks) this.addBuilding(x, z, w, d, h, seed);
+    for (const [x, z, w, d, h, seed] of BUILDING_BLOCKS) this.addBuilding(x, z, w, d, h, seed);
 
     // Fire escape on one two-flat
     const esc = this.mat(0x3a3a3a, { metalness: 0.6, roughness: 0.4 });
@@ -588,36 +597,14 @@ export class World {
   }
 
   private buildPickups(): void {
-    const scraps: Array<[number, number]> = [
-      [-31.6, 26.2],
-      [-34, 26.4],
-      [-31.8, 25.6],
-      [32.4, 6.4],
-      [33, 10],
-      [19, -10],
-      [19.5, 12],
-      [-12.6, 8.0],
-      [13.4, -18],
-      [26.2, -32.4],
-      [-13.2, 26.4],
-      [11.2, 26.4],
-      [-32.4, 16.4],
-      [13.4, -12.6],
-    ];
-    scraps.forEach(([x, z], i) => {
+    SCRAP_SPOTS.forEach(([x, z], i) => {
       const mesh = this.pickupMesh(0x8a6a3a, false);
       mesh.position.set(x, 0.2, z);
       this.scene.add(mesh);
       this.interactables.push({ id: `scrap-${i}`, kind: 'scrap', mesh, x, z });
     });
 
-    const weapons: Array<[WeaponId, number, number, number]> = [
-      ['bat', 19.2, 0.35, -14],
-      ['pipe', -33, 0.35, 26.2],
-      ['knife', 30, 0.35, 6.6],
-      ['pistol', 30.4, 0.4, -32.2],
-    ];
-    for (const [id, x, y, z] of weapons) {
+    for (const [id, x, y, z] of WEAPON_SPOTS) {
       const colors: Record<WeaponId, number> = {
         fists: 0xffffff,
         bat: 0x6a4a28,
@@ -633,12 +620,7 @@ export class World {
       this.interactables.push({ id: `wep-${id}`, kind: 'weapon', mesh, x, z, weapon: id });
     }
 
-    const cashSpots: Array<[number, number, number]> = [
-      [7, -6, 8],
-      [-13.2, 18, 12],
-      [18.6, -6.6, 6],
-    ];
-    cashSpots.forEach(([x, z, cash], i) => {
+    CASH_SPOTS.forEach(([x, z, cash], i) => {
       const mesh = this.pickupMesh(0x3d8a4a, true);
       mesh.position.set(x, 0.18, z);
       this.scene.add(mesh);
@@ -649,7 +631,7 @@ export class World {
       new THREE.CylinderGeometry(0.45, 0.5, 0.35, 10),
       new THREE.MeshStandardMaterial({ color: 0x2a2218, roughness: 0.9 }),
     );
-    stash.position.set(19.4, 0.18, 16);
+    stash.position.set(STASH_SPOT.x, 0.18, STASH_SPOT.z);
     stash.visible = false;
     this.scene.add(stash);
     this.stashMarker = stash;
@@ -657,8 +639,8 @@ export class World {
       id: 'stash',
       kind: 'stash',
       mesh: stash,
-      x: 19.4,
-      z: 16,
+      x: STASH_SPOT.x,
+      z: STASH_SPOT.z,
     });
   }
 
@@ -817,14 +799,7 @@ export class World {
   }
 
   private buildPigeons(): void {
-    const homes: Array<[number, number]> = [
-      [-11.55, 7.55],
-      [-11.15, 7.92],
-      [-11.9, 7.88],
-      [-11.3, 7.28],
-      [-10.85, 7.7],
-      [-11.75, 7.22],
-    ];
+    const homes = PIGEON_HOMES;
     const bodyGeo = new THREE.SphereGeometry(0.09, 6, 5);
     const headGeo = new THREE.SphereGeometry(0.045, 5, 4);
     const bodyMat = this.mat(0x6a6e74, { roughness: 0.9 });
@@ -846,6 +821,7 @@ export class World {
         scatter: 0,
         vx: 0,
         vz: 0,
+        returning: false,
       });
       this.writePigeon(i, 0);
     });
@@ -890,15 +866,37 @@ export class World {
       }
       if (bird.scatter > 0) {
         bird.scatter -= dt;
-        bird.x += bird.vx * dt;
-        bird.z += bird.vz * dt;
+        bird.returning = false;
+        const nextX = bird.x + bird.vx * dt;
+        const nextZ = bird.z + bird.vz * dt;
+        const resolved = resolveWorld(nextX, nextZ, 0.12, this.colliders, this.bounds);
+        if (Math.hypot(resolved.x - nextX, resolved.z - nextZ) > 0.001) {
+          bird.vx *= -0.4;
+          bird.vz *= -0.4;
+        }
+        bird.x = resolved.x;
+        bird.z = resolved.z;
         bird.vx *= 0.98;
         bird.vz *= 0.98;
-        if (bird.scatter <= 0) {
+        if (bird.scatter <= 0) bird.returning = true;
+      } else if (bird.returning) {
+        const dx = bird.homeX - bird.x;
+        const dz = bird.homeZ - bird.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.08) {
           bird.x = bird.homeX;
           bird.z = bird.homeZ;
           bird.vx = 0;
           bird.vz = 0;
+          bird.returning = false;
+        } else {
+          const step = Math.min(dist, 3.4 * dt);
+          const nextX = bird.x + (dx / dist) * step;
+          const nextZ = bird.z + (dz / dist) * step;
+          const resolved = resolveWorld(nextX, nextZ, 0.12, this.colliders, this.bounds);
+          bird.x = resolved.x;
+          bird.z = resolved.z;
+          bird.yaw = Math.atan2(dx, dz);
         }
       } else {
         bird.yaw += Math.sin(time * 1.4 + bird.phase) * dt * 0.8;
@@ -1218,11 +1216,7 @@ export class World {
   }
 
   private buildSkateboards(): void {
-    const spots: Array<[number, number, string]> = [
-      [28, -32.6, 'skate-court'],
-      [18.6, 6.8, 'skate-alley'],
-    ];
-    for (const [x, z, id] of spots) {
+    for (const [x, z, id] of SKATE_SPOTS) {
       const board = new THREE.Group();
       const deck = new THREE.Mesh(
         new THREE.BoxGeometry(0.28, 0.05, 0.82),
@@ -1244,7 +1238,7 @@ export class World {
     }
   }
 
-  update(dt: number, time: number, playerX = -8.8, playerZ = 9.6, sprinting = false): void {
+  update(dt: number, time: number, playerX = PLAYER_SPAWN.x, playerZ = PLAYER_SPAWN.z, sprinting = false): void {
     for (const sl of this.lights) {
       const n = Math.sin(time * 7 + sl.flicker) * Math.sin(time * 13.7 + sl.flicker * 2);
       const dip = n > 0.82 ? 0.25 : 1;

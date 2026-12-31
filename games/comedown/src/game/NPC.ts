@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER_STEP, circleHitsAabb, dist2, resolveCapsule, supportHeight, type AABB } from './Collision';
 import { animateWalk, createCharacter, disposeCharacter } from './Humanoid';
+import { NPC_SPAWNS } from './layout';
 import type { DealerTruth, NpcRole, WeaponId } from './types';
 
 export type NpcState = 'wander' | 'idle' | 'flee' | 'chase' | 'fight' | 'down' | 'follow' | 'work';
@@ -320,39 +321,7 @@ export function spawnRoster(scene: THREE.Scene): NPC[] {
     list.push(new NPC(scene, role, x, z, name));
   };
 
-  add('dealer_face', 13.4, -18, 'Corner Face');
-  add('dealer_face', -12.6, 9.2, 'Alley Face');
-  add('dealer_face', 18.6, 7.4, 'Fence Face');
-  add('dealer_face', -13.2, 24, 'South Face');
-  add('dealer_face', 18.2, -16, 'Court Face');
-  add('dealer_face', -22, -13.2, 'West Face');
-
-  add('buyer', 13.6, 16.4, 'Tuesday');
-  add('buyer', -10, -6.6, 'Needles');
-  add('buyer', 14, -16, 'Softserve');
-  add('buyer', -12.6, 20, 'Coupon');
-
-  add('cop_patrol', 13.4, -20, 'Officer Maybe');
-  add('cop_patrol', 13.6, 18.6, 'Officer Cardio');
-
-  add('rival', -12.6, -18, 'Brick');
-  add('rival', 24, 14, 'Loose Screw');
-
-  add('worker', 18.4, -6.8, 'Velvet');
-  add('worker', -13.0, 16.5, 'Night Shift');
-
-  add('wanderer', -10.4, 9.8, 'Bus Misser');
-  add('wanderer', -8, 12.4, 'Cousin');
-  add('wanderer', 10, -6.6, 'Sidewalk Phil');
-  add('wanderer', -32.4, -6.6, 'L Train Larry');
-  add('wanderer', 8, 26.4, 'Hot Cheeto');
-  add('wanderer', -31.6, 26, 'Scrap Neighbor');
-
-  add('clerk', 14.8, 7.4, 'Register Reggie');
-  add('gun_clerk', 16.5, 25.85, 'Clip Joint Carl');
-  add('bodega_clerk', -44.8, 22.4, 'Owl Mart Odie');
-  add('trap_dealer', 44.8, -28.2, 'Back Room Bo');
-  add('barber', 44.8, 42.0, 'Clipper Cass');
+  for (const spawn of NPC_SPAWNS) add(spawn.role, spawn.x, spawn.z, spawn.name);
   for (const npc of list) {
     if (npc.role === 'bodega_clerk') npc.yaw = Math.PI / 2;
     if (npc.role === 'trap_dealer' || npc.role === 'barber') npc.yaw = -Math.PI / 2;

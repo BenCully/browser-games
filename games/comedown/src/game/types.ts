@@ -111,7 +111,7 @@ export const DEFAULT_SAVE: SaveData = {
   gangCount: 0,
   playTime: 0,
   x: -8.8,
-  z: 9.6,
+  z: 10.6,
   takenIds: [],
   items: {},
   quest: 'none',

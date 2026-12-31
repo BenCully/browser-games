@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { resolveCapsule, type AABB } from './Collision';
+import { ALLEY_FENCE_X, ALLEY_VINE_X, DUMPSTERS, PLANTERS, TREES } from './layout';
 import { inInterior, ROADS, type InteriorSpot, type PlacementPoint } from './placement';
 
 const RAT_CAP = 8;
@@ -32,6 +33,7 @@ export class CityLife {
   readonly rats: Rat[] = [];
   readonly placedProps: PlacementPoint[] = [];
   alleyVineCount = 0;
+  alleyVineGap = 0;
   private windTime = { value: 0 };
   private windMeshes: THREE.Mesh[] = [];
   private squeakCd = 0;
@@ -42,6 +44,7 @@ export class CityLife {
   build(): void {
     this.placedProps.length = 0;
     this.alleyVineCount = 0;
+    this.alleyVineGap = 0;
     this.buildPlants();
     this.buildGrime();
     this.buildRats();
@@ -258,14 +261,7 @@ export class CityLife {
     this.instances(blade, weedMat, weeds, true);
     this.instances(tuft, dryMat, dry, true);
 
-    const planters: Array<[number, number]> = [
-      [-12.4, 8.4],
-      [13.6, -8.4],
-      [-6.4, 8.4],
-      [13.6, -6.6],
-      [-12.8, -8.4],
-      [22.5, 6.4],
-    ];
+    const planters = PLANTERS;
     const planterSpots: Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number }> = [];
     const soilSpots: typeof planterSpots = [];
     const overflow: typeof weeds = [];
@@ -309,18 +305,7 @@ export class CityLife {
       this.host.scene.add(grassPatch);
     }
 
-    const trees: Array<[number, number, number]> = [
-      [-12.6, -10.6, 1],
-      [13.6, -10.2, 0.85],
-      [-6.6, -6.6, 1.1],
-      [24, 20, 0.9],
-      [-34, 22, 1],
-      [33, -22, 0.8],
-      [22.4, 9.55, 1.05],
-      [-34, -8, 0.95],
-      [8.2, 26.2, 0.9],
-      [-12.6, 26.4, 1],
-    ];
+    const trees = TREES;
     const trunkMat = this.mat(0x3a2a1c);
     const leafMat = this.mat(0x2a3a1c, { roughness: 1 });
     const canopy: typeof weeds = [];
@@ -360,7 +345,7 @@ export class CityLife {
     const vines: typeof weeds = [];
     for (let z = -17; z <= 17; z += 1.6) {
       if (Math.abs(z) < 5) continue;
-      const x = 15.78;
+      const x = ALLEY_VINE_X;
       if (!this.clearVineSpot(x, z, 0.12)) continue;
       vines.push({
         x,
@@ -372,6 +357,7 @@ export class CityLife {
         ry: Math.PI / 2 + (Math.random() - 0.5) * 0.4,
       });
       this.alleyVineCount += 1;
+      this.alleyVineGap = Math.max(this.alleyVineGap, Math.abs(x - ALLEY_FENCE_X));
     }
     for (const [x, z] of [
       [-14.2, -8],
@@ -391,14 +377,7 @@ export class CityLife {
   }
 
   private buildGrime(): void {
-    const dumpsters: Array<{ x: number; z: number; open: boolean; spill: boolean }> = [
-      { x: 19.3, z: -12.2, open: true, spill: true },
-      { x: 19.1, z: 13.4, open: false, spill: true },
-      { x: 18.8, z: 16.2, open: true, spill: false },
-      { x: -12.6, z: 11.4, open: false, spill: true },
-      { x: 28.6, z: 9.45, open: true, spill: true },
-      { x: -37.2, z: 25.4, open: false, spill: false },
-    ];
+    const dumpsters = DUMPSTERS;
     const bodyMat = this.mat(0x2c4a34, { metalness: 0.35, roughness: 0.55 });
     const lidMat = this.mat(0x24382a, { metalness: 0.3, roughness: 0.5 });
     const rustMat = this.mat(0x6a3a22, { metalness: 0.3, roughness: 0.7 });

@@ -234,7 +234,7 @@ export class Game {
     this.portrait = null;
     this.camBoom = 5.8;
     this.crouchDrop = 0;
-    this.camYaw = 0;
+    this.camYaw = Math.PI;
     this.camPitch = 0.32;
     this.player.setBoard(false);
     this.speedLeft = 0;
@@ -337,8 +337,8 @@ export class Game {
     npc.state = down ? 'down' : job === 'follow' ? 'follow' : 'work';
     npc.voiceKey = 'gang';
     if (job === 'sell') {
-      npc.targetX = 13.6;
-      npc.targetZ = 16.4;
+      npc.targetX = 17.0;
+      npc.targetZ = 14.6;
     }
     if (job === 'scrap') {
       npc.targetX = -32;
@@ -1582,7 +1582,7 @@ export class Game {
     this.save.heat = 8;
     this.player.hp = Math.max(18, this.player.hp - 12);
     this.player.x = -8.8;
-    this.player.z = 9.6;
+    this.player.z = 10.6;
     this.player.resetMotion();
     this.leanAmt = 0;
     for (const n of this.npcs) {

@@ -7,7 +7,7 @@ export class Player {
   readonly mesh: THREE.Group;
   x = -8.8;
   y = 0;
-  z = 9.6;
+  z = 10.6;
   vy = 0;
   yaw = 0;
   pitch = 0.28;
