@@ -30,6 +30,12 @@ export class Player {
   grounded = true;
   sprinting = false;
   exhausted = false;
+  skating = false;
+  boardVx = 0;
+  boardVz = 0;
+  bailTimer = 0;
+  hasBoard = false;
+  boardMesh: THREE.Group | null = null;
 
   constructor(scene: THREE.Scene) {
     this.mesh = createCharacter('player', 1);
@@ -81,16 +87,19 @@ export class Player {
     dt: number,
     move: { x: number; z: number },
     camYaw: number,
-    opts: { sprint: boolean; jump: boolean; crouch: boolean; sprintRank: number },
+    opts: { sprint: boolean; jump: boolean; crouch: boolean; sprintRank: number; skate?: boolean },
     colliders: AABB[],
     bounds: { min: number; max: number },
   ): void {
     this.attackCd = Math.max(0, this.attackCd - dt);
     this.invuln = Math.max(0, this.invuln - dt);
-    this.crouching = opts.crouch && this.vy <= 0.05;
+    this.bailTimer = Math.max(0, this.bailTimer - dt);
+    this.crouching = opts.crouch && this.vy <= 0.05 && !this.skating;
     this.maxStamina = 100 + opts.sprintRank * 25;
     if (this.stamina <= 0) this.exhausted = true;
     if (!opts.sprint || this.stamina >= 20) this.exhausted = false;
+    if (opts.skate && this.hasBoard && this.bailTimer <= 0) this.skating = !this.skating;
+    if (this.skating && (this.crouching || !this.hasBoard)) this.skating = false;
 
     const wantsSprint =
       opts.sprint && !this.crouching && !this.exhausted && this.stamina > 1 && Math.hypot(move.x, move.z) > 0.1;
@@ -107,6 +116,7 @@ export class Player {
     let speed = this.speed;
     if (this.crouching) speed *= 0.48;
     else if (wantsSprint) speed *= 1.45 + opts.sprintRank * 0.18;
+    if (this.bailTimer > 0) speed *= 0.35;
 
     const sin = Math.sin(camYaw);
     const cos = Math.cos(camYaw);
@@ -117,35 +127,53 @@ export class Player {
     const wx = move.x * rightX + -move.z * forwardX;
     const wz = move.x * rightZ + -move.z * forwardZ;
     const moving = Math.hypot(wx, wz) > 0.01;
-    if (moving) {
-      const dx = wx * speed * dt;
-      const dz = wz * speed * dt;
+    const step = this.grounded ? PLAYER_STEP : 0.12;
+    const substep = (dx: number, dz: number) => {
       const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (this.radius * 0.45)));
-      const step = this.grounded ? PLAYER_STEP : 0.12;
       for (let i = 0; i < steps; i++) {
         this.x += dx / steps;
         this.z += dz / steps;
-        const resolved = resolveCapsule(
-          this.x,
-          this.z,
-          this.y,
-          this.radius,
-          this.height,
-          colliders,
-          bounds,
-          step,
-        );
+        const resolved = resolveCapsule(this.x, this.z, this.y, this.radius, this.height, colliders, bounds, step);
         this.x = resolved.x;
         this.z = resolved.z;
       }
+    };
+    if (this.skating) {
+      const push = moving ? 9.2 : 0;
+      if (moving) {
+        this.boardVx += wx * push * dt;
+        this.boardVz += wz * push * dt;
+        const targetYaw = Math.atan2(this.boardVx || wx, this.boardVz || wz);
+        let diff = targetYaw - this.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.yaw += diff * Math.min(1, dt * 4.2);
+      }
+      const drag = moving ? 0.55 : 1.8;
+      this.boardVx *= Math.max(0, 1 - drag * dt);
+      this.boardVz *= Math.max(0, 1 - drag * dt);
+      const spd = Math.hypot(this.boardVx, this.boardVz);
+      const cap = 11.5;
+      if (spd > cap) {
+        this.boardVx *= cap / spd;
+        this.boardVz *= cap / spd;
+      }
+      substep(this.boardVx * dt, this.boardVz * dt);
+      this.walkT += dt * (0.6 + spd * 0.12);
+    } else if (moving) {
+      this.boardVx = 0;
+      this.boardVz = 0;
+      substep(wx * speed * dt, wz * speed * dt);
       this.yaw = Math.atan2(wx, wz);
       this.walkT += dt * (wantsSprint ? 1.35 : this.crouching ? 0.7 : 1);
     } else {
+      this.boardVx = 0;
+      this.boardVz = 0;
       this.yaw = camYaw;
     }
 
-    if (opts.jump && this.grounded && !this.crouching) {
-      this.vy = 7.5;
+    if (opts.jump && this.grounded && !this.crouching && this.bailTimer <= 0) {
+      this.vy = this.skating ? 8.4 : 7.5;
       this.grounded = false;
     }
     if (!this.grounded) {
@@ -155,11 +183,21 @@ export class Player {
       this.vy = 0;
     }
 
-    const step = this.grounded ? PLAYER_STEP : 0.12;
     const resolved = resolveCapsule(this.x, this.z, this.y, this.radius, this.height, colliders, bounds, step);
+    const hit = Math.hypot(resolved.x - this.x, resolved.z - this.z);
+    const boardSpeed = Math.hypot(this.boardVx, this.boardVz);
     this.x = resolved.x;
     this.z = resolved.z;
-
+    if (this.skating && hit > 0.08 && boardSpeed > 5.2) {
+      this.skating = false;
+      this.bailTimer = 0.85;
+      this.boardVx = 0;
+      this.boardVz = 0;
+      this.hp = Math.max(1, this.hp - 4);
+    } else if (this.skating && hit > 0.02) {
+      this.boardVx *= 0.35;
+      this.boardVz *= 0.35;
+    }
     const floor = supportHeight(this.x, this.z, this.radius, colliders, this.y, this.grounded ? PLAYER_STEP : 0.12);
     if (this.y <= floor && this.vy <= 0) {
       this.y = floor;
@@ -169,7 +207,32 @@ export class Player {
       this.grounded = false;
     }
 
-    animateWalk(this.mesh, this.walkT, moving, this.crouching);
+    animateWalk(this.mesh, this.walkT, moving || this.skating, this.crouching);
     this.syncMesh();
+    this.syncBoard();
+  }
+
+  setBoard(on: boolean, scene?: THREE.Scene): void {
+    this.hasBoard = on;
+    if (!on) this.skating = false;
+    if (on && !this.boardMesh && scene) {
+      const board = new THREE.Group();
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.05, 0.82),
+        new THREE.MeshStandardMaterial({ color: 0xc45a2a, roughness: 0.55 }),
+      );
+      board.add(deck);
+      board.visible = false;
+      scene.add(board);
+      this.boardMesh = board;
+    }
+    if (this.boardMesh) this.boardMesh.visible = this.skating;
+  }
+
+  private syncBoard(): void {
+    if (!this.boardMesh) return;
+    this.boardMesh.visible = this.skating;
+    this.boardMesh.position.set(this.x, this.y + 0.08, this.z);
+    this.boardMesh.rotation.y = this.yaw;
   }
 }

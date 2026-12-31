@@ -30,6 +30,8 @@ body,
   background: var(--bg-void);
   color: var(--ink);
   font-family: var(--font-body);
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 #game-canvas {
@@ -56,7 +58,8 @@ body,
 .hud {
   position: absolute;
   inset: 0;
-  padding: 1rem 1.25rem;
+  padding: calc(1rem + env(safe-area-inset-top)) calc(1.25rem + env(safe-area-inset-right))
+    calc(1rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left));
   display: none;
 }
 
@@ -478,5 +481,121 @@ button.btn:disabled {
   }
   .meta-chip {
     width: 100%;
+  }
+}
+
+.card {
+  max-height: min(86vh, 720px);
+  overflow: auto;
+}
+
+.touch-ui {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.touch-ui.visible {
+  display: block;
+}
+
+.touch-stick,
+.touch-look,
+.touch-actions button {
+  pointer-events: auto;
+}
+
+.touch-stick {
+  position: absolute;
+  left: calc(18px + env(safe-area-inset-left));
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 200, 120, 0.45);
+  background: rgba(8, 10, 14, 0.35);
+}
+
+.touch-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 179, 71, 0.85);
+  transform: translate(-50%, -50%);
+}
+
+.touch-look {
+  position: absolute;
+  right: 0;
+  top: 18%;
+  width: 46%;
+  height: 52%;
+}
+
+.touch-actions {
+  position: absolute;
+  right: calc(10px + env(safe-area-inset-right));
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(4, 46px);
+  gap: 6px;
+  pointer-events: none;
+}
+
+.touch-actions button {
+  height: 38px;
+  border: 1px solid rgba(255, 200, 120, 0.4);
+  background: rgba(8, 10, 14, 0.72);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+}
+
+.touch-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(2.4rem + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: 70vw;
+  text-align: center;
+  font-size: 0.68rem;
+  color: var(--sodium);
+  pointer-events: none;
+}
+
+body.touch-play .tape-hud {
+  top: calc(0.35rem + env(safe-area-inset-top));
+  font-size: 0.62rem;
+}
+
+body.touch-play .hud {
+  padding-top: calc(2.1rem + env(safe-area-inset-top));
+}
+
+@media (orientation: portrait) {
+  body.touch-play .hud-top {
+    flex-direction: column;
+  }
+  body.touch-play .bars,
+  body.touch-play .meta-chip {
+    width: min(100%, 340px);
+  }
+  body.touch-play .meta-chip {
+    font-size: 0.78rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .touch-hint {
+    display: none;
+  }
+  .hud-top {
+    flex-direction: row;
   }
 }

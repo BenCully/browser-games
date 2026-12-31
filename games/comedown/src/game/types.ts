@@ -1,6 +1,6 @@
 import type { PerkId } from '../data/perks';
 
-export type WeaponId = 'fists' | 'bat' | 'pipe' | 'knife' | 'pistol';
+export type WeaponId = 'fists' | 'bat' | 'pipe' | 'knife' | 'pistol' | 'shotgun' | 'smg';
 
 export interface WeaponDef {
   id: WeaponId;
@@ -17,7 +17,21 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   pipe: { id: 'pipe', name: 'Rusty Pipe', damage: 18, range: 2.0, cooldown: 0.6 },
   knife: { id: 'knife', name: 'Kitchen Knife', damage: 14, range: 1.7, cooldown: 0.35 },
   pistol: { id: 'pistol', name: 'Saturday Special', damage: 28, range: 12, cooldown: 0.7, isRanged: true },
+  shotgun: { id: 'shotgun', name: 'Porch Sweeper', damage: 42, range: 8, cooldown: 1.05, isRanged: true },
+  smg: { id: 'smg', name: 'Corner Chatter', damage: 16, range: 11, cooldown: 0.16, isRanged: true },
 };
+
+export const SHOP_GUNS: Array<{ id: WeaponId; price: number; level: number; ammo: number }> = [
+  { id: 'pistol', price: 55, level: 1, ammo: 12 },
+  { id: 'shotgun', price: 120, level: 2, ammo: 6 },
+  { id: 'smg', price: 170, level: 3, ammo: 28 },
+];
+
+export const AMMO_PACKS: Array<{ id: WeaponId; price: number; rounds: number }> = [
+  { id: 'pistol', price: 18, rounds: 12 },
+  { id: 'shotgun', price: 24, rounds: 6 },
+  { id: 'smg', price: 22, rounds: 24 },
+];
 
 export type NpcRole =
   | 'wanderer'
@@ -27,6 +41,7 @@ export type NpcRole =
   | 'worker'
   | 'rival'
   | 'clerk'
+  | 'gun_clerk'
   | 'gang';
 
 /** What a "dealer_face" actually is once revealed */
@@ -46,9 +61,13 @@ export interface SaveData {
   perks: Partial<Record<PerkId, number>>;
   weapon: WeaponId;
   ownedWeapons: WeaponId[];
+  ammo: Partial<Record<WeaponId, number>>;
   heat: number;
   stashCash: number;
   stashProduct: number;
+  stashAmmo: Partial<Record<WeaponId, number>>;
+  stashWeapon: WeaponId | null;
+  hasBoard: boolean;
   gangCount: number;
   playTime: number;
   x: number;
@@ -70,9 +89,13 @@ export const DEFAULT_SAVE: SaveData = {
   perks: {},
   weapon: 'fists',
   ownedWeapons: ['fists'],
+  ammo: {},
   heat: 0,
   stashCash: 0,
   stashProduct: 0,
+  stashAmmo: {},
+  stashWeapon: null,
+  hasBoard: false,
   gangCount: 0,
   playTime: 0,
   x: 0,

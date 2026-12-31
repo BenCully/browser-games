@@ -4,7 +4,7 @@ import type { WeaponId } from './types';
 
 export interface Interactable {
   id: string;
-  kind: 'scrap' | 'weapon' | 'store' | 'scrapyard' | 'stash' | 'cash';
+  kind: 'scrap' | 'weapon' | 'store' | 'scrapyard' | 'stash' | 'cash' | 'skate' | 'gunshop' | 'drop';
   mesh: THREE.Object3D;
   x: number;
   z: number;
@@ -25,7 +25,9 @@ export class World {
   readonly colliders: AABB[] = [];
   readonly interactables: Interactable[] = [];
   readonly lights: StreetLight[] = [];
+  readonly occluders: THREE.Mesh[] = [];
   readonly bounds = { min: -48, max: 48 };
+  private dropSeq = 0;
   stashMarker: THREE.Object3D | null = null;
   train: THREE.Group | null = null;
   private trainT = 0;
@@ -42,6 +44,8 @@ export class World {
     this.buildScrapyard();
     this.buildVacantLot();
     this.buildCornerStore();
+    this.buildGunShop();
+    this.buildSkateboards();
     this.buildLTrack();
     this.buildProps();
     this.buildPickups();
@@ -139,7 +143,7 @@ export class World {
     const sidewalk = this.mat(0x454850, { roughness: 0.7 });
     const sw = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), sidewalk);
     sw.rotation.x = -Math.PI / 2;
-    sw.position.y = 0.01;
+    sw.position.y = 0;
     sw.receiveShadow = true;
     this.scene.add(sw);
 
@@ -155,22 +159,22 @@ export class World {
   }
 
   private buildStreets(): void {
-    const road = this.mat(0x1c2026, { roughness: 0.32, metalness: 0.22 });
+    const road = this.mat(0x1c2026, { roughness: 0.32, metalness: 0.22, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const ew = new THREE.Mesh(new THREE.PlaneGeometry(96, 10), road);
     ew.rotation.x = -Math.PI / 2;
-    ew.position.y = 0.02;
+    ew.position.y = 0.04;
     ew.receiveShadow = true;
     this.scene.add(ew);
 
     const ns = new THREE.Mesh(new THREE.PlaneGeometry(10, 96), road);
     ns.rotation.x = -Math.PI / 2;
-    ns.position.y = 0.021;
+    ns.position.y = 0.042;
     ns.receiveShadow = true;
     this.scene.add(ns);
 
     const south = new THREE.Mesh(new THREE.PlaneGeometry(96, 8), road);
     south.rotation.x = -Math.PI / 2;
-    south.position.set(0, 0.02, 32);
+    south.position.set(0, 0.041, 32);
     south.receiveShadow = true;
     this.scene.add(south);
 
@@ -179,14 +183,14 @@ export class World {
       if (Math.abs(x) < 6) continue;
       const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.18), dashMat);
       dash.rotation.x = -Math.PI / 2;
-      dash.position.set(x, 0.03, 0);
+      dash.position.set(x, 0.055, 0);
       this.scene.add(dash);
     }
     for (let z = -44; z <= 44; z += 4) {
       if (Math.abs(z) < 6) continue;
       const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 1.6), dashMat);
       dash.rotation.x = -Math.PI / 2;
-      dash.position.set(0, 0.03, z);
+      dash.position.set(0, 0.056, z);
       this.scene.add(dash);
     }
   }
@@ -233,7 +237,8 @@ export class World {
   }
 
   private addBuilding(x: number, z: number, w: number, d: number, h: number, seed: number): void {
-    this.addBox(x, h / 2, z, w, h, d, this.buildingMat(seed));
+    const shell = this.addBox(x, h / 2, z, w, h, d, this.buildingMat(seed));
+    this.occluders.push(shell);
     this.addWindows(x, z, w, d, h, seed);
     const roof = this.addBox(x, h + 0.12, z, w + 0.3, 0.24, d + 0.3, this.mat(0x1c1e22), false);
     roof.castShadow = true;
@@ -515,6 +520,8 @@ export class World {
         pipe: 0x8a8a8a,
         knife: 0xc0c4c8,
         pistol: 0x2a2a2a,
+        shotgun: 0x3a2a1c,
+        smg: 0x2a3034,
       };
       const mesh = this.pickupMesh(colors[id], true);
       mesh.position.set(x, y, z);
@@ -778,6 +785,108 @@ export class World {
     this.addBox(x - 0.3, 2.6, z + 0.2, 0.08, 0.08, 0.8, this.mat(0x3a2a1c), false);
   }
 
+  fadeFrom(camX: number, camZ: number, playerX: number, playerZ: number): void {
+    this.fadeCam = { camX, camZ, playerX, playerZ };
+  }
+
+  private fadeCam = { camX: 0, camZ: 8, playerX: 0, playerZ: 6 };
+
+  private fadeOccluders(): void {
+    const { camX, camZ, playerX, playerZ } = this.fadeCam;
+    for (const mesh of this.occluders) {
+      const mat = mesh.material as THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean };
+      const dx = mesh.position.x - camX;
+      const dz = mesh.position.z - camZ;
+      const half = Math.max(mesh.scale.x, mesh.scale.z) * 0.55;
+      const nearCam = Math.hypot(dx, dz) < half + 1.4;
+      const between =
+        Math.min(camX, playerX) - half < mesh.position.x &&
+        mesh.position.x < Math.max(camX, playerX) + half &&
+        Math.min(camZ, playerZ) - half < mesh.position.z &&
+        mesh.position.z < Math.max(camZ, playerZ) + half;
+      const hide = nearCam && between && Math.hypot(camX - playerX, camZ - playerZ) < 3.2;
+      mat.transparent = hide;
+      mat.opacity = hide ? 0.22 : 1;
+      mat.depthWrite = !hide;
+    }
+  }
+
+  spawnDrop(x: number, z: number, cash: number): void {
+    const mesh = this.pickupMesh(0xd4b45a, true);
+    mesh.position.set(x, 0.22, z);
+    this.scene.add(mesh);
+    this.dropSeq += 1;
+    this.interactables.push({ id: `drop-${this.dropSeq}`, kind: 'drop', mesh, x, z, cash });
+  }
+
+  private buildGunShop(): void {
+    const wall = this.mat(0x3a2c28, { roughness: 0.9 });
+    const floor = this.mat(0x2a2420, { roughness: 0.8 });
+    const cx = 1.5;
+    const cz = 27;
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 7.2), floor);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.set(cx, 0.02, cz);
+    this.scene.add(floorMesh);
+
+    // Hollow shop. Door gap faces the block.
+    this.addBox(cx - 4.1, 1.7, cz, 0.28, 3.4, 7.4, wall);
+    this.addBox(cx + 4.1, 1.7, cz, 0.28, 3.4, 7.4, wall);
+    this.addBox(cx, 1.7, cz + 3.5, 8.4, 3.4, 0.28, wall);
+    this.addBox(cx - 2.5, 1.7, cz - 3.5, 3.2, 3.4, 0.28, wall);
+    this.addBox(cx + 2.5, 1.7, cz - 3.5, 3.2, 3.4, 0.28, wall);
+    this.addBox(cx, 3.15, cz - 3.5, 1.8, 0.5, 0.28, wall);
+    const roof = this.addBox(cx, 3.55, cz, 8.8, 0.22, 7.8, this.mat(0x1a1c20), false);
+    this.occluders.push(roof);
+
+    this.addBox(cx, 0.55, cz + 1.5, 3.4, 1.1, 0.7, this.mat(0x5a4030));
+    this.addBox(cx, 1.7, cz + 3.15, 5.2, 1.6, 0.12, this.mat(0x2c3338), false);
+    for (const [gx, color] of [
+      [-1.6, 0x222222],
+      [0, 0x3a2a1c],
+      [1.6, 0x2a3034],
+    ] as Array<[number, number]>) {
+      this.addBox(cx + gx, 1.7, cz + 3.05, 0.7, 0.12, 0.18, this.mat(color, { metalness: 0.5 }), false);
+    }
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 0.55),
+      new THREE.MeshStandardMaterial({ color: 0x1a0808, emissive: 0xff6a2a, emissiveIntensity: 1.1 }),
+    );
+    sign.position.set(cx, 2.85, cz - 3.68);
+    this.scene.add(sign);
+    const lamp = new THREE.PointLight(0xffc090, 5, 10, 2);
+    lamp.position.set(cx, 2.8, cz);
+    this.scene.add(lamp);
+    this.interactables.push({ id: 'gunshop', kind: 'gunshop', mesh: sign, x: cx, z: cz + 0.6 });
+  }
+
+  private buildSkateboards(): void {
+    const spots: Array<[number, number, string]> = [
+      [16.4, -13.2, 'skate-court'],
+      [18.5, 1.4, 'skate-alley'],
+    ];
+    for (const [x, z, id] of spots) {
+      const board = new THREE.Group();
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.05, 0.82),
+        this.mat(0xc45a2a, { roughness: 0.55 }),
+      );
+      board.add(deck);
+      for (const wz of [-0.28, 0.28]) {
+        const wheel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.07, 0.07, 0.08, 8),
+          this.mat(0x1a1a1a),
+        );
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(0, -0.06, wz);
+        board.add(wheel);
+      }
+      board.position.set(x, 0.16, z);
+      this.scene.add(board);
+      this.interactables.push({ id, kind: 'skate', mesh: board, x, z });
+    }
+  }
+
   update(dt: number, time: number): void {
     for (const sl of this.lights) {
       const n = Math.sin(time * 7 + sl.flicker) * Math.sin(time * 13.7 + sl.flicker * 2);
@@ -793,11 +902,12 @@ export class World {
     }
     for (const it of this.interactables) {
       if (it.taken) continue;
-      if (it.kind === 'scrap' || it.kind === 'weapon' || it.kind === 'cash') {
+      if (it.kind === 'scrap' || it.kind === 'weapon' || it.kind === 'cash' || it.kind === 'skate' || it.kind === 'drop') {
         it.mesh.rotation.y += dt * 1.4;
         it.mesh.position.y = 0.22 + Math.sin(time * 2.4 + it.x) * 0.05;
       }
     }
+    this.fadeOccluders();
     if (this.steam) {
       this.steam.position.y = 0.45 + Math.sin(time * 1.6) * 0.15;
       this.steam.scale.setScalar(1 + Math.sin(time * 2.1) * 0.15);

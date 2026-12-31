@@ -13,6 +13,10 @@ export function loadSave(): SaveData | null {
       ...data,
       perks: { ...DEFAULT_SAVE.perks, ...data.perks },
       takenIds: Array.isArray(data.takenIds) ? data.takenIds : [],
+      ammo: { ...DEFAULT_SAVE.ammo, ...(data.ammo ?? {}) },
+      stashAmmo: { ...DEFAULT_SAVE.stashAmmo, ...(data.stashAmmo ?? {}) },
+      stashWeapon: data.stashWeapon ?? null,
+      hasBoard: !!data.hasBoard,
     };
   } catch {
     return null;

@@ -36,7 +36,11 @@ npm run preview
 | G | Pickpocket nearby civilians |
 | X | Use product (restores HP) |
 | R | Recruit / cycle crew orders |
+| B | Ride or step off the skateboard |
+| I / Tab | Inventory |
 | Esc | Pause |
+
+Mobile: left stick moves, drag the right side to look, and on-screen buttons cover interact, attack, jump, sprint, crouch, lean, skate, use, inventory, and pause. Landscape is the better fit.
 
 Settings on the title screen and pause menu control graphics (Full / Low / Off) and **PROFANITY ON/OFF**. Off swaps in cleaner recorded lines.
 
@@ -45,7 +49,9 @@ Settings on the title screen and pause menu control graphics (Full / Low / Off) 
 - HP drains while you come down. Buy product from a real dealer and press **X**. Sprint with Shift; crouch to stay quieter and lift pockets more easily.
 - Corner faces are a gamble: dealer, undercover cop, rival, or someone just trying to hook up. Watch the subtle tells.
 - Earn cash by selling product, pickpocketing, robbing the corner store, grabbing street cash, and selling scrap at the yard.
-- You start with fists. Bats, pipes, knives, and a Saturday Special are hidden around the block — or take one off someone you beat.
+- You start with fists. Bats, pipes, knives, and a Saturday Special are hidden around the block — or take one off someone you beat. Clip Joint, south of the block, sells a pistol, shotgun, and SMG plus ammo. Guns need rounds.
+- Skateboards sit by the court and the alley. Press B to ride. Crash at speed and you bail.
+- People you drop stay down for a while, drop cash, raise heat, and the block reacts. They come back so the street does not empty.
 - Cops patrol. Heat rises when you steal or swing on the wrong people. Get caught and they take cash and product.
 - XP comes from deals, fights, scrapping, and staying alive. Level up to unlock weapon perks, a stash, armor, sprint, cop tells, and a crew.
 

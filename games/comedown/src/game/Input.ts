@@ -10,6 +10,13 @@ export class Input {
   recruitPressed = false;
   pickpocketPressed = false;
   jumpPressed = false;
+  skatePressed = false;
+  inventoryPressed = false;
+  touchMove = { x: 0, z: 0 };
+  touchSprint = false;
+  touchCrouch = false;
+  touchLean = 0;
+  lookFallback = false;
   gameplay = false;
 
   private canvas: HTMLCanvasElement;
@@ -20,6 +27,9 @@ export class Input {
   private onLockChange: () => void;
   private onBlur: () => void;
   private onVisibility: () => void;
+  private dragging = false;
+  private lastX = 0;
+  private lastY = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -31,6 +41,8 @@ export class Input {
         if (e.code === 'KeyX') this.usePressed = true;
         if (e.code === 'KeyR') this.recruitPressed = true;
         if (e.code === 'KeyG') this.pickpocketPressed = true;
+        if (e.code === 'KeyB') this.skatePressed = true;
+        if (e.code === 'KeyI' || e.code === 'Tab') this.inventoryPressed = true;
         if (e.code === 'Space') this.jumpPressed = true;
       }
       if (this.gameplay && this.shouldPrevent(e)) e.preventDefault();
@@ -40,16 +52,31 @@ export class Input {
       if (this.gameplay && this.shouldPrevent(e)) e.preventDefault();
     };
     this.onMouseMove = (e) => {
-      if (!this.pointerLocked) return;
-      this.mouseDX += e.movementX;
-      this.mouseDY += e.movementY;
+      if (this.pointerLocked) {
+        this.mouseDX += e.movementX;
+        this.mouseDY += e.movementY;
+        return;
+      }
+      if (!this.lookFallback || !this.dragging) return;
+      this.mouseDX += e.clientX - this.lastX;
+      this.mouseDY += e.clientY - this.lastY;
+      this.lastX = e.clientX;
+      this.lastY = e.clientY;
     };
     this.onMouseDown = (e) => {
       if (e.button === 0) this.attackPressed = true;
+      if (this.lookFallback) {
+        this.dragging = true;
+        this.lastX = e.clientX;
+        this.lastY = e.clientY;
+      }
     };
     this.onLockChange = () => {
       this.pointerLocked = document.pointerLockElement === this.canvas;
-      if (!this.pointerLocked) this.keys.clear();
+      if (!this.pointerLocked) {
+        this.keys.clear();
+        this.lookFallback = true;
+      }
     };
     this.onBlur = () => this.keys.clear();
     this.onVisibility = () => {
@@ -59,6 +86,9 @@ export class Input {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('mousemove', this.onMouseMove);
+    window.addEventListener('mouseup', () => {
+      this.dragging = false;
+    });
     window.addEventListener('blur', this.onBlur);
     document.addEventListener('visibilitychange', this.onVisibility);
     canvas.addEventListener('mousedown', this.onMouseDown);
@@ -68,16 +98,19 @@ export class Input {
   private shouldPrevent(e: KeyboardEvent): boolean {
     if (e.code === 'Space' || e.code === 'Tab') return true;
     if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey) return true;
-    return (
-      e.code === 'AltLeft' ||
-      e.code === 'AltRight' ||
-      e.code === 'ControlLeft' ||
-      e.code === 'ControlRight'
-    );
+    return e.code === 'AltLeft' || e.code === 'AltRight' || e.code === 'ControlLeft' || e.code === 'ControlRight';
   }
 
   requestLock(): void {
-    this.canvas.requestPointerLock();
+    const req = this.canvas.requestPointerLock?.();
+    if (req && typeof (req as Promise<void>).catch === 'function') {
+      void (req as Promise<void>).catch(() => {
+        this.lookFallback = true;
+      });
+    }
+    window.setTimeout(() => {
+      if (document.pointerLockElement !== this.canvas) this.lookFallback = true;
+    }, 250);
   }
 
   exitLock(): void {
@@ -91,8 +124,10 @@ export class Input {
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x -= 1;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) z -= 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) z += 1;
+    x += this.touchMove.x;
+    z += this.touchMove.z;
     const len = Math.hypot(x, z);
-    if (len > 0) {
+    if (len > 1) {
       x /= len;
       z /= len;
     }
@@ -101,6 +136,7 @@ export class Input {
 
   crouchHeld(): boolean {
     return (
+      this.touchCrouch ||
       this.keys.has('AltLeft') ||
       this.keys.has('AltRight') ||
       this.keys.has('MetaLeft') ||
@@ -112,10 +148,11 @@ export class Input {
   }
 
   sprintHeld(): boolean {
-    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    return this.touchSprint || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
   }
 
   lean(): number {
+    if (this.touchLean) return this.touchLean;
     const left = this.keys.has('KeyQ');
     const right = this.keys.has('KeyE');
     if (left === right) return 0;
@@ -137,6 +174,8 @@ export class Input {
     this.recruitPressed = false;
     this.pickpocketPressed = false;
     this.jumpPressed = false;
+    this.skatePressed = false;
+    this.inventoryPressed = false;
   }
 
   dispose(): void {

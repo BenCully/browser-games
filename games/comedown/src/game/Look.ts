@@ -264,7 +264,10 @@ const SETTINGS_KEY = 'comedown_settings_v1';
 export function loadSettings(): GameSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { gfx: 'full', profanity: true };
+    const mobile =
+      typeof window !== 'undefined' &&
+      (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
+    if (!raw) return { gfx: mobile ? 'low' : 'full', profanity: true };
     const data = JSON.parse(raw) as Partial<GameSettings>;
     const gfx = data.gfx === 'low' || data.gfx === 'off' ? data.gfx : 'full';
     return { gfx, profanity: data.profanity !== false };

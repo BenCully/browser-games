@@ -5,6 +5,9 @@ import type { DealerTruth, NpcRole, WeaponId } from './types';
 
 export type NpcState = 'wander' | 'idle' | 'flee' | 'chase' | 'fight' | 'down' | 'follow' | 'work';
 
+export const INTERACT_RANGE = 1.85;
+export const BARK_RANGE = 6.4;
+
 let nextId = 1;
 
 export class NPC {
@@ -49,7 +52,7 @@ export class NPC {
     this.homeZ = z;
     this.name = name;
     this.voiceKey = voiceFor(role);
-    this.maxHp = role === 'cop_patrol' || role === 'rival' ? 55 : 36;
+    this.maxHp = role === 'cop_patrol' || role === 'rival' ? 55 : role === 'gun_clerk' ? 48 : 36;
     this.hp = this.maxHp;
     this.mesh = createCharacter(role, role === 'cop_patrol' ? 1.05 : role === 'buyer' ? 0.94 : 1);
     scene.add(this.mesh);
@@ -117,16 +120,20 @@ export class NPC {
   }
 
   sync(): void {
+    this.mesh.visible = this.state !== 'down' || this.downTimer > 0;
+    if (this.state === 'down') {
+      this.mesh.position.set(this.x, this.y + 0.28, this.z);
+      this.mesh.rotation.set(-1.15, this.yaw, 0.35);
+      return;
+    }
     this.mesh.position.set(this.x, this.y, this.z);
     this.mesh.rotation.y = this.yaw;
-    this.mesh.visible = this.state !== 'down' || this.downTimer > 0;
-    if (this.state === 'down') this.mesh.rotation.z = Math.PI / 2;
-    else this.mesh.rotation.z = this.role === 'buyer' ? 0.04 : 0;
+    this.mesh.rotation.set(0, this.yaw, this.role === 'buyer' ? 0.04 : 0);
   }
 
   pickWander(bounds: { min: number; max: number }): void {
     if (this.staysNearPost()) {
-      const radius = this.role === 'clerk' ? 1.2 : 3.2;
+      const radius = this.role === 'clerk' || this.role === 'gun_clerk' ? 1.1 : 3.2;
       this.targetX = this.homeX + (Math.random() - 0.5) * radius * 2;
       this.targetZ = this.homeZ + (Math.random() - 0.5) * radius * 2;
     } else {
@@ -139,6 +146,7 @@ export class NPC {
   private staysNearPost(): boolean {
     return (
       this.role === 'clerk' ||
+      this.role === 'gun_clerk' ||
       this.role === 'dealer_face' ||
       this.role === 'buyer' ||
       this.role === 'worker'
@@ -150,7 +158,9 @@ export class NPC {
     this.hp -= amount;
     if (this.hp <= 0) {
       this.state = 'down';
-      this.downTimer = 18;
+      this.downTimer = 48 + Math.random() * 18;
+      this.mesh.rotation.x = -1.15;
+      this.mesh.position.y = 0.28;
       this.hp = 0;
       return true;
     }
@@ -178,9 +188,15 @@ export class NPC {
       if (this.downTimer <= 0) {
         this.hp = this.maxHp;
         this.state = this.recruited ? 'follow' : 'wander';
+        this.x = this.homeX;
+        this.z = this.homeZ;
+        this.mesh.rotation.x = 0;
         this.pickWander(bounds);
+      } else {
+        this.mesh.rotation.x = -1.15;
+        this.mesh.position.y = 0.28;
+        this.mesh.rotation.y = this.yaw;
       }
-      this.sync();
       return;
     }
 
@@ -241,6 +257,7 @@ function voiceFor(role: NpcRole): string {
   if (role === 'worker') return 'worker';
   if (role === 'buyer') return 'buyer';
   if (role === 'clerk') return 'clerk';
+  if (role === 'gun_clerk') return 'gun_clerk';
   if (role === 'gang') return 'gang';
   return 'civilian';
 }
@@ -280,6 +297,7 @@ export function spawnRoster(scene: THREE.Scene): NPC[] {
   add('wanderer', -30, 26, 'Scrap Neighbor');
 
   add('clerk', 10, 4.6, 'Register Reggie');
+  add('gun_clerk', 1.5, 29.35, 'Clip Joint Carl');
 
   return list;
 }

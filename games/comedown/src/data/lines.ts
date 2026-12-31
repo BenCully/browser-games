@@ -187,6 +187,39 @@ export const LINES: LinePool = {
     "I ain't a door, genius!",
     "Move, jackass!",
   ],
+  gun_clerk_greet: [
+    "Welcome to Clip Joint. Cash only, questions optional, attitude included.",
+    "You look like you lost a fight with a parking meter. I got tools for that.",
+    "Background check is just me looking at your shoes. They're tragic. Buy something.",
+    "Pistol's cheap. Shotgun needs a reputation. SMG needs a damn promotion.",
+  ],
+  gun_clerk_buy: [
+    "Pleasure. Don't point it at the ceiling tiles, they already filed complaints.",
+    "Sold. Receipt is a memory and a mild ringing in your ears.",
+    "Ammo's extra, genius. The gun does not eat hope.",
+  ],
+  gun_clerk_broke: [
+    "Your wallet just filed for unemployment.",
+    "Come back when the cash stops being theoretical.",
+    "I don't do layaway, vibes, or IOUs written on napkins.",
+  ],
+  gun_clerk_locked: [
+    "That piece is for people the block already knows. Level up, tourist.",
+    "Cute. Come back when you've survived a Tuesday.",
+  ],
+  npc_down: [
+    "I'm taking a sidewalk nap. Tell my group chat I went out dramatic.",
+    "Okay, okay, you win. My bones filed a complaint.",
+    "That was cartoon violence and I still felt it.",
+  ],
+  witness_flee: [
+    "Nope. I did not see that. I am a lamppost now.",
+    "Cops! Or at least somebody with a whistle!",
+  ],
+  skate_bail: [
+    "Board said no. Pavement said hello.",
+    "Ollie failed the vibe check.",
+  ],
 };
 
 export const CLEAN_LINES: LinePool = {
@@ -297,6 +330,39 @@ export const CLEAN_LINES: LinePool = {
     "Personal space!",
     "I ain't a door, genius!",
     "Move!",
+  ],
+  gun_clerk_greet: [
+    "Welcome to Clip Joint. Cash only, questions optional.",
+    "You look like you lost a fight with a parking meter. I got tools for that.",
+    "Background check is just me looking at your shoes. Buy something.",
+    "Pistol is cheap. Shotgun needs a reputation. SMG needs a promotion.",
+  ],
+  gun_clerk_buy: [
+    "Pleasure. Do not point it at the ceiling tiles.",
+    "Sold. Receipt is a memory.",
+    "Ammo is extra. The gun does not eat hope.",
+  ],
+  gun_clerk_broke: [
+    "Your wallet just filed for unemployment.",
+    "Come back when the cash stops being theoretical.",
+    "I don't do layaway, vibes, or IOUs.",
+  ],
+  gun_clerk_locked: [
+    "That piece is for people the block already knows. Level up.",
+    "Come back when you've survived a Tuesday.",
+  ],
+  npc_down: [
+    "I'm taking a sidewalk nap.",
+    "Okay, you win. My bones filed a complaint.",
+    "That was cartoon violence and I still felt it.",
+  ],
+  witness_flee: [
+    "Nope. I did not see that.",
+    "Somebody call a cop, or a whistle.",
+  ],
+  skate_bail: [
+    "Board said no. Pavement said hello.",
+    "Ollie failed the vibe check.",
   ],
 };
 

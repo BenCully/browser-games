@@ -48,6 +48,13 @@ POOL_VOICE = {
     "player_hurt": ("am_adam", 1.22, "player"),
     "ambient_npc": ("af_sarah", 1.08, "civilian"),
     "bump_bark": ("am_eric", 1.32, "civilian"),
+    "gun_clerk_greet": ("am_onyx", 1.06, "gun_clerk"),
+    "gun_clerk_buy": ("am_onyx", 1.04, "gun_clerk"),
+    "gun_clerk_broke": ("am_onyx", 1.08, "gun_clerk"),
+    "gun_clerk_locked": ("am_onyx", 1.02, "gun_clerk"),
+    "npc_down": ("am_eric", 1.18, "civilian"),
+    "witness_flee": ("af_sarah", 1.2, "civilian"),
+    "skate_bail": ("am_adam", 1.16, "player"),
 }
 
 
@@ -80,21 +87,24 @@ def main() -> None:
         for key, lines in clean.items():
             pools[f"clean_{key}"] = lines
     OUT.mkdir(parents=True, exist_ok=True)
-    for old in list(OUT.glob("*.ogg")) + list(OUT.glob("*.mp3")):
-        old.unlink()
-    kokoro = Kokoro(str(MODEL), str(VOICES))
+    manifest_path = OUT / "manifest.json"
     manifest: dict[str, dict] = {}
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+    kokoro = Kokoro(str(MODEL), str(VOICES))
     idx = 0
     for pool, lines in pools.items():
         voice_key = pool[6:] if pool.startswith("clean_") else pool
         voice, speed, fx = POOL_VOICE[voice_key]
         for i, text in enumerate(lines):
+            stem = f"{pool}_{i:02d}"
+            mp3 = OUT / f"{stem}.mp3"
+            if text in manifest and mp3.exists():
+                continue
             if text in manifest:
                 continue
             idx += 1
-            stem = f"{pool}_{i:02d}"
             wav = OUT / f"{stem}.wav"
-            mp3 = OUT / f"{stem}.mp3"
             samples, sr = kokoro.create(text, voice=voice, speed=speed, lang="en-us")
             sf.write(wav, samples, sr)
             subprocess.check_call(

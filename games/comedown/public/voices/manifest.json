@@ -818,5 +818,165 @@
     "file": "voices/clean_dealer_greet_01.mp3",
     "fx": "dealer",
     "pool": "clean_dealer_greet"
+  },
+  "Welcome to Clip Joint. Cash only, questions optional, attitude included.": {
+    "file": "voices/gun_clerk_greet_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_greet"
+  },
+  "You look like you lost a fight with a parking meter. I got tools for that.": {
+    "file": "voices/gun_clerk_greet_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_greet"
+  },
+  "Background check is just me looking at your shoes. They're tragic. Buy something.": {
+    "file": "voices/gun_clerk_greet_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_greet"
+  },
+  "Pistol's cheap. Shotgun needs a reputation. SMG needs a damn promotion.": {
+    "file": "voices/gun_clerk_greet_03.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_greet"
+  },
+  "Pleasure. Don't point it at the ceiling tiles, they already filed complaints.": {
+    "file": "voices/gun_clerk_buy_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_buy"
+  },
+  "Sold. Receipt is a memory and a mild ringing in your ears.": {
+    "file": "voices/gun_clerk_buy_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_buy"
+  },
+  "Ammo's extra, genius. The gun does not eat hope.": {
+    "file": "voices/gun_clerk_buy_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_buy"
+  },
+  "Your wallet just filed for unemployment.": {
+    "file": "voices/gun_clerk_broke_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_broke"
+  },
+  "Come back when the cash stops being theoretical.": {
+    "file": "voices/gun_clerk_broke_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_broke"
+  },
+  "I don't do layaway, vibes, or IOUs written on napkins.": {
+    "file": "voices/gun_clerk_broke_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_broke"
+  },
+  "That piece is for people the block already knows. Level up, tourist.": {
+    "file": "voices/gun_clerk_locked_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_locked"
+  },
+  "Cute. Come back when you've survived a Tuesday.": {
+    "file": "voices/gun_clerk_locked_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_clerk_locked"
+  },
+  "I'm taking a sidewalk nap. Tell my group chat I went out dramatic.": {
+    "file": "voices/npc_down_00.mp3",
+    "fx": "civilian",
+    "pool": "npc_down"
+  },
+  "Okay, okay, you win. My bones filed a complaint.": {
+    "file": "voices/npc_down_01.mp3",
+    "fx": "civilian",
+    "pool": "npc_down"
+  },
+  "That was cartoon violence and I still felt it.": {
+    "file": "voices/npc_down_02.mp3",
+    "fx": "civilian",
+    "pool": "npc_down"
+  },
+  "Nope. I did not see that. I am a lamppost now.": {
+    "file": "voices/witness_flee_00.mp3",
+    "fx": "civilian",
+    "pool": "witness_flee"
+  },
+  "Cops! Or at least somebody with a whistle!": {
+    "file": "voices/witness_flee_01.mp3",
+    "fx": "civilian",
+    "pool": "witness_flee"
+  },
+  "Board said no. Pavement said hello.": {
+    "file": "voices/skate_bail_00.mp3",
+    "fx": "player",
+    "pool": "skate_bail"
+  },
+  "Ollie failed the vibe check.": {
+    "file": "voices/skate_bail_01.mp3",
+    "fx": "player",
+    "pool": "skate_bail"
+  },
+  "Welcome to Clip Joint. Cash only, questions optional.": {
+    "file": "voices/clean_gun_clerk_greet_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_clerk_greet"
+  },
+  "Background check is just me looking at your shoes. Buy something.": {
+    "file": "voices/clean_gun_clerk_greet_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_clerk_greet"
+  },
+  "Pistol is cheap. Shotgun needs a reputation. SMG needs a promotion.": {
+    "file": "voices/clean_gun_clerk_greet_03.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_clerk_greet"
+  },
+  "Pleasure. Do not point it at the ceiling tiles.": {
+    "file": "voices/clean_gun_clerk_buy_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_clerk_buy"
+  },
+  "Sold. Receipt is a memory.": {
+    "file": "voices/clean_gun_clerk_buy_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_clerk_buy"
+  },
+  "Ammo is extra. The gun does not eat hope.": {
+    "file": "voices/clean_gun_clerk_buy_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_clerk_buy"
+  },
+  "I don't do layaway, vibes, or IOUs.": {
+    "file": "voices/clean_gun_clerk_broke_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_clerk_broke"
+  },
+  "That piece is for people the block already knows. Level up.": {
+    "file": "voices/clean_gun_clerk_locked_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_clerk_locked"
+  },
+  "Come back when you've survived a Tuesday.": {
+    "file": "voices/clean_gun_clerk_locked_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_clerk_locked"
+  },
+  "I'm taking a sidewalk nap.": {
+    "file": "voices/clean_npc_down_00.mp3",
+    "fx": "civilian",
+    "pool": "clean_npc_down"
+  },
+  "Okay, you win. My bones filed a complaint.": {
+    "file": "voices/clean_npc_down_01.mp3",
+    "fx": "civilian",
+    "pool": "clean_npc_down"
+  },
+  "Nope. I did not see that.": {
+    "file": "voices/clean_witness_flee_00.mp3",
+    "fx": "civilian",
+    "pool": "clean_witness_flee"
+  },
+  "Somebody call a cop, or a whistle.": {
+    "file": "voices/clean_witness_flee_01.mp3",
+    "fx": "civilian",
+    "pool": "clean_witness_flee"
   }
 }
