@@ -64,8 +64,8 @@ export class Input {
   axis(): { x: number; z: number } {
     let x = 0;
     let z = 0;
-    if (this.keys.has('a') || this.keys.has('arrowleft')) x -= 1;
-    if (this.keys.has('d') || this.keys.has('arrowright')) x += 1;
+    if (this.keys.has('a') || this.keys.has('arrowleft')) x += 1;
+    if (this.keys.has('d') || this.keys.has('arrowright')) x -= 1;
     if (this.keys.has('w') || this.keys.has('arrowup')) z -= 1;
     if (this.keys.has('s') || this.keys.has('arrowdown')) z += 1;
     const len = Math.hypot(x, z);
