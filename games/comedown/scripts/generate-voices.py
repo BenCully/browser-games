@@ -57,6 +57,29 @@ POOL_VOICE = {
     "skate_bail": ("am_adam", 1.16, "player"),
 }
 
+TYPE_VOICE = {
+    "dealer": ("am_michael", 1.08, "dealer"),
+    "undercover": ("am_liam", 1.2, "undercover"),
+    "rival": ("am_fenrir", 1.24, "rival"),
+    "hookup": ("af_nicole", 1.1, "worker"),
+    "buyer": ("am_puck", 1.34, "fiend"),
+    "clerk": ("af_sky", 1.02, "clerk"),
+    "gun": ("bm_lewis", 1.02, "gun_clerk"),
+    "cop": ("am_onyx", 1.12, "cop"),
+    "crew": ("am_echo", 1.12, "gang"),
+    "civilian": ("am_eric", 1.1, "civilian"),
+    "player": ("am_adam", 1.08, "player"),
+}
+
+
+def voice_for(pool: str) -> tuple[str, float, str]:
+    if pool in POOL_VOICE:
+        return POOL_VOICE[pool]
+    prefix = pool.split("_", 1)[0]
+    if prefix not in TYPE_VOICE:
+        raise KeyError(pool)
+    return TYPE_VOICE[prefix]
+
 
 def parse_lines(src: str) -> dict[str, list[str]]:
     pools: dict[str, list[str]] = {}
@@ -95,7 +118,7 @@ def main() -> None:
     idx = 0
     for pool, lines in pools.items():
         voice_key = pool[6:] if pool.startswith("clean_") else pool
-        voice, speed, fx = POOL_VOICE[voice_key]
+        voice, speed, fx = voice_for(voice_key)
         for i, text in enumerate(lines):
             stem = f"{pool}_{i:02d}"
             mp3 = OUT / f"{stem}.mp3"

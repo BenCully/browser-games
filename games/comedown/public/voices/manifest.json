@@ -978,5 +978,4100 @@
     "file": "voices/clean_witness_flee_01.mp3",
     "fx": "civilian",
     "pool": "clean_witness_flee"
+  },
+  "You look like the Red Line chewed you up and asked for a receipt.": {
+    "file": "voices/dealer_greet_00.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "Harold's closed, so congratulations, I am now the warmest mistake on this corner.": {
+    "file": "voices/dealer_greet_01.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "My cousin says the pigeons clock in for the city. Buy something before he starts a union.": {
+    "file": "voices/dealer_greet_02.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "I don't do reviews. My regulars come back, which is either loyalty or a medical situation.": {
+    "file": "voices/dealer_greet_03.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "If you're here to vibe a discount into existence, the vibe is empty pockets.": {
+    "file": "voices/dealer_greet_04.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "Stand in the sodium light. The dark part of the block charges extra for mystery.": {
+    "file": "voices/dealer_greet_05.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "I sell product, bad advice, and a theory about why the L skips us. Only one is for sale.": {
+    "file": "voices/dealer_greet_06.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "Your shoes filed a complaint with the sidewalk. Cash can settle the case.": {
+    "file": "voices/dealer_greet_07.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "Don't audition. This ain't open mic night, it's a transaction with weather.": {
+    "file": "voices/dealer_greet_08.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "A guy paid me in compliments once. He now sells compliments to pigeons.": {
+    "file": "voices/dealer_greet_09.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "You got that 'I argued with a parking boot' face. I can work with that.": {
+    "file": "voices/dealer_greet_10.mp3",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "Bag's yours. Side effects include confidence and texting your landlord a poem.": {
+    "file": "voices/dealer_deal_00.mp3",
+    "fx": "dealer",
+    "pool": "dealer_deal"
+  },
+  "That's the good stuff, or the stuff I labeled good. Labels are a mindset.": {
+    "file": "voices/dealer_deal_01.mp3",
+    "fx": "dealer",
+    "pool": "dealer_deal"
+  },
+  "Receipt? In this economy? Your memory can hold the trauma.": {
+    "file": "voices/dealer_deal_02.mp3",
+    "fx": "dealer",
+    "pool": "dealer_deal"
+  },
+  "Pleasure doing business. Try not to become a cautionary mural.": {
+    "file": "voices/dealer_deal_03.mp3",
+    "fx": "dealer",
+    "pool": "dealer_deal"
+  },
+  "You paid full price like a person with a calendar. Rare.": {
+    "file": "voices/dealer_deal_04.mp3",
+    "fx": "dealer",
+    "pool": "dealer_deal"
+  },
+  "Go on. If the streetlights start gossiping, that's not my department.": {
+    "file": "voices/dealer_deal_05.mp3",
+    "fx": "dealer",
+    "pool": "dealer_deal"
+  },
+  "Sold. Warranty covers nothing, including your group chat.": {
+    "file": "voices/dealer_deal_06.mp3",
+    "fx": "dealer",
+    "pool": "dealer_deal"
+  },
+  "Cash counted, dignity optional, night still undefeated.": {
+    "file": "voices/dealer_deal_07.mp3",
+    "fx": "dealer",
+    "pool": "dealer_deal"
+  },
+  "Take it before my cousin prices it in pigeon futures.": {
+    "file": "voices/dealer_deal_08.mp3",
+    "fx": "dealer",
+    "pool": "dealer_deal"
+  },
+  "Transaction complete. Please exit through the existential dread.": {
+    "file": "voices/dealer_deal_09.mp3",
+    "fx": "dealer",
+    "pool": "dealer_deal"
+  },
+  "Hey! This jacket is vintage disappointment, not a punching bag!": {
+    "file": "voices/dealer_hit_00.mp3",
+    "fx": "dealer",
+    "pool": "dealer_hit"
+  },
+  "You hit like a CTA apology. Loud, late, and somehow my problem.": {
+    "file": "voices/dealer_hit_01.mp3",
+    "fx": "dealer",
+    "pool": "dealer_hit"
+  },
+  "I sell escapes, not dental plans. Watch the merchandise!": {
+    "file": "voices/dealer_hit_02.mp3",
+    "fx": "dealer",
+    "pool": "dealer_hit"
+  },
+  "Ow. That's coming out of your next bag, plus a stupid tax.": {
+    "file": "voices/dealer_hit_03.mp3",
+    "fx": "dealer",
+    "pool": "dealer_hit"
+  },
+  "Congratulations, you assaulted a small business and a worse haircut.": {
+    "file": "voices/dealer_hit_04.mp3",
+    "fx": "dealer",
+    "pool": "dealer_hit"
+  },
+  "My ribs just filed for hazard pay.": {
+    "file": "voices/dealer_hit_05.mp3",
+    "fx": "dealer",
+    "pool": "dealer_hit"
+  },
+  "Do that again and I'm raising prices out of spite and astronomy.": {
+    "file": "voices/dealer_hit_06.mp3",
+    "fx": "dealer",
+    "pool": "dealer_hit"
+  },
+  "I have been slapped by weather nicer than you.": {
+    "file": "voices/dealer_hit_07.mp3",
+    "fx": "dealer",
+    "pool": "dealer_hit"
+  },
+  "Save the violence for people who owe you a mattress.": {
+    "file": "voices/dealer_hit_08.mp3",
+    "fx": "dealer",
+    "pool": "dealer_hit"
+  },
+  "That hurt my inventory and my belief in sidewalk manners.": {
+    "file": "voices/dealer_hit_09.mp3",
+    "fx": "dealer",
+    "pool": "dealer_hit"
+  },
+  "Tell my cousin the pigeons were right about the viaduct.": {
+    "file": "voices/dealer_die_00.mp3",
+    "fx": "dealer",
+    "pool": "dealer_die"
+  },
+  "I'm not dead, I'm doing a limited sidewalk residency.": {
+    "file": "voices/dealer_die_01.mp3",
+    "fx": "dealer",
+    "pool": "dealer_die"
+  },
+  "Put it on my tab. The tab is a rumor.": {
+    "file": "voices/dealer_die_02.mp3",
+    "fx": "dealer",
+    "pool": "dealer_die"
+  },
+  "If I wake up, I'm charging admission to this nap.": {
+    "file": "voices/dealer_die_03.mp3",
+    "fx": "dealer",
+    "pool": "dealer_die"
+  },
+  "My last words are a coupon code nobody will honor.": {
+    "file": "voices/dealer_die_04.mp3",
+    "fx": "dealer",
+    "pool": "dealer_die"
+  },
+  "This is a terrible Yelp review of gravity.": {
+    "file": "voices/dealer_die_05.mp3",
+    "fx": "dealer",
+    "pool": "dealer_die"
+  },
+  "Bury me with the good scale. The other one lies.": {
+    "file": "voices/dealer_die_06.mp3",
+    "fx": "dealer",
+    "pool": "dealer_die"
+  },
+  "I always knew the corner would collect.": {
+    "file": "voices/dealer_die_07.mp3",
+    "fx": "dealer",
+    "pool": "dealer_die"
+  },
+  "Don't let them rebrand my spot as a juice bar.": {
+    "file": "voices/dealer_die_08.mp3",
+    "fx": "dealer",
+    "pool": "dealer_die"
+  },
+  "Lights out. Somebody tell the L I was almost on time.": {
+    "file": "voices/dealer_die_09.mp3",
+    "fx": "dealer",
+    "pool": "dealer_die"
+  },
+  "Why are you folded up like a lawn chair with secrets?": {
+    "file": "voices/dealer_sneak_00.mp3",
+    "fx": "dealer",
+    "pool": "dealer_sneak"
+  },
+  "Crouch walking is just standing with extra anxiety.": {
+    "file": "voices/dealer_sneak_01.mp3",
+    "fx": "dealer",
+    "pool": "dealer_sneak"
+  },
+  "I see the knees. The knees are snitching.": {
+    "file": "voices/dealer_sneak_02.mp3",
+    "fx": "dealer",
+    "pool": "dealer_sneak"
+  },
+  "If you're sneaking, sneak with better posture. This is embarrassing for both of us.": {
+    "file": "voices/dealer_sneak_03.mp3",
+    "fx": "dealer",
+    "pool": "dealer_sneak"
+  },
+  "Low profile? Brother, your backpack is narrating.": {
+    "file": "voices/dealer_sneak_04.mp3",
+    "fx": "dealer",
+    "pool": "dealer_sneak"
+  },
+  "You crouch like a man hiding from a group project.": {
+    "file": "voices/dealer_sneak_05.mp3",
+    "fx": "dealer",
+    "pool": "dealer_sneak"
+  },
+  "The alley already knows. Alleys gossip.": {
+    "file": "voices/dealer_sneak_06.mp3",
+    "fx": "dealer",
+    "pool": "dealer_sneak"
+  },
+  "Stealth check failed. The hydrant noticed.": {
+    "file": "voices/dealer_sneak_07.mp3",
+    "fx": "dealer",
+    "pool": "dealer_sneak"
+  },
+  "Are you tying a shoe or auditioning for a heist nobody funded?": {
+    "file": "voices/dealer_sneak_08.mp3",
+    "fx": "dealer",
+    "pool": "dealer_sneak"
+  },
+  "I can hear your knees negotiating with the pavement.": {
+    "file": "voices/dealer_sneak_09.mp3",
+    "fx": "dealer",
+    "pool": "dealer_sneak"
+  },
+  "Oh good, a skateboard. The block needed a louder bad idea.": {
+    "file": "voices/dealer_skate_00.mp3",
+    "fx": "dealer",
+    "pool": "dealer_skate"
+  },
+  "If you ollie into my table, the table wins and you pay.": {
+    "file": "voices/dealer_skate_01.mp3",
+    "fx": "dealer",
+    "pool": "dealer_skate"
+  },
+  "Wheels on concrete is just a siren for people with no plan.": {
+    "file": "voices/dealer_skate_02.mp3",
+    "fx": "dealer",
+    "pool": "dealer_skate"
+  },
+  "Nice board. Terrible life choices. Matching set.": {
+    "file": "voices/dealer_skate_03.mp3",
+    "fx": "dealer",
+    "pool": "dealer_skate"
+  },
+  "You're rolling like rent is chasing you. Relatable. Still annoying.": {
+    "file": "voices/dealer_skate_04.mp3",
+    "fx": "dealer",
+    "pool": "dealer_skate"
+  },
+  "Do a trick or do business. The sidewalk is not a venue.": {
+    "file": "voices/dealer_skate_05.mp3",
+    "fx": "dealer",
+    "pool": "dealer_skate"
+  },
+  "I knew a guy who skated everywhere. He also owed everybody everywhere.": {
+    "file": "voices/dealer_skate_06.mp3",
+    "fx": "dealer",
+    "pool": "dealer_skate"
+  },
+  "That board has more direction than your evening.": {
+    "file": "voices/dealer_skate_07.mp3",
+    "fx": "dealer",
+    "pool": "dealer_skate"
+  },
+  "Slow down before you become a mural with wheels.": {
+    "file": "voices/dealer_skate_08.mp3",
+    "fx": "dealer",
+    "pool": "dealer_skate"
+  },
+  "Skate tax is real and I just invented it.": {
+    "file": "voices/dealer_skate_09.mp3",
+    "fx": "dealer",
+    "pool": "dealer_skate"
+  },
+  "If the streetlight blinks twice, that's either maintenance or a signal. I choose signal.": {
+    "file": "voices/dealer_ambient_00.mp3",
+    "fx": "dealer",
+    "pool": "dealer_ambient"
+  },
+  "Somebody left a mattress out here like it's a timeshare.": {
+    "file": "voices/dealer_ambient_01.mp3",
+    "fx": "dealer",
+    "pool": "dealer_ambient"
+  },
+  "My cousin invested in bottled alley air. He's thriving, somehow.": {
+    "file": "voices/dealer_ambient_02.mp3",
+    "fx": "dealer",
+    "pool": "dealer_ambient"
+  },
+  "The L screamed like it owed me money. Same.": {
+    "file": "voices/dealer_ambient_03.mp3",
+    "fx": "dealer",
+    "pool": "dealer_ambient"
+  },
+  "I priced my anxiety and the market said hold.": {
+    "file": "voices/dealer_ambient_04.mp3",
+    "fx": "dealer",
+    "pool": "dealer_ambient"
+  },
+  "Pigeons held a meeting. I was not invited. Suspicious.": {
+    "file": "voices/dealer_ambient_05.mp3",
+    "fx": "dealer",
+    "pool": "dealer_ambient"
+  },
+  "Weather app said clear. Weather app is in on it.": {
+    "file": "voices/dealer_ambient_06.mp3",
+    "fx": "dealer",
+    "pool": "dealer_ambient"
+  },
+  "I should franchise this corner. Step one: never franchise this corner.": {
+    "file": "voices/dealer_ambient_07.mp3",
+    "fx": "dealer",
+    "pool": "dealer_ambient"
+  },
+  "A raccoon stole my lunch and my business model.": {
+    "file": "voices/dealer_ambient_08.mp3",
+    "fx": "dealer",
+    "pool": "dealer_ambient"
+  },
+  "If I stand still long enough, maybe the night forgets me.": {
+    "file": "voices/dealer_ambient_09.mp3",
+    "fx": "dealer",
+    "pool": "dealer_ambient"
+  },
+  "Bro, you look stressed. I'm just a guy who loves corners and definitely not paperwork.": {
+    "file": "voices/undercover_greet_00.mp3",
+    "fx": "undercover",
+    "pool": "undercover_greet"
+  },
+  "Crazy night, huh? I'm local. Extremely local. Ask me anything except my job.": {
+    "file": "voices/undercover_greet_01.mp3",
+    "fx": "undercover",
+    "pool": "undercover_greet"
+  },
+  "You seem cool. I also seem cool. Two cool people. No badges in this conversation.": {
+    "file": "voices/undercover_greet_02.mp3",
+    "fx": "undercover",
+    "pool": "undercover_greet"
+  },
+  "I been out here practicing my casual lean. How's my casual lean?": {
+    "file": "voices/undercover_greet_03.mp3",
+    "fx": "undercover",
+    "pool": "undercover_greet"
+  },
+  "Don't mind me. I'm researching sidewalk culture for a blog that does not exist.": {
+    "file": "voices/undercover_greet_04.mp3",
+    "fx": "undercover",
+    "pool": "undercover_greet"
+  },
+  "You buying or just haunting the block? Either way, I'm a regular citizen with great posture.": {
+    "file": "voices/undercover_greet_05.mp3",
+    "fx": "undercover",
+    "pool": "undercover_greet"
+  },
+  "My name is whatever you need it to be, as long as it isn't Officer.": {
+    "file": "voices/undercover_greet_06.mp3",
+    "fx": "undercover",
+    "pool": "undercover_greet"
+  },
+  "I laugh at crime. Ha. Ha. See? Civilian laugh.": {
+    "file": "voices/undercover_greet_07.mp3",
+    "fx": "undercover",
+    "pool": "undercover_greet"
+  },
+  "If anyone asks, I sell phone cases. I do not sell phone cases. Forget I said that.": {
+    "file": "voices/undercover_greet_08.mp3",
+    "fx": "undercover",
+    "pool": "undercover_greet"
+  },
+  "Nice night for totally legal standing around.": {
+    "file": "voices/undercover_greet_09.mp3",
+    "fx": "undercover",
+    "pool": "undercover_greet"
+  },
+  "Yeah I can get you a thing. A legal thing. Like a granola bar. Cash is fine.": {
+    "file": "voices/undercover_deal_00.mp3",
+    "fx": "undercover",
+    "pool": "undercover_deal"
+  },
+  "Business? Love business. Small business. Totally not a sting with better shoes.": {
+    "file": "voices/undercover_deal_01.mp3",
+    "fx": "undercover",
+    "pool": "undercover_deal"
+  },
+  "I'll take your money and give you a receipt written on vibes.": {
+    "file": "voices/undercover_deal_02.mp3",
+    "fx": "undercover",
+    "pool": "undercover_deal"
+  },
+  "Deal. Don't tell anyone I did a deal. Deals are suspicious. I mean normal.": {
+    "file": "voices/undercover_deal_03.mp3",
+    "fx": "undercover",
+    "pool": "undercover_deal"
+  },
+  "Price is whatever a regular guy would charge. I am a regular guy.": {
+    "file": "voices/undercover_deal_04.mp3",
+    "fx": "undercover",
+    "pool": "undercover_deal"
+  },
+  "Sold. Pleasure. Please stop looking at my jacket like it has secrets.": {
+    "file": "voices/undercover_deal_05.mp3",
+    "fx": "undercover",
+    "pool": "undercover_deal"
+  },
+  "Transaction complete, citizen to citizen, nothing to see, keep walking.": {
+    "file": "voices/undercover_deal_06.mp3",
+    "fx": "undercover",
+    "pool": "undercover_deal"
+  },
+  "I accept cash, not questions. Questions are how blogs start.": {
+    "file": "voices/undercover_deal_07.mp3",
+    "fx": "undercover",
+    "pool": "undercover_deal"
+  },
+  "You paid. I nodded. That's commerce. Write that down. Actually don't.": {
+    "file": "voices/undercover_deal_08.mp3",
+    "fx": "undercover",
+    "pool": "undercover_deal"
+  },
+  "Good doing business. I'm going to go stand somewhere even more normal.": {
+    "file": "voices/undercover_deal_09.mp3",
+    "fx": "undercover",
+    "pool": "undercover_deal"
+  },
+  "Whoa, easy! Regular guys bruise too! This is assault on a hobby!": {
+    "file": "voices/undercover_hit_00.mp3",
+    "fx": "undercover",
+    "pool": "undercover_hit"
+  },
+  "You can't hit me, I'm under... under the weather. Yeah.": {
+    "file": "voices/undercover_hit_01.mp3",
+    "fx": "undercover",
+    "pool": "undercover_hit"
+  },
+  "Ow! My cover story just felt that!": {
+    "file": "voices/undercover_hit_02.mp3",
+    "fx": "undercover",
+    "pool": "undercover_hit"
+  },
+  "That was uncalled for and also weirdly good aim.": {
+    "file": "voices/undercover_hit_03.mp3",
+    "fx": "undercover",
+    "pool": "undercover_hit"
+  },
+  "I'm filing this under reasons I should have stayed in the car.": {
+    "file": "voices/undercover_hit_04.mp3",
+    "fx": "undercover",
+    "pool": "undercover_hit"
+  },
+  "Hit me again and the casual lean comes off.": {
+    "file": "voices/undercover_hit_05.mp3",
+    "fx": "undercover",
+    "pool": "undercover_hit"
+  },
+  "Bro, violence? In this economy? On a guy with a lanyard tan?": {
+    "file": "voices/undercover_hit_06.mp3",
+    "fx": "undercover",
+    "pool": "undercover_hit"
+  },
+  "My ribs are writing a report.": {
+    "file": "voices/undercover_hit_07.mp3",
+    "fx": "undercover",
+    "pool": "undercover_hit"
+  },
+  "Okay, that ends the friendly neighborhood act.": {
+    "file": "voices/undercover_hit_08.mp3",
+    "fx": "undercover",
+    "pool": "undercover_hit"
+  },
+  "You just punched a performance review.": {
+    "file": "voices/undercover_hit_09.mp3",
+    "fx": "undercover",
+    "pool": "undercover_hit"
+  },
+  "Tell the precinct the lean was perfect.": {
+    "file": "voices/undercover_die_00.mp3",
+    "fx": "undercover",
+    "pool": "undercover_die"
+  },
+  "I died as a guy named maybe Greg.": {
+    "file": "voices/undercover_die_01.mp3",
+    "fx": "undercover",
+    "pool": "undercover_die"
+  },
+  "Badge... in the other jacket... classic.": {
+    "file": "voices/undercover_die_02.mp3",
+    "fx": "undercover",
+    "pool": "undercover_die"
+  },
+  "This was not in the training slideshow.": {
+    "file": "voices/undercover_die_03.mp3",
+    "fx": "undercover",
+    "pool": "undercover_die"
+  },
+  "If I get up, I'm requesting a desk and a plant.": {
+    "file": "voices/undercover_die_04.mp3",
+    "fx": "undercover",
+    "pool": "undercover_die"
+  },
+  "Undercover nap. Very deep cover.": {
+    "file": "voices/undercover_die_05.mp3",
+    "fx": "undercover",
+    "pool": "undercover_die"
+  },
+  "Somebody radio my mom. And also dispatch. Mom first.": {
+    "file": "voices/undercover_die_06.mp3",
+    "fx": "undercover",
+    "pool": "undercover_die"
+  },
+  "I knew the fake mustache was a mistake.": {
+    "file": "voices/undercover_die_07.mp3",
+    "fx": "undercover",
+    "pool": "undercover_die"
+  },
+  "Case closed. Eyes closed. Same energy.": {
+    "file": "voices/undercover_die_08.mp3",
+    "fx": "undercover",
+    "pool": "undercover_die"
+  },
+  "Put on my tombstone: he almost passed as local.": {
+    "file": "voices/undercover_die_09.mp3",
+    "fx": "undercover",
+    "pool": "undercover_die"
+  },
+  "Why are you crouching? That's what I do when I'm being normal.": {
+    "file": "voices/undercover_sneak_00.mp3",
+    "fx": "undercover",
+    "pool": "undercover_sneak"
+  },
+  "Sneaking is suspicious. I would know. I sneak professionally. I mean casually.": {
+    "file": "voices/undercover_sneak_01.mp3",
+    "fx": "undercover",
+    "pool": "undercover_sneak"
+  },
+  "Low stance detected. My instincts just put on a tie.": {
+    "file": "voices/undercover_sneak_02.mp3",
+    "fx": "undercover",
+    "pool": "undercover_sneak"
+  },
+  "Are we both pretending? Because I'm winning.": {
+    "file": "voices/undercover_sneak_03.mp3",
+    "fx": "undercover",
+    "pool": "undercover_sneak"
+  },
+  "Crouch all you want. The streetlight has a better angle.": {
+    "file": "voices/undercover_sneak_04.mp3",
+    "fx": "undercover",
+    "pool": "undercover_sneak"
+  },
+  "You look like a question mark with shoes.": {
+    "file": "voices/undercover_sneak_05.mp3",
+    "fx": "undercover",
+    "pool": "undercover_sneak"
+  },
+  "Stealth? In front of a guy who practices stealth in the mirror?": {
+    "file": "voices/undercover_sneak_06.mp3",
+    "fx": "undercover",
+    "pool": "undercover_sneak"
+  },
+  "I see you. I see everything. I see a guy who needs a taller alibi.": {
+    "file": "voices/undercover_sneak_07.mp3",
+    "fx": "undercover",
+    "pool": "undercover_sneak"
+  },
+  "Knees bent, secrets out. Classic.": {
+    "file": "voices/undercover_sneak_08.mp3",
+    "fx": "undercover",
+    "pool": "undercover_sneak"
+  },
+  "If you're hiding, hide from someone less bored than me.": {
+    "file": "voices/undercover_sneak_09.mp3",
+    "fx": "undercover",
+    "pool": "undercover_sneak"
+  },
+  "Skateboard? Cool. Cool cool cool. I also love wheels. As a citizen.": {
+    "file": "voices/undercover_skate_00.mp3",
+    "fx": "undercover",
+    "pool": "undercover_skate"
+  },
+  "If you flee on that thing I'm going to jog in a very official way.": {
+    "file": "voices/undercover_skate_01.mp3",
+    "fx": "undercover",
+    "pool": "undercover_skate"
+  },
+  "Nice board. Is it registered? Boards aren't registered. Forget I asked.": {
+    "file": "voices/undercover_skate_02.mp3",
+    "fx": "undercover",
+    "pool": "undercover_skate"
+  },
+  "You're rolling past a guy who wrote a paper on rolling past guys.": {
+    "file": "voices/undercover_skate_03.mp3",
+    "fx": "undercover",
+    "pool": "undercover_skate"
+  },
+  "Ollie somewhere else. This corner is a listening post. I mean a hangout.": {
+    "file": "voices/undercover_skate_04.mp3",
+    "fx": "undercover",
+    "pool": "undercover_skate"
+  },
+  "Wheels make noise. Noise makes reports. Reports make Mondays.": {
+    "file": "voices/undercover_skate_05.mp3",
+    "fx": "undercover",
+    "pool": "undercover_skate"
+  },
+  "I used to skate. Then I got a job that hates fun and knees.": {
+    "file": "voices/undercover_skate_06.mp3",
+    "fx": "undercover",
+    "pool": "undercover_skate"
+  },
+  "Slow roll. Fast roll. Either way I'm taking notes in my head.": {
+    "file": "voices/undercover_skate_07.mp3",
+    "fx": "undercover",
+    "pool": "undercover_skate"
+  },
+  "That board is doing more cardio than my cover story.": {
+    "file": "voices/undercover_skate_08.mp3",
+    "fx": "undercover",
+    "pool": "undercover_skate"
+  },
+  "Don't grind the curb. The curb is evidence. Of curb.": {
+    "file": "voices/undercover_skate_09.mp3",
+    "fx": "undercover",
+    "pool": "undercover_skate"
+  },
+  "Note to self: stop saying note to self out loud.": {
+    "file": "voices/undercover_ambient_00.mp3",
+    "fx": "undercover",
+    "pool": "undercover_ambient"
+  },
+  "If the van circles again I'm buying it a coffee.": {
+    "file": "voices/undercover_ambient_01.mp3",
+    "fx": "undercover",
+    "pool": "undercover_ambient"
+  },
+  "Casual. I am so casual my shoes are filing a complaint.": {
+    "file": "voices/undercover_ambient_02.mp3",
+    "fx": "undercover",
+    "pool": "undercover_ambient"
+  },
+  "Somebody asked if I was a cop. I said I was a weather pattern.": {
+    "file": "voices/undercover_ambient_03.mp3",
+    "fx": "undercover",
+    "pool": "undercover_ambient"
+  },
+  "The earpiece itches when I lie. So, constantly.": {
+    "file": "voices/undercover_ambient_04.mp3",
+    "fx": "undercover",
+    "pool": "undercover_ambient"
+  },
+  "I practiced saying bro for six weeks. Six. Weeks.": {
+    "file": "voices/undercover_ambient_05.mp3",
+    "fx": "undercover",
+    "pool": "undercover_ambient"
+  },
+  "A pigeon looked at me like it knew my badge number.": {
+    "file": "voices/undercover_ambient_06.mp3",
+    "fx": "undercover",
+    "pool": "undercover_ambient"
+  },
+  "Undercover tip: never describe yourself as undercover. Nailed it.": {
+    "file": "voices/undercover_ambient_07.mp3",
+    "fx": "undercover",
+    "pool": "undercover_ambient"
+  },
+  "My fake backstory includes a cousin in Schaumburg. I hate that cousin.": {
+    "file": "voices/undercover_ambient_08.mp3",
+    "fx": "undercover",
+    "pool": "undercover_ambient"
+  },
+  "If I lean any harder I'll become architecture.": {
+    "file": "voices/undercover_ambient_09.mp3",
+    "fx": "undercover",
+    "pool": "undercover_ambient"
+  },
+  "Wrong block, wrong face, wrong decade. Turn around before I invoice you.": {
+    "file": "voices/rival_greet_00.mp3",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "You walk like you borrowed confidence from a guy who wants it back.": {
+    "file": "voices/rival_greet_01.mp3",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "I don't shake hands. I shake expectations, then I keep them.": {
+    "file": "voices/rival_greet_02.mp3",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "Say your name so I can forget it properly.": {
+    "file": "voices/rival_greet_03.mp3",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "This corner has a membership fee and you look like a free trial.": {
+    "file": "voices/rival_greet_04.mp3",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "I smiled once in 2019. Don't make me remember how.": {
+    "file": "voices/rival_greet_05.mp3",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "You got business or you got a death wish with sneakers?": {
+    "file": "voices/rival_greet_06.mp3",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "Step closer. I collect bad decisions and you're dressed like one.": {
+    "file": "voices/rival_greet_07.mp3",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "The last person who stared got a story. The story has no sequel.": {
+    "file": "voices/rival_greet_08.mp3",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "Welcome to my sidewalk. Wipe your plans.": {
+    "file": "voices/rival_greet_09.mp3",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "You want a deal? The deal is you leave and I don't rearrange your evening.": {
+    "file": "voices/rival_deal_00.mp3",
+    "fx": "rival",
+    "pool": "rival_deal"
+  },
+  "I sell consequences. Price is your dignity plus tax.": {
+    "file": "voices/rival_deal_01.mp3",
+    "fx": "rival",
+    "pool": "rival_deal"
+  },
+  "Pay me in silence. I'm running a special.": {
+    "file": "voices/rival_deal_02.mp3",
+    "fx": "rival",
+    "pool": "rival_deal"
+  },
+  "Business with you is like investing in a wet match.": {
+    "file": "voices/rival_deal_03.mp3",
+    "fx": "rival",
+    "pool": "rival_deal"
+  },
+  "I'll trade you one warning for whatever's in your pockets. Generous.": {
+    "file": "voices/rival_deal_04.mp3",
+    "fx": "rival",
+    "pool": "rival_deal"
+  },
+  "No discounts. No refunds. No eye contact after.": {
+    "file": "voices/rival_deal_05.mp3",
+    "fx": "rival",
+    "pool": "rival_deal"
+  },
+  "You buying protection? Protection from me costs extra.": {
+    "file": "voices/rival_deal_06.mp3",
+    "fx": "rival",
+    "pool": "rival_deal"
+  },
+  "Deal's simple. You lose. I look busy.": {
+    "file": "voices/rival_deal_07.mp3",
+    "fx": "rival",
+    "pool": "rival_deal"
+  },
+  "Cash talks. You whisper. Guess who wins.": {
+    "file": "voices/rival_deal_08.mp3",
+    "fx": "rival",
+    "pool": "rival_deal"
+  },
+  "Transaction: I keep the block, you keep the limp. Pending.": {
+    "file": "voices/rival_deal_09.mp3",
+    "fx": "rival",
+    "pool": "rival_deal"
+  },
+  "You hit me? Adorable. Do it again so I can invoice the encore.": {
+    "file": "voices/rival_hit_00.mp3",
+    "fx": "rival",
+    "pool": "rival_hit"
+  },
+  "That tickled my spite.": {
+    "file": "voices/rival_hit_01.mp3",
+    "fx": "rival",
+    "pool": "rival_hit"
+  },
+  "I've been bumped by buses with more apology.": {
+    "file": "voices/rival_hit_02.mp3",
+    "fx": "rival",
+    "pool": "rival_hit"
+  },
+  "Okay. Now it's a hobby.": {
+    "file": "voices/rival_hit_03.mp3",
+    "fx": "rival",
+    "pool": "rival_hit"
+  },
+  "You swing like a guy fighting a revolving door.": {
+    "file": "voices/rival_hit_04.mp3",
+    "fx": "rival",
+    "pool": "rival_hit"
+  },
+  "Mark that down. Interest starts immediately.": {
+    "file": "voices/rival_hit_05.mp3",
+    "fx": "rival",
+    "pool": "rival_hit"
+  },
+  "My face is not a suggestion box.": {
+    "file": "voices/rival_hit_06.mp3",
+    "fx": "rival",
+    "pool": "rival_hit"
+  },
+  "Cute. Now I'm awake and petty.": {
+    "file": "voices/rival_hit_07.mp3",
+    "fx": "rival",
+    "pool": "rival_hit"
+  },
+  "You just upgraded from nuisance to appointment.": {
+    "file": "voices/rival_hit_08.mp3",
+    "fx": "rival",
+    "pool": "rival_hit"
+  },
+  "Hit me again and the block hears about your form.": {
+    "file": "voices/rival_hit_09.mp3",
+    "fx": "rival",
+    "pool": "rival_hit"
+  },
+  "Tell them I lost to a tourist. Actually don't. Lie.": {
+    "file": "voices/rival_die_00.mp3",
+    "fx": "rival",
+    "pool": "rival_die"
+  },
+  "This is a temporary horizontal lifestyle.": {
+    "file": "voices/rival_die_01.mp3",
+    "fx": "rival",
+    "pool": "rival_die"
+  },
+  "If I get up, I'm billing gravity.": {
+    "file": "voices/rival_die_02.mp3",
+    "fx": "rival",
+    "pool": "rival_die"
+  },
+  "Put my chain on layaway. I'll be back angry.": {
+    "file": "voices/rival_die_03.mp3",
+    "fx": "rival",
+    "pool": "rival_die"
+  },
+  "I always wanted a dramatic exit. This is more of a pratfall.": {
+    "file": "voices/rival_die_04.mp3",
+    "fx": "rival",
+    "pool": "rival_die"
+  },
+  "Don't touch my shoes. They're the only honest thing I own.": {
+    "file": "voices/rival_die_05.mp3",
+    "fx": "rival",
+    "pool": "rival_die"
+  },
+  "The block can hold my tab.": {
+    "file": "voices/rival_die_06.mp3",
+    "fx": "rival",
+    "pool": "rival_die"
+  },
+  "I lost. Disgusting. Write a worse ending.": {
+    "file": "voices/rival_die_07.mp3",
+    "fx": "rival",
+    "pool": "rival_die"
+  },
+  "Wake me when the rematch has catering.": {
+    "file": "voices/rival_die_08.mp3",
+    "fx": "rival",
+    "pool": "rival_die"
+  },
+  "Sidewalk wins this round. I want a recount.": {
+    "file": "voices/rival_die_09.mp3",
+    "fx": "rival",
+    "pool": "rival_die"
+  },
+  "Crouching? What are you, a folding chair with a warrant?": {
+    "file": "voices/rival_sneak_00.mp3",
+    "fx": "rival",
+    "pool": "rival_sneak"
+  },
+  "I see the sneak. The sneak has terrible knees.": {
+    "file": "voices/rival_sneak_01.mp3",
+    "fx": "rival",
+    "pool": "rival_sneak"
+  },
+  "Low to the ground won't save you from my peripheral spite.": {
+    "file": "voices/rival_sneak_02.mp3",
+    "fx": "rival",
+    "pool": "rival_sneak"
+  },
+  "You hide like a guy who read one poster about hiding.": {
+    "file": "voices/rival_sneak_03.mp3",
+    "fx": "rival",
+    "pool": "rival_sneak"
+  },
+  "Stealth mode looks stupid on you. Keep going, it's funny.": {
+    "file": "voices/rival_sneak_04.mp3",
+    "fx": "rival",
+    "pool": "rival_sneak"
+  },
+  "Are you sneaking or did your spine file for divorce?": {
+    "file": "voices/rival_sneak_05.mp3",
+    "fx": "rival",
+    "pool": "rival_sneak"
+  },
+  "I can hear your whisper from the next block.": {
+    "file": "voices/rival_sneak_06.mp3",
+    "fx": "rival",
+    "pool": "rival_sneak"
+  },
+  "Crouch quieter. Your jacket is gossiping.": {
+    "file": "voices/rival_sneak_07.mp3",
+    "fx": "rival",
+    "pool": "rival_sneak"
+  },
+  "If you're hunting me, hunt with better shoes.": {
+    "file": "voices/rival_sneak_08.mp3",
+    "fx": "rival",
+    "pool": "rival_sneak"
+  },
+  "The only thing lower than that stance is your plan.": {
+    "file": "voices/rival_sneak_09.mp3",
+    "fx": "rival",
+    "pool": "rival_sneak"
+  },
+  "Skateboard? Cute. Fall where I can see it.": {
+    "file": "voices/rival_skate_00.mp3",
+    "fx": "rival",
+    "pool": "rival_skate"
+  },
+  "Roll past me again and I'm keeping the wheels.": {
+    "file": "voices/rival_skate_01.mp3",
+    "fx": "rival",
+    "pool": "rival_skate"
+  },
+  "You look like a shopping cart that learned ambition.": {
+    "file": "voices/rival_skate_02.mp3",
+    "fx": "rival",
+    "pool": "rival_skate"
+  },
+  "Ollie this way and I'll introduce you to the curb personally.": {
+    "file": "voices/rival_skate_03.mp3",
+    "fx": "rival",
+    "pool": "rival_skate"
+  },
+  "Boards are for kids and people about to owe me a board.": {
+    "file": "voices/rival_skate_04.mp3",
+    "fx": "rival",
+    "pool": "rival_skate"
+  },
+  "That noise is disrespect with bearings.": {
+    "file": "voices/rival_skate_05.mp3",
+    "fx": "rival",
+    "pool": "rival_skate"
+  },
+  "Skate tax: one board, payable immediately.": {
+    "file": "voices/rival_skate_06.mp3",
+    "fx": "rival",
+    "pool": "rival_skate"
+  },
+  "If you bail, I'm charging admission.": {
+    "file": "voices/rival_skate_07.mp3",
+    "fx": "rival",
+    "pool": "rival_skate"
+  },
+  "Wheels don't make you faster than a grudge.": {
+    "file": "voices/rival_skate_08.mp3",
+    "fx": "rival",
+    "pool": "rival_skate"
+  },
+  "Nice ride. Shame if the block developed potholes.": {
+    "file": "voices/rival_skate_09.mp3",
+    "fx": "rival",
+    "pool": "rival_skate"
+  },
+  "If loyalty was a CTA pass, half this block rides free and still complains.": {
+    "file": "voices/rival_ambient_00.mp3",
+    "fx": "rival",
+    "pool": "rival_ambient"
+  },
+  "I counted the streetlights. One of them blinked out of turn. Noted.": {
+    "file": "voices/rival_ambient_01.mp3",
+    "fx": "rival",
+    "pool": "rival_ambient"
+  },
+  "My cousin says crypto is back. My cousin also eats drywall.": {
+    "file": "voices/rival_ambient_02.mp3",
+    "fx": "rival",
+    "pool": "rival_ambient"
+  },
+  "Respect is just fear with better branding.": {
+    "file": "voices/rival_ambient_03.mp3",
+    "fx": "rival",
+    "pool": "rival_ambient"
+  },
+  "Somebody tagged my wall. I'm taking it personally and architecturally.": {
+    "file": "voices/rival_ambient_04.mp3",
+    "fx": "rival",
+    "pool": "rival_ambient"
+  },
+  "I don't sleep. I reload.": {
+    "file": "voices/rival_ambient_05.mp3",
+    "fx": "rival",
+    "pool": "rival_ambient"
+  },
+  "The alley owes me twenty dollars and an apology.": {
+    "file": "voices/rival_ambient_06.mp3",
+    "fx": "rival",
+    "pool": "rival_ambient"
+  },
+  "If I had a dollar for every betrayal I'd buy a quieter block.": {
+    "file": "voices/rival_ambient_07.mp3",
+    "fx": "rival",
+    "pool": "rival_ambient"
+  },
+  "Pigeons know who runs this. Ask one. They won't answer. Cowards.": {
+    "file": "voices/rival_ambient_08.mp3",
+    "fx": "rival",
+    "pool": "rival_ambient"
+  },
+  "Tonight feels like a rematch the calendar forgot.": {
+    "file": "voices/rival_ambient_09.mp3",
+    "fx": "rival",
+    "pool": "rival_ambient"
+  },
+  "You look like a man who lost an argument with a radiator. I can work with that.": {
+    "file": "voices/hookup_greet_00.mp3",
+    "fx": "worker",
+    "pool": "hookup_greet"
+  },
+  "Compliment me properly or keep walking. I grade on a curve and a mood.": {
+    "file": "voices/hookup_greet_01.mp3",
+    "fx": "worker",
+    "pool": "hookup_greet"
+  },
+  "I charge for my time, my patience, and the story I'll tell later.": {
+    "file": "voices/hookup_greet_02.mp3",
+    "fx": "worker",
+    "pool": "hookup_greet"
+  },
+  "If you're here for destiny, destiny is booked. Try cash.": {
+    "file": "voices/hookup_greet_03.mp3",
+    "fx": "worker",
+    "pool": "hookup_greet"
+  },
+  "Your aura is beige. We can discuss an upgrade.": {
+    "file": "voices/hookup_greet_04.mp3",
+    "fx": "worker",
+    "pool": "hookup_greet"
+  },
+  "I don't do small talk. I do invoices with eye contact.": {
+    "file": "voices/hookup_greet_05.mp3",
+    "fx": "worker",
+    "pool": "hookup_greet"
+  },
+  "Sit down before your knees file a complaint. Or don't. I'm not your aunt.": {
+    "file": "voices/hookup_greet_06.mp3",
+    "fx": "worker",
+    "pool": "hookup_greet"
+  },
+  "You smell like rain and bad decisions. Two of my favorite colognes.": {
+    "file": "voices/hookup_greet_07.mp3",
+    "fx": "worker",
+    "pool": "hookup_greet"
+  },
+  "Flattery is free. Everything after the flattery has a menu.": {
+    "file": "voices/hookup_greet_08.mp3",
+    "fx": "worker",
+    "pool": "hookup_greet"
+  },
+  "I had a dream about a guy like you. He also forgot his wallet.": {
+    "file": "voices/hookup_greet_09.mp3",
+    "fx": "worker",
+    "pool": "hookup_greet"
+  },
+  "Paid. Good. Now forget my middle name, I never told you, and I never will.": {
+    "file": "voices/hookup_deal_00.mp3",
+    "fx": "worker",
+    "pool": "hookup_deal"
+  },
+  "Transaction complete. Reviews go to nobody. I don't have a Yelp, I have a memory.": {
+    "file": "voices/hookup_deal_01.mp3",
+    "fx": "worker",
+    "pool": "hookup_deal"
+  },
+  "Cash received. Romance not included, cinema rules apply.": {
+    "file": "voices/hookup_deal_02.mp3",
+    "fx": "worker",
+    "pool": "hookup_deal"
+  },
+  "You paid the menu price. Tip in silence.": {
+    "file": "voices/hookup_deal_03.mp3",
+    "fx": "worker",
+    "pool": "hookup_deal"
+  },
+  "Deal done. If you write a poem about this, spell my name wrong on purpose.": {
+    "file": "voices/hookup_deal_04.mp3",
+    "fx": "worker",
+    "pool": "hookup_deal"
+  },
+  "Money first, mystery second, exit third.": {
+    "file": "voices/hookup_deal_05.mp3",
+    "fx": "worker",
+    "pool": "hookup_deal"
+  },
+  "Pleasure doing business. Please don't recommend me to your cousin.": {
+    "file": "voices/hookup_deal_06.mp3",
+    "fx": "worker",
+    "pool": "hookup_deal"
+  },
+  "That's the rate. Inflation hit feelings too.": {
+    "file": "voices/hookup_deal_07.mp3",
+    "fx": "worker",
+    "pool": "hookup_deal"
+  },
+  "Sold. The fade-to-black is complimentary.": {
+    "file": "voices/hookup_deal_08.mp3",
+    "fx": "worker",
+    "pool": "hookup_deal"
+  },
+  "Receipt is a nod. Nod received.": {
+    "file": "voices/hookup_deal_09.mp3",
+    "fx": "worker",
+    "pool": "hookup_deal"
+  },
+  "Excuse you. These heels are a weapon and a lifestyle.": {
+    "file": "voices/hookup_hit_00.mp3",
+    "fx": "worker",
+    "pool": "hookup_hit"
+  },
+  "You just assaulted a small business with better earrings.": {
+    "file": "voices/hookup_hit_01.mp3",
+    "fx": "worker",
+    "pool": "hookup_hit"
+  },
+  "Hands off. I charge extra for surprise.": {
+    "file": "voices/hookup_hit_02.mp3",
+    "fx": "worker",
+    "pool": "hookup_hit"
+  },
+  "That was rude, and I collect rude like coupons.": {
+    "file": "voices/hookup_hit_03.mp3",
+    "fx": "worker",
+    "pool": "hookup_hit"
+  },
+  "Hit me again and the price triples out of spite.": {
+    "file": "voices/hookup_hit_04.mp3",
+    "fx": "worker",
+    "pool": "hookup_hit"
+  },
+  "I have been disrespected by weather. You are worse weather.": {
+    "file": "voices/hookup_hit_05.mp3",
+    "fx": "worker",
+    "pool": "hookup_hit"
+  },
+  "Ow. That's a fee, not a flirt.": {
+    "file": "voices/hookup_hit_06.mp3",
+    "fx": "worker",
+    "pool": "hookup_hit"
+  },
+  "My patience just left in a rideshare.": {
+    "file": "voices/hookup_hit_07.mp3",
+    "fx": "worker",
+    "pool": "hookup_hit"
+  },
+  "Do I look like a practice dummy with a payment plan?": {
+    "file": "voices/hookup_hit_08.mp3",
+    "fx": "worker",
+    "pool": "hookup_hit"
+  },
+  "Violence is not a love language I accept.": {
+    "file": "voices/hookup_hit_09.mp3",
+    "fx": "worker",
+    "pool": "hookup_hit"
+  },
+  "Tell my sister the rent is still ridiculous.": {
+    "file": "voices/hookup_die_00.mp3",
+    "fx": "worker",
+    "pool": "hookup_die"
+  },
+  "If I wake up, I'm raising rates.": {
+    "file": "voices/hookup_die_01.mp3",
+    "fx": "worker",
+    "pool": "hookup_die"
+  },
+  "This is the least glamorous nap of my career.": {
+    "file": "voices/hookup_die_02.mp3",
+    "fx": "worker",
+    "pool": "hookup_die"
+  },
+  "Put it on my calendar as unavailable.": {
+    "file": "voices/hookup_die_03.mp3",
+    "fx": "worker",
+    "pool": "hookup_die"
+  },
+  "I refuse to be a cautionary tale without good lighting.": {
+    "file": "voices/hookup_die_04.mp3",
+    "fx": "worker",
+    "pool": "hookup_die"
+  },
+  "Somebody hold my earrings. They're union.": {
+    "file": "voices/hookup_die_05.mp3",
+    "fx": "worker",
+    "pool": "hookup_die"
+  },
+  "I always said I'd leave dramatically. This is more of a stumble.": {
+    "file": "voices/hookup_die_06.mp3",
+    "fx": "worker",
+    "pool": "hookup_die"
+  },
+  "Cancel my Thursday. And my dignity. Temporarily.": {
+    "file": "voices/hookup_die_07.mp3",
+    "fx": "worker",
+    "pool": "hookup_die"
+  },
+  "The block can keep the gossip. I want a pillow.": {
+    "file": "voices/hookup_die_08.mp3",
+    "fx": "worker",
+    "pool": "hookup_die"
+  },
+  "Lights down. Cue the credits I never agreed to.": {
+    "file": "voices/hookup_die_09.mp3",
+    "fx": "worker",
+    "pool": "hookup_die"
+  },
+  "Why are you crouching? This isn't a surprise party and I hate surprises.": {
+    "file": "voices/hookup_sneak_00.mp3",
+    "fx": "worker",
+    "pool": "hookup_sneak"
+  },
+  "Sneaking up on me is how people get invoiced.": {
+    "file": "voices/hookup_sneak_01.mp3",
+    "fx": "worker",
+    "pool": "hookup_sneak"
+  },
+  "I see the knees. The knees owe me an explanation.": {
+    "file": "voices/hookup_sneak_02.mp3",
+    "fx": "worker",
+    "pool": "hookup_sneak"
+  },
+  "Low profile looks like guilt wearing sneakers.": {
+    "file": "voices/hookup_sneak_03.mp3",
+    "fx": "worker",
+    "pool": "hookup_sneak"
+  },
+  "If you're hiding, hide somewhere with better lighting.": {
+    "file": "voices/hookup_sneak_04.mp3",
+    "fx": "worker",
+    "pool": "hookup_sneak"
+  },
+  "Crouch walking is not mysterious. It's a calf workout.": {
+    "file": "voices/hookup_sneak_05.mp3",
+    "fx": "worker",
+    "pool": "hookup_sneak"
+  },
+  "Are you tying a shoe or plotting? Either way, stand up.": {
+    "file": "voices/hookup_sneak_06.mp3",
+    "fx": "worker",
+    "pool": "hookup_sneak"
+  },
+  "Stealth does not get a discount.": {
+    "file": "voices/hookup_sneak_07.mp3",
+    "fx": "worker",
+    "pool": "hookup_sneak"
+  },
+  "I can hear you thinking. It's loud and unpaid.": {
+    "file": "voices/hookup_sneak_08.mp3",
+    "fx": "worker",
+    "pool": "hookup_sneak"
+  },
+  "Fold yourself somewhere else. I'm working.": {
+    "file": "voices/hookup_sneak_09.mp3",
+    "fx": "worker",
+    "pool": "hookup_sneak"
+  },
+  "A skateboard. How athletic. How loud. How unpaid.": {
+    "file": "voices/hookup_skate_00.mp3",
+    "fx": "worker",
+    "pool": "hookup_skate"
+  },
+  "If you roll into me, the board becomes my tip.": {
+    "file": "voices/hookup_skate_01.mp3",
+    "fx": "worker",
+    "pool": "hookup_skate"
+  },
+  "Wheels are not a personality, but they're trying.": {
+    "file": "voices/hookup_skate_02.mp3",
+    "fx": "worker",
+    "pool": "hookup_skate"
+  },
+  "Slow down before you become a sidewalk anecdote.": {
+    "file": "voices/hookup_skate_03.mp3",
+    "fx": "worker",
+    "pool": "hookup_skate"
+  },
+  "I don't date people who arrive on furniture.": {
+    "file": "voices/hookup_skate_04.mp3",
+    "fx": "worker",
+    "pool": "hookup_skate"
+  },
+  "That ollie better not scuff my night.": {
+    "file": "voices/hookup_skate_05.mp3",
+    "fx": "worker",
+    "pool": "hookup_skate"
+  },
+  "Cute board. Terrible timing. Classic.": {
+    "file": "voices/hookup_skate_06.mp3",
+    "fx": "worker",
+    "pool": "hookup_skate"
+  },
+  "You're commuting like rent learned tricks.": {
+    "file": "voices/hookup_skate_07.mp3",
+    "fx": "worker",
+    "pool": "hookup_skate"
+  },
+  "Skate somewhere the concrete likes you.": {
+    "file": "voices/hookup_skate_08.mp3",
+    "fx": "worker",
+    "pool": "hookup_skate"
+  },
+  "If you bail, I'm not your nurse. I'm your witness.": {
+    "file": "voices/hookup_skate_09.mp3",
+    "fx": "worker",
+    "pool": "hookup_skate"
+  },
+  "Rent went up again. My patience did not.": {
+    "file": "voices/hookup_ambient_00.mp3",
+    "fx": "worker",
+    "pool": "hookup_ambient"
+  },
+  "A guy offered me a timeshare in Gary. I offered him directions.": {
+    "file": "voices/hookup_ambient_01.mp3",
+    "fx": "worker",
+    "pool": "hookup_ambient"
+  },
+  "If romance was a CTA transfer, it expired two stops ago.": {
+    "file": "voices/hookup_ambient_02.mp3",
+    "fx": "worker",
+    "pool": "hookup_ambient"
+  },
+  "I moisturize like the night is watching. It is.": {
+    "file": "voices/hookup_ambient_03.mp3",
+    "fx": "worker",
+    "pool": "hookup_ambient"
+  },
+  "My horoscope said avoid deals. I raised my prices instead.": {
+    "file": "voices/hookup_ambient_04.mp3",
+    "fx": "worker",
+    "pool": "hookup_ambient"
+  },
+  "Somebody left roses in the alley. Raccoons unionized them.": {
+    "file": "voices/hookup_ambient_05.mp3",
+    "fx": "worker",
+    "pool": "hookup_ambient"
+  },
+  "I could write a book. The book would need a lawyer.": {
+    "file": "voices/hookup_ambient_06.mp3",
+    "fx": "worker",
+    "pool": "hookup_ambient"
+  },
+  "Streetlight flicker means either romance or a blown fuse. Same bill.": {
+    "file": "voices/hookup_ambient_07.mp3",
+    "fx": "worker",
+    "pool": "hookup_ambient"
+  },
+  "I told my group chat I'm thriving. The chat asked for proof.": {
+    "file": "voices/hookup_ambient_08.mp3",
+    "fx": "worker",
+    "pool": "hookup_ambient"
+  },
+  "If I stand here long enough, maybe Thursday cancels itself.": {
+    "file": "voices/hookup_ambient_09.mp3",
+    "fx": "worker",
+    "pool": "hookup_ambient"
+  },
+  "You got the thing? I got the itch, the cash, and a theory about the mayor's pigeons.": {
+    "file": "voices/buyer_greet_00.mp3",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "Don't look at me like that. I look like this on purpose. Mostly.": {
+    "file": "voices/buyer_greet_01.mp3",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "I can pay. I can also explain why the L is a government mood ring.": {
+    "file": "voices/buyer_greet_02.mp3",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "Brother, my bones are doing jazz. Help a jazz skeleton out.": {
+    "file": "voices/buyer_greet_03.mp3",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "If you're holding, I'm folding. Emotionally. Also physically.": {
+    "file": "voices/buyer_greet_04.mp3",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "I sold a toaster for this moment. The toaster was innocent.": {
+    "file": "voices/buyer_greet_05.mp3",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "You seem trustworthy in a weather-advisory kind of way.": {
+    "file": "voices/buyer_greet_06.mp3",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "My guy. My pal. My possible disappointment. You holding?": {
+    "file": "voices/buyer_greet_07.mp3",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "I dreamed the streetlights spelled my name. Then I woke up broke.": {
+    "file": "voices/buyer_greet_08.mp3",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "Quick question: is later a real time or a rumor?": {
+    "file": "voices/buyer_greet_09.mp3",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "Yes. Yes. Bless your weird little business.": {
+    "file": "voices/buyer_deal_00.mp3",
+    "fx": "fiend",
+    "pool": "buyer_deal"
+  },
+  "Cash for calm. Best trade since I swapped a microwave for a feeling.": {
+    "file": "voices/buyer_deal_01.mp3",
+    "fx": "fiend",
+    "pool": "buyer_deal"
+  },
+  "You just saved my evening and possibly a mailbox I was about to argue with.": {
+    "file": "voices/buyer_deal_02.mp3",
+    "fx": "fiend",
+    "pool": "buyer_deal"
+  },
+  "Pleasure. If I start narrating the sidewalk, that's the product working.": {
+    "file": "voices/buyer_deal_03.mp3",
+    "fx": "fiend",
+    "pool": "buyer_deal"
+  },
+  "Sold to the guy with the shaking hands. That's me. I'm the guy.": {
+    "file": "voices/buyer_deal_04.mp3",
+    "fx": "fiend",
+    "pool": "buyer_deal"
+  },
+  "Thank you. I'm going to go be normal at a bus stop.": {
+    "file": "voices/buyer_deal_05.mp3",
+    "fx": "fiend",
+    "pool": "buyer_deal"
+  },
+  "This is the best financial decision I've made since the toaster.": {
+    "file": "voices/buyer_deal_06.mp3",
+    "fx": "fiend",
+    "pool": "buyer_deal"
+  },
+  "Deal done. If I hug a hydrant, mind your business.": {
+    "file": "voices/buyer_deal_07.mp3",
+    "fx": "fiend",
+    "pool": "buyer_deal"
+  },
+  "You are a lighthouse. A sketchy lighthouse. I'll take it.": {
+    "file": "voices/buyer_deal_08.mp3",
+    "fx": "fiend",
+    "pool": "buyer_deal"
+  },
+  "Paid in full. Dignity on layaway.": {
+    "file": "voices/buyer_deal_09.mp3",
+    "fx": "fiend",
+    "pool": "buyer_deal"
+  },
+  "Ow! I'm already losing to gravity, don't help it!": {
+    "file": "voices/buyer_hit_00.mp3",
+    "fx": "fiend",
+    "pool": "buyer_hit"
+  },
+  "Why would you hit a man made of nerves and bus transfers?": {
+    "file": "voices/buyer_hit_01.mp3",
+    "fx": "fiend",
+    "pool": "buyer_hit"
+  },
+  "That was unkind and also weirdly sobering.": {
+    "file": "voices/buyer_hit_02.mp3",
+    "fx": "fiend",
+    "pool": "buyer_hit"
+  },
+  "I bruise like a peach with a payment plan.": {
+    "file": "voices/buyer_hit_03.mp3",
+    "fx": "fiend",
+    "pool": "buyer_hit"
+  },
+  "Hey! My skeleton is a rental!": {
+    "file": "voices/buyer_hit_04.mp3",
+    "fx": "fiend",
+    "pool": "buyer_hit"
+  },
+  "You hit like my landlord texts. Sudden and personal.": {
+    "file": "voices/buyer_hit_05.mp3",
+    "fx": "fiend",
+    "pool": "buyer_hit"
+  },
+  "I'm fragile merchandise!": {
+    "file": "voices/buyer_hit_06.mp3",
+    "fx": "fiend",
+    "pool": "buyer_hit"
+  },
+  "Do that again and I'll cry in a specific key.": {
+    "file": "voices/buyer_hit_07.mp3",
+    "fx": "fiend",
+    "pool": "buyer_hit"
+  },
+  "Assault? On a guy who just wanted a nap with benefits?": {
+    "file": "voices/buyer_hit_08.mp3",
+    "fx": "fiend",
+    "pool": "buyer_hit"
+  },
+  "My spleen just unsubscribed.": {
+    "file": "voices/buyer_hit_09.mp3",
+    "fx": "fiend",
+    "pool": "buyer_hit"
+  },
+  "Tell the toaster I tried.": {
+    "file": "voices/buyer_die_00.mp3",
+    "fx": "fiend",
+    "pool": "buyer_die"
+  },
+  "If I wake up, I'm switching to tea. Kidding. Mostly.": {
+    "file": "voices/buyer_die_01.mp3",
+    "fx": "fiend",
+    "pool": "buyer_die"
+  },
+  "This sidewalk is surprisingly judgmental.": {
+    "file": "voices/buyer_die_02.mp3",
+    "fx": "fiend",
+    "pool": "buyer_die"
+  },
+  "Put my bus card in the collection plate.": {
+    "file": "voices/buyer_die_03.mp3",
+    "fx": "fiend",
+    "pool": "buyer_die"
+  },
+  "I saw the pigeon council. They waved.": {
+    "file": "voices/buyer_die_04.mp3",
+    "fx": "fiend",
+    "pool": "buyer_die"
+  },
+  "Nap of champions. Terrible champions.": {
+    "file": "voices/buyer_die_05.mp3",
+    "fx": "fiend",
+    "pool": "buyer_die"
+  },
+  "Don't let them recycle my jacket. It's vintage panic.": {
+    "file": "voices/buyer_die_06.mp3",
+    "fx": "fiend",
+    "pool": "buyer_die"
+  },
+  "I always wanted a quiet exit. This is quiet-ish.": {
+    "file": "voices/buyer_die_07.mp3",
+    "fx": "fiend",
+    "pool": "buyer_die"
+  },
+  "Somebody tell Tuesday I called in dead.": {
+    "file": "voices/buyer_die_08.mp3",
+    "fx": "fiend",
+    "pool": "buyer_die"
+  },
+  "Lights out. The jazz bones can rest.": {
+    "file": "voices/buyer_die_09.mp3",
+    "fx": "fiend",
+    "pool": "buyer_die"
+  },
+  "Why are you crouching? Are the pigeons grading us?": {
+    "file": "voices/buyer_sneak_00.mp3",
+    "fx": "fiend",
+    "pool": "buyer_sneak"
+  },
+  "Sneaking makes my nerves do paperwork.": {
+    "file": "voices/buyer_sneak_01.mp3",
+    "fx": "fiend",
+    "pool": "buyer_sneak"
+  },
+  "I see you down there. I'm also down there, emotionally.": {
+    "file": "voices/buyer_sneak_02.mp3",
+    "fx": "fiend",
+    "pool": "buyer_sneak"
+  },
+  "Crouch if you want. I'm too tired to be stealthy.": {
+    "file": "voices/buyer_sneak_03.mp3",
+    "fx": "fiend",
+    "pool": "buyer_sneak"
+  },
+  "You look like a secret with bad knees.": {
+    "file": "voices/buyer_sneak_04.mp3",
+    "fx": "fiend",
+    "pool": "buyer_sneak"
+  },
+  "If you're hiding from cops, hide better. I'm a terrible lookout.": {
+    "file": "voices/buyer_sneak_05.mp3",
+    "fx": "fiend",
+    "pool": "buyer_sneak"
+  },
+  "Low stance? Same. Mine is just called sitting on a curb.": {
+    "file": "voices/buyer_sneak_06.mp3",
+    "fx": "fiend",
+    "pool": "buyer_sneak"
+  },
+  "Are we both sneaking or is this a bit?": {
+    "file": "voices/buyer_sneak_07.mp3",
+    "fx": "fiend",
+    "pool": "buyer_sneak"
+  },
+  "Your backpack is louder than my thoughts. Impressive.": {
+    "file": "voices/buyer_sneak_08.mp3",
+    "fx": "fiend",
+    "pool": "buyer_sneak"
+  },
+  "Stealth buddy system? I charge in snacks.": {
+    "file": "voices/buyer_sneak_09.mp3",
+    "fx": "fiend",
+    "pool": "buyer_sneak"
+  },
+  "A skateboard! Can I rent it with a promise?": {
+    "file": "voices/buyer_skate_00.mp3",
+    "fx": "fiend",
+    "pool": "buyer_skate"
+  },
+  "You're rolling like the night owes you a shortcut.": {
+    "file": "voices/buyer_skate_01.mp3",
+    "fx": "fiend",
+    "pool": "buyer_skate"
+  },
+  "If you fall, I'm keeping the story and maybe a wheel.": {
+    "file": "voices/buyer_skate_02.mp3",
+    "fx": "fiend",
+    "pool": "buyer_skate"
+  },
+  "Wheels! The future! My knees disagree!": {
+    "file": "voices/buyer_skate_03.mp3",
+    "fx": "fiend",
+    "pool": "buyer_skate"
+  },
+  "Skate slower, my eyes are buffering.": {
+    "file": "voices/buyer_skate_04.mp3",
+    "fx": "fiend",
+    "pool": "buyer_skate"
+  },
+  "I tried skating once. The curb filed charges.": {
+    "file": "voices/buyer_skate_05.mp3",
+    "fx": "fiend",
+    "pool": "buyer_skate"
+  },
+  "That board has more balance than my calendar.": {
+    "file": "voices/buyer_skate_06.mp3",
+    "fx": "fiend",
+    "pool": "buyer_skate"
+  },
+  "Do a trick. I'll clap like a confused uncle.": {
+    "file": "voices/buyer_skate_07.mp3",
+    "fx": "fiend",
+    "pool": "buyer_skate"
+  },
+  "Rolling past me feels personal and also cool.": {
+    "file": "voices/buyer_skate_08.mp3",
+    "fx": "fiend",
+    "pool": "buyer_skate"
+  },
+  "If you ollie over a hydrant I'm starting a religion.": {
+    "file": "voices/buyer_skate_09.mp3",
+    "fx": "fiend",
+    "pool": "buyer_skate"
+  },
+  "The streetlight blinked in Morse. It said snack.": {
+    "file": "voices/buyer_ambient_00.mp3",
+    "fx": "fiend",
+    "pool": "buyer_ambient"
+  },
+  "I asked a pigeon for directions. It billed me.": {
+    "file": "voices/buyer_ambient_01.mp3",
+    "fx": "fiend",
+    "pool": "buyer_ambient"
+  },
+  "My cousin swears the lake is listening. I believe him on Tuesdays.": {
+    "file": "voices/buyer_ambient_02.mp3",
+    "fx": "fiend",
+    "pool": "buyer_ambient"
+  },
+  "If I find a dollar I'm becoming a different man for eleven minutes.": {
+    "file": "voices/buyer_ambient_03.mp3",
+    "fx": "fiend",
+    "pool": "buyer_ambient"
+  },
+  "Bus said ten minutes. That was a lifestyle.": {
+    "file": "voices/buyer_ambient_04.mp3",
+    "fx": "fiend",
+    "pool": "buyer_ambient"
+  },
+  "I named a crack in the sidewalk Gerald. Gerald understands.": {
+    "file": "voices/buyer_ambient_05.mp3",
+    "fx": "fiend",
+    "pool": "buyer_ambient"
+  },
+  "Somebody's radio is playing my anxiety back to me.": {
+    "file": "voices/buyer_ambient_06.mp3",
+    "fx": "fiend",
+    "pool": "buyer_ambient"
+  },
+  "I should drink water. I will think about drinking water.": {
+    "file": "voices/buyer_ambient_07.mp3",
+    "fx": "fiend",
+    "pool": "buyer_ambient"
+  },
+  "The alley cat and I have a treaty. He ignores it.": {
+    "file": "voices/buyer_ambient_08.mp3",
+    "fx": "fiend",
+    "pool": "buyer_ambient"
+  },
+  "Tonight is long. My pockets are longer. Empty, but longer.": {
+    "file": "voices/buyer_ambient_09.mp3",
+    "fx": "fiend",
+    "pool": "buyer_ambient"
+  },
+  "Welcome to the saddest fluorescent cathedral on the block. Don't touch the taquitos.": {
+    "file": "voices/clerk_greet_00.mp3",
+    "fx": "clerk",
+    "pool": "clerk_greet"
+  },
+  "If you're here to rob me, form a line. The line is imaginary. Like my raise.": {
+    "file": "voices/clerk_greet_01.mp3",
+    "fx": "clerk",
+    "pool": "clerk_greet"
+  },
+  "I make eleven an hour and a facial expression that says please don't.": {
+    "file": "voices/clerk_greet_02.mp3",
+    "fx": "clerk",
+    "pool": "clerk_greet"
+  },
+  "Hot Cheetos are restocked. Courage is not.": {
+    "file": "voices/clerk_greet_03.mp3",
+    "fx": "clerk",
+    "pool": "clerk_greet"
+  },
+  "Camera's broken. So is my will. Buy a soda and leave a legend.": {
+    "file": "voices/clerk_greet_04.mp3",
+    "fx": "clerk",
+    "pool": "clerk_greet"
+  },
+  "You need something or are you just haunting aisle two?": {
+    "file": "voices/clerk_greet_05.mp3",
+    "fx": "clerk",
+    "pool": "clerk_greet"
+  },
+  "We have milk, regret, and a lottery machine that hates joy.": {
+    "file": "voices/clerk_greet_06.mp3",
+    "fx": "clerk",
+    "pool": "clerk_greet"
+  },
+  "Please don't monologue. The mop already heard enough.": {
+    "file": "voices/clerk_greet_07.mp3",
+    "fx": "clerk",
+    "pool": "clerk_greet"
+  },
+  "ID if you're buying batteries. I don't make the rules. I barely read them.": {
+    "file": "voices/clerk_greet_08.mp3",
+    "fx": "clerk",
+    "pool": "clerk_greet"
+  },
+  "Night shift special: I pretend to care, you pretend to browse.": {
+    "file": "voices/clerk_greet_09.mp3",
+    "fx": "clerk",
+    "pool": "clerk_greet"
+  },
+  "That'll be whatever the register says. I stopped arguing with it in March.": {
+    "file": "voices/clerk_deal_00.mp3",
+    "fx": "clerk",
+    "pool": "clerk_deal"
+  },
+  "Bagged. Receipt optional. Emotional support not included.": {
+    "file": "voices/clerk_deal_01.mp3",
+    "fx": "clerk",
+    "pool": "clerk_deal"
+  },
+  "Thanks for paying like a person with a future.": {
+    "file": "voices/clerk_deal_02.mp3",
+    "fx": "clerk",
+    "pool": "clerk_deal"
+  },
+  "Sold. Please exit before the freezer starts talking again.": {
+    "file": "voices/clerk_deal_03.mp3",
+    "fx": "clerk",
+    "pool": "clerk_deal"
+  },
+  "Transaction complete. Have a night, I guess.": {
+    "file": "voices/clerk_deal_04.mp3",
+    "fx": "clerk",
+    "pool": "clerk_deal"
+  },
+  "Cash works. Cards work. Compliments do not restock the cooler.": {
+    "file": "voices/clerk_deal_05.mp3",
+    "fx": "clerk",
+    "pool": "clerk_deal"
+  },
+  "You bought the good chips. There are no good chips. Enjoy.": {
+    "file": "voices/clerk_deal_06.mp3",
+    "fx": "clerk",
+    "pool": "clerk_deal"
+  },
+  "Register sang. I survived. Beautiful.": {
+    "file": "voices/clerk_deal_07.mp3",
+    "fx": "clerk",
+    "pool": "clerk_deal"
+  },
+  "Here's your change and a coupon for my silence.": {
+    "file": "voices/clerk_deal_08.mp3",
+    "fx": "clerk",
+    "pool": "clerk_deal"
+  },
+  "Paid in full. The taquitos remain undefeated.": {
+    "file": "voices/clerk_deal_09.mp3",
+    "fx": "clerk",
+    "pool": "clerk_deal"
+  },
+  "Hey! I am not covered for heroics or face damage!": {
+    "file": "voices/clerk_hit_00.mp3",
+    "fx": "clerk",
+    "pool": "clerk_hit"
+  },
+  "You hit a guy whose weapon is a barcode scanner!": {
+    "file": "voices/clerk_hit_01.mp3",
+    "fx": "clerk",
+    "pool": "clerk_hit"
+  },
+  "Ow! That's coming out of nobody's paycheck, including mine!": {
+    "file": "voices/clerk_hit_02.mp3",
+    "fx": "clerk",
+    "pool": "clerk_hit"
+  },
+  "Assault on a night clerk is just rude with paperwork.": {
+    "file": "voices/clerk_hit_03.mp3",
+    "fx": "clerk",
+    "pool": "clerk_hit"
+  },
+  "I flinch professionally. That still hurt.": {
+    "file": "voices/clerk_hit_04.mp3",
+    "fx": "clerk",
+    "pool": "clerk_hit"
+  },
+  "The cameras are broken but my feelings filed a report.": {
+    "file": "voices/clerk_hit_05.mp3",
+    "fx": "clerk",
+    "pool": "clerk_hit"
+  },
+  "Do that again and I'm calling my manager, who will not come.": {
+    "file": "voices/clerk_hit_06.mp3",
+    "fx": "clerk",
+    "pool": "clerk_hit"
+  },
+  "I get paid too little to be a punching bag with a name tag.": {
+    "file": "voices/clerk_hit_07.mp3",
+    "fx": "clerk",
+    "pool": "clerk_hit"
+  },
+  "Violence? In front of the taquitos?": {
+    "file": "voices/clerk_hit_08.mp3",
+    "fx": "clerk",
+    "pool": "clerk_hit"
+  },
+  "My cheek just requested hazard pay.": {
+    "file": "voices/clerk_hit_09.mp3",
+    "fx": "clerk",
+    "pool": "clerk_hit"
+  },
+  "Tell corporate the register won.": {
+    "file": "voices/clerk_die_00.mp3",
+    "fx": "clerk",
+    "pool": "clerk_die"
+  },
+  "I'm clocking out permanently. Finally.": {
+    "file": "voices/clerk_die_01.mp3",
+    "fx": "clerk",
+    "pool": "clerk_die"
+  },
+  "If I wake up, I'm unionizing the mop.": {
+    "file": "voices/clerk_die_02.mp3",
+    "fx": "clerk",
+    "pool": "clerk_die"
+  },
+  "Put a closed sign on my forehead.": {
+    "file": "voices/clerk_die_03.mp3",
+    "fx": "clerk",
+    "pool": "clerk_die"
+  },
+  "This is above my pay grade and below my dignity.": {
+    "file": "voices/clerk_die_04.mp3",
+    "fx": "clerk",
+    "pool": "clerk_die"
+  },
+  "Somebody restock the courage aisle.": {
+    "file": "voices/clerk_die_05.mp3",
+    "fx": "clerk",
+    "pool": "clerk_die"
+  },
+  "I always knew aisle two would get me. Metaphorically. Until now.": {
+    "file": "voices/clerk_die_06.mp3",
+    "fx": "clerk",
+    "pool": "clerk_die"
+  },
+  "Nap behind the counter. Do not disturb unless it's payday.": {
+    "file": "voices/clerk_die_07.mp3",
+    "fx": "clerk",
+    "pool": "clerk_die"
+  },
+  "The fluorescent lights can have me.": {
+    "file": "voices/clerk_die_08.mp3",
+    "fx": "clerk",
+    "pool": "clerk_die"
+  },
+  "Last words: the lottery machine is rigged and also lonely.": {
+    "file": "voices/clerk_die_09.mp3",
+    "fx": "clerk",
+    "pool": "clerk_die"
+  },
+  "Why are you crouching in my store? This isn't a heist movie, it's a Tuesday.": {
+    "file": "voices/clerk_sneak_00.mp3",
+    "fx": "clerk",
+    "pool": "clerk_sneak"
+  },
+  "I see you down there. The floor is sticky. Good luck.": {
+    "file": "voices/clerk_sneak_01.mp3",
+    "fx": "clerk",
+    "pool": "clerk_sneak"
+  },
+  "Sneaking past the taquitos is still sneaking.": {
+    "file": "voices/clerk_sneak_02.mp3",
+    "fx": "clerk",
+    "pool": "clerk_sneak"
+  },
+  "Low profile in fluorescent lighting is just embarrassing.": {
+    "file": "voices/clerk_sneak_03.mp3",
+    "fx": "clerk",
+    "pool": "clerk_sneak"
+  },
+  "If you're hiding from me, I'm not looking that hard. Still rude.": {
+    "file": "voices/clerk_sneak_04.mp3",
+    "fx": "clerk",
+    "pool": "clerk_sneak"
+  },
+  "Crouch walking by the cooler? Bold. Weird. Bold.": {
+    "file": "voices/clerk_sneak_05.mp3",
+    "fx": "clerk",
+    "pool": "clerk_sneak"
+  },
+  "Are you shoplifting with your knees?": {
+    "file": "voices/clerk_sneak_06.mp3",
+    "fx": "clerk",
+    "pool": "clerk_sneak"
+  },
+  "Stand up. The camera is broken but I am not.": {
+    "file": "voices/clerk_sneak_07.mp3",
+    "fx": "clerk",
+    "pool": "clerk_sneak"
+  },
+  "Stealth shopping is not a coupon.": {
+    "file": "voices/clerk_sneak_08.mp3",
+    "fx": "clerk",
+    "pool": "clerk_sneak"
+  },
+  "Your backpack just knocked over a display. Stealth failed.": {
+    "file": "voices/clerk_sneak_09.mp3",
+    "fx": "clerk",
+    "pool": "clerk_sneak"
+  },
+  "No boards in the store. No boards on my nerves either.": {
+    "file": "voices/clerk_skate_00.mp3",
+    "fx": "clerk",
+    "pool": "clerk_skate"
+  },
+  "If you ollie the threshold, you're buying the threshold.": {
+    "file": "voices/clerk_skate_01.mp3",
+    "fx": "clerk",
+    "pool": "clerk_skate"
+  },
+  "Wheels on linoleum is a war crime against my mop.": {
+    "file": "voices/clerk_skate_02.mp3",
+    "fx": "clerk",
+    "pool": "clerk_skate"
+  },
+  "Skate outside. Inside is for fluorescent suffering.": {
+    "file": "voices/clerk_skate_03.mp3",
+    "fx": "clerk",
+    "pool": "clerk_skate"
+  },
+  "That board is louder than the lottery machine. Impressive.": {
+    "file": "voices/clerk_skate_04.mp3",
+    "fx": "clerk",
+    "pool": "clerk_skate"
+  },
+  "I will not chase you. I will judge you from here.": {
+    "file": "voices/clerk_skate_05.mp3",
+    "fx": "clerk",
+    "pool": "clerk_skate"
+  },
+  "Nice board. Don't grind my counter. It's already tired.": {
+    "file": "voices/clerk_skate_06.mp3",
+    "fx": "clerk",
+    "pool": "clerk_skate"
+  },
+  "Rolling customers get a look. You're getting the look.": {
+    "file": "voices/clerk_skate_07.mp3",
+    "fx": "clerk",
+    "pool": "clerk_skate"
+  },
+  "If you bail in aisle two, I'm charging a cleanup fee.": {
+    "file": "voices/clerk_skate_08.mp3",
+    "fx": "clerk",
+    "pool": "clerk_skate"
+  },
+  "Skateboard tax: buy a soda or leave the wheels outside.": {
+    "file": "voices/clerk_skate_09.mp3",
+    "fx": "clerk",
+    "pool": "clerk_skate"
+  },
+  "The freezer hummed a threat. I hummed back.": {
+    "file": "voices/clerk_ambient_00.mp3",
+    "fx": "clerk",
+    "pool": "clerk_ambient"
+  },
+  "Somebody asked if we sell hope. We sell gum.": {
+    "file": "voices/clerk_ambient_01.mp3",
+    "fx": "clerk",
+    "pool": "clerk_ambient"
+  },
+  "My manager texts in all caps and no vowels.": {
+    "file": "voices/clerk_ambient_02.mp3",
+    "fx": "clerk",
+    "pool": "clerk_ambient"
+  },
+  "If the lottery machine blinks, I blink harder.": {
+    "file": "voices/clerk_ambient_03.mp3",
+    "fx": "clerk",
+    "pool": "clerk_ambient"
+  },
+  "A raccoon tried to buy jerky. I respected the hustle and refused.": {
+    "file": "voices/clerk_ambient_04.mp3",
+    "fx": "clerk",
+    "pool": "clerk_ambient"
+  },
+  "Night shift is just daytime with worse lighting and better stories.": {
+    "file": "voices/clerk_ambient_05.mp3",
+    "fx": "clerk",
+    "pool": "clerk_ambient"
+  },
+  "I reorganized the chips by sadness. Best sellers stayed put.": {
+    "file": "voices/clerk_ambient_06.mp3",
+    "fx": "clerk",
+    "pool": "clerk_ambient"
+  },
+  "The mop and I are in a situationship.": {
+    "file": "voices/clerk_ambient_07.mp3",
+    "fx": "clerk",
+    "pool": "clerk_ambient"
+  },
+  "If I stare at the clock, the clock stares back.": {
+    "file": "voices/clerk_ambient_08.mp3",
+    "fx": "clerk",
+    "pool": "clerk_ambient"
+  },
+  "Closing time is a myth invented by morning people.": {
+    "file": "voices/clerk_ambient_09.mp3",
+    "fx": "clerk",
+    "pool": "clerk_ambient"
+  },
+  "Welcome to Clip Joint. Cash only, questions optional, attitude complimentary.": {
+    "file": "voices/gun_greet_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_greet"
+  },
+  "You look like a parking meter won. I sell tools for that feeling.": {
+    "file": "voices/gun_greet_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_greet"
+  },
+  "Background check is me looking at your shoes. They're tragic. Buy something.": {
+    "file": "voices/gun_greet_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_greet"
+  },
+  "Pistol's cheap. Shotgun wants a reputation. SMG wants a promotion.": {
+    "file": "voices/gun_greet_03.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_greet"
+  },
+  "If you're browsing, browse with your wallet out. Eyes don't pay rent.": {
+    "file": "voices/gun_greet_04.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_greet"
+  },
+  "I don't do layaway. I do judgment and inventory.": {
+    "file": "voices/gun_greet_05.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_greet"
+  },
+  "Welcome. Leave the skateboard outside unless you're buying it a holster.": {
+    "file": "voices/gun_greet_06.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_greet"
+  },
+  "Carl's the name. Steel's the game. Therapy is down the street and closed.": {
+    "file": "voices/gun_greet_07.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_greet"
+  },
+  "You got cash or a speech? I only stock one of those.": {
+    "file": "voices/gun_greet_08.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_greet"
+  },
+  "Step to the counter. The display wall is not a petting zoo.": {
+    "file": "voices/gun_greet_09.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_greet"
+  },
+  "Sold. Don't point it at the ceiling tiles. They already complained.": {
+    "file": "voices/gun_deal_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_deal"
+  },
+  "Ammo's extra. The gun does not eat hope.": {
+    "file": "voices/gun_deal_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_deal"
+  },
+  "Pleasure. Receipt is a memory and a mild ringing.": {
+    "file": "voices/gun_deal_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_deal"
+  },
+  "You bought responsibility. Try not to return it used.": {
+    "file": "voices/gun_deal_03.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_deal"
+  },
+  "Cash counted. Steel transferred. Night slightly louder.": {
+    "file": "voices/gun_deal_04.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_deal"
+  },
+  "Here's your piece. Warranty covers the box and nothing that happens after.": {
+    "file": "voices/gun_deal_05.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_deal"
+  },
+  "Sold. If it jams, blame the moon. Everyone else does.": {
+    "file": "voices/gun_deal_06.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_deal"
+  },
+  "Transaction done. Please exit like a person who read the sign.": {
+    "file": "voices/gun_deal_07.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_deal"
+  },
+  "You paid. I nodded. The display wall is jealous.": {
+    "file": "voices/gun_deal_08.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_deal"
+  },
+  "Enjoy. Or don't. Just don't bring it back with a story.": {
+    "file": "voices/gun_deal_09.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_deal"
+  },
+  "Hey! This counter has survived worse customers than you!": {
+    "file": "voices/gun_hit_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_hit"
+  },
+  "You hit a man standing next to a wall of consequences!": {
+    "file": "voices/gun_hit_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_hit"
+  },
+  "Ow. That's a lifetime ban and a story.": {
+    "file": "voices/gun_hit_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_hit"
+  },
+  "Assault in a gun shop. Bold. Stupid. Bold.": {
+    "file": "voices/gun_hit_03.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_hit"
+  },
+  "My patience just left through the display wall.": {
+    "file": "voices/gun_hit_04.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_hit"
+  },
+  "Do that again and I'm closing early out of spite.": {
+    "file": "voices/gun_hit_05.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_hit"
+  },
+  "I sell tools. I am not a practice target.": {
+    "file": "voices/gun_hit_06.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_hit"
+  },
+  "That hurt my inventory spreadsheet.": {
+    "file": "voices/gun_hit_07.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_hit"
+  },
+  "Hands off the clerk. The clerk bites back with policy.": {
+    "file": "voices/gun_hit_08.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_hit"
+  },
+  "You just made the ceiling tiles nervous.": {
+    "file": "voices/gun_hit_09.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_hit"
+  },
+  "Tell the display wall I kept the prices honest. Mostly.": {
+    "file": "voices/gun_die_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_die"
+  },
+  "If I wake up, the shotgun goes up ten bucks.": {
+    "file": "voices/gun_die_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_die"
+  },
+  "Closed for a dramatic intermission.": {
+    "file": "voices/gun_die_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_die"
+  },
+  "Put sold out on my forehead.": {
+    "file": "voices/gun_die_03.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_die"
+  },
+  "I always wanted a quiet shop. This is too quiet.": {
+    "file": "voices/gun_die_04.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_die"
+  },
+  "Somebody lock the door. And my jaw.": {
+    "file": "voices/gun_die_05.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_die"
+  },
+  "Carl down. Inventory unimpressed.": {
+    "file": "voices/gun_die_06.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_die"
+  },
+  "This was not in the employee handbook. There is no handbook.": {
+    "file": "voices/gun_die_07.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_die"
+  },
+  "Bury me with the good receipt book.": {
+    "file": "voices/gun_die_08.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_die"
+  },
+  "Lights out. Don't let the ceiling tiles unionize.": {
+    "file": "voices/gun_die_09.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_die"
+  },
+  "Why are you crouching in my shop? The guns can see you.": {
+    "file": "voices/gun_sneak_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_sneak"
+  },
+  "Sneaking up to a counter is how people get escorted by policy.": {
+    "file": "voices/gun_sneak_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_sneak"
+  },
+  "I see the knees. Stand up before the display wall files a report.": {
+    "file": "voices/gun_sneak_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_sneak"
+  },
+  "Low profile in a gun shop is just suspicious cardio.": {
+    "file": "voices/gun_sneak_03.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_sneak"
+  },
+  "If you're casing the place, case it standing. I like eye contact.": {
+    "file": "voices/gun_sneak_04.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_sneak"
+  },
+  "Crouch walking past the shotgun is a choice. A bad one.": {
+    "file": "voices/gun_sneak_05.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_sneak"
+  },
+  "Stealth does not get a discount. It gets a stare.": {
+    "file": "voices/gun_sneak_06.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_sneak"
+  },
+  "Are you tying a shoe or planning a documentary?": {
+    "file": "voices/gun_sneak_07.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_sneak"
+  },
+  "Your backpack is browsing without permission.": {
+    "file": "voices/gun_sneak_08.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_sneak"
+  },
+  "Fold yourself outside. Inside is for customers with spines.": {
+    "file": "voices/gun_sneak_09.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_sneak"
+  },
+  "Board stays outside. This is a shop, not a halfpipe with receipts.": {
+    "file": "voices/gun_skate_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_skate"
+  },
+  "If you ollie my doorway, you're buying the doorway.": {
+    "file": "voices/gun_skate_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_skate"
+  },
+  "Wheels and gunpowder are a terrible duet.": {
+    "file": "voices/gun_skate_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_skate"
+  },
+  "Skate tax: one box of ammo, payable in not-doing-that.": {
+    "file": "voices/gun_skate_03.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_skate"
+  },
+  "Nice board. Don't grind the counter. Carl bites.": {
+    "file": "voices/gun_skate_04.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_skate"
+  },
+  "Rolling in here makes the ceiling tiles nervous.": {
+    "file": "voices/gun_skate_05.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_skate"
+  },
+  "I don't sell holsters for skateboards. Yet.": {
+    "file": "voices/gun_skate_06.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_skate"
+  },
+  "Slow down. The display wall startles easy.": {
+    "file": "voices/gun_skate_07.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_skate"
+  },
+  "If you bail into the shotgun, you're buying the shotgun.": {
+    "file": "voices/gun_skate_08.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_skate"
+  },
+  "Wheels outside. Wallet inside. That's the whole religion.": {
+    "file": "voices/gun_skate_09.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_skate"
+  },
+  "Ceiling tile three is loose. I named it Gerald. Gerald knows things.": {
+    "file": "voices/gun_ambient_00.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_ambient"
+  },
+  "Somebody asked for a gun that shoots regret. I said aisle none.": {
+    "file": "voices/gun_ambient_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_ambient"
+  },
+  "Inventory night is just counting and sighing.": {
+    "file": "voices/gun_ambient_02.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_ambient"
+  },
+  "If the neon flickers, that's either wiring or a prophecy.": {
+    "file": "voices/gun_ambient_03.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_ambient"
+  },
+  "I priced the shotgun like a rumor. Rumors sell.": {
+    "file": "voices/gun_ambient_04.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_ambient"
+  },
+  "A guy tried to trade a mattress for ammo. Bold. Declined.": {
+    "file": "voices/gun_ambient_05.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_ambient"
+  },
+  "My cousin says the city listens through parking meters. I sell earplugs of the soul.": {
+    "file": "voices/gun_ambient_06.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_ambient"
+  },
+  "Quiet shop. Loud thoughts. Same rent.": {
+    "file": "voices/gun_ambient_07.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_ambient"
+  },
+  "I should dust the display. The display should dust itself.": {
+    "file": "voices/gun_ambient_08.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_ambient"
+  },
+  "If I stare at the door long enough, a customer appears. Or a raccoon.": {
+    "file": "voices/gun_ambient_09.mp3",
+    "fx": "gun_clerk",
+    "pool": "gun_ambient"
+  },
+  "Evening. Hands visible, story short, attitude optional.": {
+    "file": "voices/cop_greet_00.mp3",
+    "fx": "cop",
+    "pool": "cop_greet"
+  },
+  "You look like a call I haven't filed yet.": {
+    "file": "voices/cop_greet_01.mp3",
+    "fx": "cop",
+    "pool": "cop_greet"
+  },
+  "I'm Officer Maybe. The maybe is whether tonight stays polite.": {
+    "file": "voices/cop_greet_02.mp3",
+    "fx": "cop",
+    "pool": "cop_greet"
+  },
+  "Don't run. My knees have a union and they hate overtime.": {
+    "file": "voices/cop_greet_03.mp3",
+    "fx": "cop",
+    "pool": "cop_greet"
+  },
+  "If you're lost, be lost somewhere quieter.": {
+    "file": "voices/cop_greet_04.mp3",
+    "fx": "cop",
+    "pool": "cop_greet"
+  },
+  "I can smell trouble and taquitos. One of those is you.": {
+    "file": "voices/cop_greet_05.mp3",
+    "fx": "cop",
+    "pool": "cop_greet"
+  },
+  "License, registration, and a better explanation.": {
+    "file": "voices/cop_greet_06.mp3",
+    "fx": "cop",
+    "pool": "cop_greet"
+  },
+  "This block is a group project and you're the missing slide.": {
+    "file": "voices/cop_greet_07.mp3",
+    "fx": "cop",
+    "pool": "cop_greet"
+  },
+  "Smile less. Walk normal. I'm already tired.": {
+    "file": "voices/cop_greet_08.mp3",
+    "fx": "cop",
+    "pool": "cop_greet"
+  },
+  "You got a destination or just a vibe with priors?": {
+    "file": "voices/cop_greet_09.mp3",
+    "fx": "cop",
+    "pool": "cop_greet"
+  },
+  "I don't buy. I confiscate. Different department, same paperwork.": {
+    "file": "voices/cop_deal_00.mp3",
+    "fx": "cop",
+    "pool": "cop_deal"
+  },
+  "You offering me something? That's a sentence with extra steps.": {
+    "file": "voices/cop_deal_01.mp3",
+    "fx": "cop",
+    "pool": "cop_deal"
+  },
+  "Business with me is called a citation.": {
+    "file": "voices/cop_deal_02.mp3",
+    "fx": "cop",
+    "pool": "cop_deal"
+  },
+  "Keep your cash. I'm allergic to bribes and fluorescent lighting.": {
+    "file": "voices/cop_deal_03.mp3",
+    "fx": "cop",
+    "pool": "cop_deal"
+  },
+  "The only deal on the table is you going home.": {
+    "file": "voices/cop_deal_04.mp3",
+    "fx": "cop",
+    "pool": "cop_deal"
+  },
+  "I don't do discounts. I do warnings, then worse warnings.": {
+    "file": "voices/cop_deal_05.mp3",
+    "fx": "cop",
+    "pool": "cop_deal"
+  },
+  "Pay your tickets. Don't pay me. I'm not a vending machine.": {
+    "file": "voices/cop_deal_06.mp3",
+    "fx": "cop",
+    "pool": "cop_deal"
+  },
+  "Transaction denied. Try the corner store.": {
+    "file": "voices/cop_deal_07.mp3",
+    "fx": "cop",
+    "pool": "cop_deal"
+  },
+  "If this is a bribe, it's a bad one and also a crime.": {
+    "file": "voices/cop_deal_08.mp3",
+    "fx": "cop",
+    "pool": "cop_deal"
+  },
+  "No sale. Move along before my radio gets curious.": {
+    "file": "voices/cop_deal_09.mp3",
+    "fx": "cop",
+    "pool": "cop_deal"
+  },
+  "You just assaulted a uniform and a very tired man!": {
+    "file": "voices/cop_hit_00.mp3",
+    "fx": "cop",
+    "pool": "cop_hit"
+  },
+  "That's battery. I know because I wrote the flashcards.": {
+    "file": "voices/cop_hit_01.mp3",
+    "fx": "cop",
+    "pool": "cop_hit"
+  },
+  "Ow! Dispatch, suspect chose violence and poor form!": {
+    "file": "voices/cop_hit_02.mp3",
+    "fx": "cop",
+    "pool": "cop_hit"
+  },
+  "Hit me again and the van gets a passenger.": {
+    "file": "voices/cop_hit_03.mp3",
+    "fx": "cop",
+    "pool": "cop_hit"
+  },
+  "I have been kicked by weather. You are worse weather with shoes.": {
+    "file": "voices/cop_hit_04.mp3",
+    "fx": "cop",
+    "pool": "cop_hit"
+  },
+  "Congratulations, you upgraded from suspicious to booked.": {
+    "file": "voices/cop_hit_05.mp3",
+    "fx": "cop",
+    "pool": "cop_hit"
+  },
+  "My badge just took that personally.": {
+    "file": "voices/cop_hit_06.mp3",
+    "fx": "cop",
+    "pool": "cop_hit"
+  },
+  "Assaulting an officer is not a personality.": {
+    "file": "voices/cop_hit_07.mp3",
+    "fx": "cop",
+    "pool": "cop_hit"
+  },
+  "Okay. Cardio and consequences. Let's go.": {
+    "file": "voices/cop_hit_08.mp3",
+    "fx": "cop",
+    "pool": "cop_hit"
+  },
+  "That goes in the report under why I need a raise.": {
+    "file": "voices/cop_hit_09.mp3",
+    "fx": "cop",
+    "pool": "cop_hit"
+  },
+  "Tell dispatch I almost made it to lunch.": {
+    "file": "voices/cop_die_00.mp3",
+    "fx": "cop",
+    "pool": "cop_die"
+  },
+  "If I wake up, I'm requesting a desk and a fern.": {
+    "file": "voices/cop_die_01.mp3",
+    "fx": "cop",
+    "pool": "cop_die"
+  },
+  "Badge stays on. Pride stays complicated.": {
+    "file": "voices/cop_die_02.mp3",
+    "fx": "cop",
+    "pool": "cop_die"
+  },
+  "This was not in the training video. The video had snacks.": {
+    "file": "voices/cop_die_03.mp3",
+    "fx": "cop",
+    "pool": "cop_die"
+  },
+  "Radio... somebody... the paperwork...": {
+    "file": "voices/cop_die_04.mp3",
+    "fx": "cop",
+    "pool": "cop_die"
+  },
+  "I always knew cardio would get me. Not like this.": {
+    "file": "voices/cop_die_05.mp3",
+    "fx": "cop",
+    "pool": "cop_die"
+  },
+  "Put me down as off duty. Permanently for a minute.": {
+    "file": "voices/cop_die_06.mp3",
+    "fx": "cop",
+    "pool": "cop_die"
+  },
+  "The van can wait.": {
+    "file": "voices/cop_die_07.mp3",
+    "fx": "cop",
+    "pool": "cop_die"
+  },
+  "Tell Cardio he owes me a coffee.": {
+    "file": "voices/cop_die_08.mp3",
+    "fx": "cop",
+    "pool": "cop_die"
+  },
+  "Lights out. Case pending. Knees retired.": {
+    "file": "voices/cop_die_09.mp3",
+    "fx": "cop",
+    "pool": "cop_die"
+  },
+  "Crouching in public is how people get a conversation they didn't order.": {
+    "file": "voices/cop_sneak_00.mp3",
+    "fx": "cop",
+    "pool": "cop_sneak"
+  },
+  "I see the sneak. The sneak is loud.": {
+    "file": "voices/cop_sneak_01.mp3",
+    "fx": "cop",
+    "pool": "cop_sneak"
+  },
+  "Low stance, high suspicion. Stand up.": {
+    "file": "voices/cop_sneak_02.mp3",
+    "fx": "cop",
+    "pool": "cop_sneak"
+  },
+  "If you're tying a shoe, tie it like a person with nothing to hide.": {
+    "file": "voices/cop_sneak_03.mp3",
+    "fx": "cop",
+    "pool": "cop_sneak"
+  },
+  "Stealth in front of a cop is just cardio with guilt.": {
+    "file": "voices/cop_sneak_04.mp3",
+    "fx": "cop",
+    "pool": "cop_sneak"
+  },
+  "Knees bent, story bent. Up.": {
+    "file": "voices/cop_sneak_05.mp3",
+    "fx": "cop",
+    "pool": "cop_sneak"
+  },
+  "Are you hiding or stretching? Either way, weird.": {
+    "file": "voices/cop_sneak_06.mp3",
+    "fx": "cop",
+    "pool": "cop_sneak"
+  },
+  "The streetlight has a better view than your plan.": {
+    "file": "voices/cop_sneak_07.mp3",
+    "fx": "cop",
+    "pool": "cop_sneak"
+  },
+  "Crouch walking is not a legal defense.": {
+    "file": "voices/cop_sneak_08.mp3",
+    "fx": "cop",
+    "pool": "cop_sneak"
+  },
+  "I don't chase crouchers. I remember them.": {
+    "file": "voices/cop_sneak_09.mp3",
+    "fx": "cop",
+    "pool": "cop_sneak"
+  },
+  "Skateboard. Great. A fleeing suspect with wheels.": {
+    "file": "voices/cop_skate_00.mp3",
+    "fx": "cop",
+    "pool": "cop_skate"
+  },
+  "Slow down before you become a traffic incident with flair.": {
+    "file": "voices/cop_skate_01.mp3",
+    "fx": "cop",
+    "pool": "cop_skate"
+  },
+  "Ollie somewhere that isn't my crime scene.": {
+    "file": "voices/cop_skate_02.mp3",
+    "fx": "cop",
+    "pool": "cop_skate"
+  },
+  "That board is not a getaway vehicle. It's a citation with bearings.": {
+    "file": "voices/cop_skate_03.mp3",
+    "fx": "cop",
+    "pool": "cop_skate"
+  },
+  "If you bail, I'm still writing it up.": {
+    "file": "voices/cop_skate_04.mp3",
+    "fx": "cop",
+    "pool": "cop_skate"
+  },
+  "Wheels don't outrun a radio.": {
+    "file": "voices/cop_skate_05.mp3",
+    "fx": "cop",
+    "pool": "cop_skate"
+  },
+  "Nice trick. Terrible idea. Matching set.": {
+    "file": "voices/cop_skate_06.mp3",
+    "fx": "cop",
+    "pool": "cop_skate"
+  },
+  "Skate on the sidewalk like a person who likes their teeth.": {
+    "file": "voices/cop_skate_07.mp3",
+    "fx": "cop",
+    "pool": "cop_skate"
+  },
+  "I used to skate. Then I got a radio and a grudge against curbs.": {
+    "file": "voices/cop_skate_08.mp3",
+    "fx": "cop",
+    "pool": "cop_skate"
+  },
+  "Rolling past a cop is a choice. I'm choosing paperwork.": {
+    "file": "voices/cop_skate_09.mp3",
+    "fx": "cop",
+    "pool": "cop_skate"
+  },
+  "If the radio crackles twice, that's either dispatch or a sandwich order.": {
+    "file": "voices/cop_ambient_00.mp3",
+    "fx": "cop",
+    "pool": "cop_ambient"
+  },
+  "My partner thinks the pigeons are informants. I'm not ruling it out.": {
+    "file": "voices/cop_ambient_01.mp3",
+    "fx": "cop",
+    "pool": "cop_ambient"
+  },
+  "Overtime is a myth told by people who go home.": {
+    "file": "voices/cop_ambient_02.mp3",
+    "fx": "cop",
+    "pool": "cop_ambient"
+  },
+  "I counted twelve suspicious hydrants tonight. Personal best.": {
+    "file": "voices/cop_ambient_03.mp3",
+    "fx": "cop",
+    "pool": "cop_ambient"
+  },
+  "Coffee went cold. Justice did not. Justice is lukewarm.": {
+    "file": "voices/cop_ambient_04.mp3",
+    "fx": "cop",
+    "pool": "cop_ambient"
+  },
+  "Somebody tagged the squad car with a smiley. Bold. Annoying.": {
+    "file": "voices/cop_ambient_05.mp3",
+    "fx": "cop",
+    "pool": "cop_ambient"
+  },
+  "If I stand still, maybe the night files itself.": {
+    "file": "voices/cop_ambient_06.mp3",
+    "fx": "cop",
+    "pool": "cop_ambient"
+  },
+  "Knees report for duty. Knees complain. Same shift.": {
+    "file": "voices/cop_ambient_07.mp3",
+    "fx": "cop",
+    "pool": "cop_ambient"
+  },
+  "A raccoon crossed against the light. I let it go. Professional courtesy.": {
+    "file": "voices/cop_ambient_08.mp3",
+    "fx": "cop",
+    "pool": "cop_ambient"
+  },
+  "Quiet block. Too quiet. Or I'm just tired. Both.": {
+    "file": "voices/cop_ambient_09.mp3",
+    "fx": "cop",
+    "pool": "cop_ambient"
+  },
+  "Boss. You look like a plan that needs witnesses.": {
+    "file": "voices/crew_greet_00.mp3",
+    "fx": "gang",
+    "pool": "crew_greet"
+  },
+  "Say the word. Or don't. I'll invent a word.": {
+    "file": "voices/crew_greet_01.mp3",
+    "fx": "gang",
+    "pool": "crew_greet"
+  },
+  "Crew check. I brought snacks and poor judgment.": {
+    "file": "voices/crew_greet_02.mp3",
+    "fx": "gang",
+    "pool": "crew_greet"
+  },
+  "If this is a meeting, I vote snacks first.": {
+    "file": "voices/crew_greet_03.mp3",
+    "fx": "gang",
+    "pool": "crew_greet"
+  },
+  "You called? I was busy looking employed.": {
+    "file": "voices/crew_greet_04.mp3",
+    "fx": "gang",
+    "pool": "crew_greet"
+  },
+  "Ready when you are. Also ready when you aren't.": {
+    "file": "voices/crew_greet_05.mp3",
+    "fx": "gang",
+    "pool": "crew_greet"
+  },
+  "Point me at a problem. I'll point back, confused but loyal.": {
+    "file": "voices/crew_greet_06.mp3",
+    "fx": "gang",
+    "pool": "crew_greet"
+  },
+  "We doing crime or cardio? I dressed for both.": {
+    "file": "voices/crew_greet_07.mp3",
+    "fx": "gang",
+    "pool": "crew_greet"
+  },
+  "Boss energy detected. Wallet energy pending.": {
+    "file": "voices/crew_greet_08.mp3",
+    "fx": "gang",
+    "pool": "crew_greet"
+  },
+  "I'm here. The block is nervous. Good.": {
+    "file": "voices/crew_greet_09.mp3",
+    "fx": "gang",
+    "pool": "crew_greet"
+  },
+  "I can sell a bag and a compliment. The compliment is free and worse.": {
+    "file": "voices/crew_deal_00.mp3",
+    "fx": "gang",
+    "pool": "crew_deal"
+  },
+  "Business done. I kept a little dignity. Not yours. Mine.": {
+    "file": "voices/crew_deal_01.mp3",
+    "fx": "gang",
+    "pool": "crew_deal"
+  },
+  "Sold. Customer cried. I called that marketing.": {
+    "file": "voices/crew_deal_02.mp3",
+    "fx": "gang",
+    "pool": "crew_deal"
+  },
+  "Cash in. Product out. Morals on break.": {
+    "file": "voices/crew_deal_03.mp3",
+    "fx": "gang",
+    "pool": "crew_deal"
+  },
+  "I closed a deal using only eye contact and a rumor.": {
+    "file": "voices/crew_deal_04.mp3",
+    "fx": "gang",
+    "pool": "crew_deal"
+  },
+  "Buyer paid. I overcharged for ambiance.": {
+    "file": "voices/crew_deal_05.mp3",
+    "fx": "gang",
+    "pool": "crew_deal"
+  },
+  "Transaction complete. Please don't audit my math.": {
+    "file": "voices/crew_deal_06.mp3",
+    "fx": "gang",
+    "pool": "crew_deal"
+  },
+  "I sold the story and the product. Bundle deal.": {
+    "file": "voices/crew_deal_07.mp3",
+    "fx": "gang",
+    "pool": "crew_deal"
+  },
+  "Money secured. I told them it was artisanal sidewalk.": {
+    "file": "voices/crew_deal_08.mp3",
+    "fx": "gang",
+    "pool": "crew_deal"
+  },
+  "Deal done. If they come back mad, I was never here.": {
+    "file": "voices/crew_deal_09.mp3",
+    "fx": "gang",
+    "pool": "crew_deal"
+  },
+  "Boss, if that's a pep talk, the pep needs work!": {
+    "file": "voices/crew_hit_00.mp3",
+    "fx": "gang",
+    "pool": "crew_hit"
+  },
+  "Ow! Friendly fire is still fire!": {
+    "file": "voices/crew_hit_01.mp3",
+    "fx": "gang",
+    "pool": "crew_hit"
+  },
+  "I signed up for crime, not a surprise sparring club!": {
+    "file": "voices/crew_hit_02.mp3",
+    "fx": "gang",
+    "pool": "crew_hit"
+  },
+  "Hit me again and I'm filing with HR. We don't have HR. I'll invent HR.": {
+    "file": "voices/crew_hit_03.mp3",
+    "fx": "gang",
+    "pool": "crew_hit"
+  },
+  "That hurt my loyalty and my shoulder.": {
+    "file": "voices/crew_hit_04.mp3",
+    "fx": "gang",
+    "pool": "crew_hit"
+  },
+  "Okay, message received. Message hurt.": {
+    "file": "voices/crew_hit_05.mp3",
+    "fx": "gang",
+    "pool": "crew_hit"
+  },
+  "I'm on your side! My ribs disagree!": {
+    "file": "voices/crew_hit_06.mp3",
+    "fx": "gang",
+    "pool": "crew_hit"
+  },
+  "Save the swings for people who didn't bring snacks!": {
+    "file": "voices/crew_hit_07.mp3",
+    "fx": "gang",
+    "pool": "crew_hit"
+  },
+  "Crew discount does not include getting clocked!": {
+    "file": "voices/crew_hit_08.mp3",
+    "fx": "gang",
+    "pool": "crew_hit"
+  },
+  "I felt that in the group chat.": {
+    "file": "voices/crew_hit_09.mp3",
+    "fx": "gang",
+    "pool": "crew_hit"
+  },
+  "Tell the crew I went out dramatic. Lie a little.": {
+    "file": "voices/crew_die_00.mp3",
+    "fx": "gang",
+    "pool": "crew_die"
+  },
+  "If I wake up, I want a jacket and a raise.": {
+    "file": "voices/crew_die_01.mp3",
+    "fx": "gang",
+    "pool": "crew_die"
+  },
+  "Boss, this is a terrible performance review.": {
+    "file": "voices/crew_die_02.mp3",
+    "fx": "gang",
+    "pool": "crew_die"
+  },
+  "Put me on the bench. The sidewalk bench.": {
+    "file": "voices/crew_die_03.mp3",
+    "fx": "gang",
+    "pool": "crew_die"
+  },
+  "I always said I'd haunt the group chat. Starting now.": {
+    "file": "voices/crew_die_04.mp3",
+    "fx": "gang",
+    "pool": "crew_die"
+  },
+  "Nap for the cause. Wake me for snacks.": {
+    "file": "voices/crew_die_05.mp3",
+    "fx": "gang",
+    "pool": "crew_die"
+  },
+  "Don't let them recruit my replacement without a jacket.": {
+    "file": "voices/crew_die_06.mp3",
+    "fx": "gang",
+    "pool": "crew_die"
+  },
+  "I fell for the team. Literally.": {
+    "file": "voices/crew_die_07.mp3",
+    "fx": "gang",
+    "pool": "crew_die"
+  },
+  "Crew down. Morale pending.": {
+    "file": "voices/crew_die_08.mp3",
+    "fx": "gang",
+    "pool": "crew_die"
+  },
+  "Lights out. Somebody finish my snack.": {
+    "file": "voices/crew_die_09.mp3",
+    "fx": "gang",
+    "pool": "crew_die"
+  },
+  "Boss, why are we crouching? Is this a surprise party or a felony?": {
+    "file": "voices/crew_sneak_00.mp3",
+    "fx": "gang",
+    "pool": "crew_sneak"
+  },
+  "I can sneak. I cannot sneak quietly. Pick one.": {
+    "file": "voices/crew_sneak_01.mp3",
+    "fx": "gang",
+    "pool": "crew_sneak"
+  },
+  "Low stance looks cool until my knees file a grievance.": {
+    "file": "voices/crew_sneak_02.mp3",
+    "fx": "gang",
+    "pool": "crew_sneak"
+  },
+  "If we're hiding, hide behind me. I'm wider.": {
+    "file": "voices/crew_sneak_03.mp3",
+    "fx": "gang",
+    "pool": "crew_sneak"
+  },
+  "Stealth mode engaged. Volume unchanged.": {
+    "file": "voices/crew_sneak_04.mp3",
+    "fx": "gang",
+    "pool": "crew_sneak"
+  },
+  "You crouch like a boss. I crouch like a folding chair.": {
+    "file": "voices/crew_sneak_05.mp3",
+    "fx": "gang",
+    "pool": "crew_sneak"
+  },
+  "Are we sneaking or did someone drop a snack?": {
+    "file": "voices/crew_sneak_06.mp3",
+    "fx": "gang",
+    "pool": "crew_sneak"
+  },
+  "I see you down there. The enemy might too. Just saying.": {
+    "file": "voices/crew_sneak_07.mp3",
+    "fx": "gang",
+    "pool": "crew_sneak"
+  },
+  "Crouch quieter. Your jacket has opinions.": {
+    "file": "voices/crew_sneak_08.mp3",
+    "fx": "gang",
+    "pool": "crew_sneak"
+  },
+  "Sneak check: we look ridiculous. Proceed.": {
+    "file": "voices/crew_sneak_09.mp3",
+    "fx": "gang",
+    "pool": "crew_sneak"
+  },
+  "Boss on a board! The crew just got a mascot!": {
+    "file": "voices/crew_skate_00.mp3",
+    "fx": "gang",
+    "pool": "crew_skate"
+  },
+  "If you ollie, I'm claiming I taught you.": {
+    "file": "voices/crew_skate_01.mp3",
+    "fx": "gang",
+    "pool": "crew_skate"
+  },
+  "Skate slower so I can look loyal and not winded.": {
+    "file": "voices/crew_skate_02.mp3",
+    "fx": "gang",
+    "pool": "crew_skate"
+  },
+  "That board is cooler than our reputation. Barely.": {
+    "file": "voices/crew_skate_03.mp3",
+    "fx": "gang",
+    "pool": "crew_skate"
+  },
+  "Do a trick. I'll provide commentary nobody asked for.": {
+    "file": "voices/crew_skate_04.mp3",
+    "fx": "gang",
+    "pool": "crew_skate"
+  },
+  "Wheels out. Crew morale up. Knees nervous.": {
+    "file": "voices/crew_skate_05.mp3",
+    "fx": "gang",
+    "pool": "crew_skate"
+  },
+  "If you bail, I'm telling people it was tactical.": {
+    "file": "voices/crew_skate_06.mp3",
+    "fx": "gang",
+    "pool": "crew_skate"
+  },
+  "Can the crew get boards or is this a boss-only flex?": {
+    "file": "voices/crew_skate_07.mp3",
+    "fx": "gang",
+    "pool": "crew_skate"
+  },
+  "You're rolling. I'm jogging. This is leadership.": {
+    "file": "voices/crew_skate_08.mp3",
+    "fx": "gang",
+    "pool": "crew_skate"
+  },
+  "Skate tax: let me try it once. I'll crash professionally.": {
+    "file": "voices/crew_skate_09.mp3",
+    "fx": "gang",
+    "pool": "crew_skate"
+  },
+  "If loyalty paid rent, we'd live somewhere with a door.": {
+    "file": "voices/crew_ambient_00.mp3",
+    "fx": "gang",
+    "pool": "crew_ambient"
+  },
+  "I practiced a tough face. It looks like indigestion.": {
+    "file": "voices/crew_ambient_01.mp3",
+    "fx": "gang",
+    "pool": "crew_ambient"
+  },
+  "Somebody asked if we had jackets. I said soon. I lied soon.": {
+    "file": "voices/crew_ambient_02.mp3",
+    "fx": "gang",
+    "pool": "crew_ambient"
+  },
+  "The alley cat respects me. Or fears me. Same invoice.": {
+    "file": "voices/crew_ambient_03.mp3",
+    "fx": "gang",
+    "pool": "crew_ambient"
+  },
+  "I counted our enemies. Then I lost count and blamed math.": {
+    "file": "voices/crew_ambient_04.mp3",
+    "fx": "gang",
+    "pool": "crew_ambient"
+  },
+  "Crew meeting agenda: snacks, grudges, snacks again.": {
+    "file": "voices/crew_ambient_05.mp3",
+    "fx": "gang",
+    "pool": "crew_ambient"
+  },
+  "If the boss sneezes, I say bless you like it's policy.": {
+    "file": "voices/crew_ambient_06.mp3",
+    "fx": "gang",
+    "pool": "crew_ambient"
+  },
+  "I should stretch. I'll think about stretching.": {
+    "file": "voices/crew_ambient_07.mp3",
+    "fx": "gang",
+    "pool": "crew_ambient"
+  },
+  "A pigeon stole my fry. I'm taking it to leadership.": {
+    "file": "voices/crew_ambient_08.mp3",
+    "fx": "gang",
+    "pool": "crew_ambient"
+  },
+  "Tonight feels like a montage with worse lighting.": {
+    "file": "voices/crew_ambient_09.mp3",
+    "fx": "gang",
+    "pool": "crew_ambient"
+  },
+  "You lost, haunting, or collecting bottles? Those are the options.": {
+    "file": "voices/civilian_greet_00.mp3",
+    "fx": "civilian",
+    "pool": "civilian_greet"
+  },
+  "Don't stand so close. My personal space pays rent.": {
+    "file": "voices/civilian_greet_01.mp3",
+    "fx": "civilian",
+    "pool": "civilian_greet"
+  },
+  "If you're selling something, I'm buying silence.": {
+    "file": "voices/civilian_greet_02.mp3",
+    "fx": "civilian",
+    "pool": "civilian_greet"
+  },
+  "Evening. I already had one conversation today. It was with a bus.": {
+    "file": "voices/civilian_greet_03.mp3",
+    "fx": "civilian",
+    "pool": "civilian_greet"
+  },
+  "You look like a question. I'm out of answers and patience.": {
+    "file": "voices/civilian_greet_04.mp3",
+    "fx": "civilian",
+    "pool": "civilian_greet"
+  },
+  "Keep walking unless you brought snacks or news.": {
+    "file": "voices/civilian_greet_05.mp3",
+    "fx": "civilian",
+    "pool": "civilian_greet"
+  },
+  "I don't know you. The block doesn't either. Let's keep it that way.": {
+    "file": "voices/civilian_greet_06.mp3",
+    "fx": "civilian",
+    "pool": "civilian_greet"
+  },
+  "Nice night to mind your business. Try it.": {
+    "file": "voices/civilian_greet_07.mp3",
+    "fx": "civilian",
+    "pool": "civilian_greet"
+  },
+  "If this is a survey, the answer is no and also no.": {
+    "file": "voices/civilian_greet_08.mp3",
+    "fx": "civilian",
+    "pool": "civilian_greet"
+  },
+  "Hey. That's all the greeting you're getting.": {
+    "file": "voices/civilian_greet_09.mp3",
+    "fx": "civilian",
+    "pool": "civilian_greet"
+  },
+  "I don't buy street stuff. I buy bread and regret.": {
+    "file": "voices/civilian_deal_00.mp3",
+    "fx": "civilian",
+    "pool": "civilian_deal"
+  },
+  "No deal. My budget is a rumor.": {
+    "file": "voices/civilian_deal_01.mp3",
+    "fx": "civilian",
+    "pool": "civilian_deal"
+  },
+  "If you're selling advice, I already have too much.": {
+    "file": "voices/civilian_deal_02.mp3",
+    "fx": "civilian",
+    "pool": "civilian_deal"
+  },
+  "Cash stays in my shoe. Tradition.": {
+    "file": "voices/civilian_deal_03.mp3",
+    "fx": "civilian",
+    "pool": "civilian_deal"
+  },
+  "I only trade in gossip, and you're not worth a story yet.": {
+    "file": "voices/civilian_deal_04.mp3",
+    "fx": "civilian",
+    "pool": "civilian_deal"
+  },
+  "No sale. Try the guy who looks guiltier.": {
+    "file": "voices/civilian_deal_05.mp3",
+    "fx": "civilian",
+    "pool": "civilian_deal"
+  },
+  "I paid rent. That's my transaction for the month.": {
+    "file": "voices/civilian_deal_06.mp3",
+    "fx": "civilian",
+    "pool": "civilian_deal"
+  },
+  "Business? With me? I sell nothing and complain professionally.": {
+    "file": "voices/civilian_deal_07.mp3",
+    "fx": "civilian",
+    "pool": "civilian_deal"
+  },
+  "Keep your offer. I collect coupons, not problems.": {
+    "file": "voices/civilian_deal_08.mp3",
+    "fx": "civilian",
+    "pool": "civilian_deal"
+  },
+  "Deal declined. Have a sidewalk.": {
+    "file": "voices/civilian_deal_09.mp3",
+    "fx": "civilian",
+    "pool": "civilian_deal"
+  },
+  "Hey! I'm a pedestrian, not a practice dummy!": {
+    "file": "voices/civilian_hit_00.mp3",
+    "fx": "civilian",
+    "pool": "civilian_hit"
+  },
+  "You hit a person who was minding a perfectly good business!": {
+    "file": "voices/civilian_hit_01.mp3",
+    "fx": "civilian",
+    "pool": "civilian_hit"
+  },
+  "Ow! That's going in the neighborhood newsletter!": {
+    "file": "voices/civilian_hit_02.mp3",
+    "fx": "civilian",
+    "pool": "civilian_hit"
+  },
+  "I bruise and I gossip. You just unlocked both.": {
+    "file": "voices/civilian_hit_03.mp3",
+    "fx": "civilian",
+    "pool": "civilian_hit"
+  },
+  "Violence? On a Tuesday? Rude.": {
+    "file": "voices/civilian_hit_04.mp3",
+    "fx": "civilian",
+    "pool": "civilian_hit"
+  },
+  "My groceries felt that.": {
+    "file": "voices/civilian_hit_05.mp3",
+    "fx": "civilian",
+    "pool": "civilian_hit"
+  },
+  "Do that again and I'm telling everybody, including the hydrant.": {
+    "file": "voices/civilian_hit_06.mp3",
+    "fx": "civilian",
+    "pool": "civilian_hit"
+  },
+  "I was just walking! Walking is legal!": {
+    "file": "voices/civilian_hit_07.mp3",
+    "fx": "civilian",
+    "pool": "civilian_hit"
+  },
+  "That was uncalled for and also poorly aimed.": {
+    "file": "voices/civilian_hit_08.mp3",
+    "fx": "civilian",
+    "pool": "civilian_hit"
+  },
+  "Congratulations, you're the villain in my story now.": {
+    "file": "voices/civilian_hit_09.mp3",
+    "fx": "civilian",
+    "pool": "civilian_hit"
+  },
+  "Tell my landlord I was almost going to pay.": {
+    "file": "voices/civilian_die_00.mp3",
+    "fx": "civilian",
+    "pool": "civilian_die"
+  },
+  "If I wake up, I'm moving to a quieter rumor.": {
+    "file": "voices/civilian_die_01.mp3",
+    "fx": "civilian",
+    "pool": "civilian_die"
+  },
+  "This sidewalk owes me an apology.": {
+    "file": "voices/civilian_die_02.mp3",
+    "fx": "civilian",
+    "pool": "civilian_die"
+  },
+  "Put my bus card somewhere dignified.": {
+    "file": "voices/civilian_die_03.mp3",
+    "fx": "civilian",
+    "pool": "civilian_die"
+  },
+  "I always knew the night would collect.": {
+    "file": "voices/civilian_die_04.mp3",
+    "fx": "civilian",
+    "pool": "civilian_die"
+  },
+  "Nap now. Complaints later.": {
+    "file": "voices/civilian_die_05.mp3",
+    "fx": "civilian",
+    "pool": "civilian_die"
+  },
+  "Don't let them throw out my coupons.": {
+    "file": "voices/civilian_die_06.mp3",
+    "fx": "civilian",
+    "pool": "civilian_die"
+  },
+  "I saw the pigeon council. They abstained.": {
+    "file": "voices/civilian_die_07.mp3",
+    "fx": "civilian",
+    "pool": "civilian_die"
+  },
+  "Somebody water my plant. It's named Linda.": {
+    "file": "voices/civilian_die_08.mp3",
+    "fx": "civilian",
+    "pool": "civilian_die"
+  },
+  "Lights out. The block can gossip without me.": {
+    "file": "voices/civilian_die_09.mp3",
+    "fx": "civilian",
+    "pool": "civilian_die"
+  },
+  "Why are you crouching? Did the sidewalk insult you?": {
+    "file": "voices/civilian_sneak_00.mp3",
+    "fx": "civilian",
+    "pool": "civilian_sneak"
+  },
+  "Sneaking past me is still passing me. I noticed.": {
+    "file": "voices/civilian_sneak_01.mp3",
+    "fx": "civilian",
+    "pool": "civilian_sneak"
+  },
+  "Low to the ground looks guilty from up here.": {
+    "file": "voices/civilian_sneak_02.mp3",
+    "fx": "civilian",
+    "pool": "civilian_sneak"
+  },
+  "If you're hiding, hide from someone who cares less.": {
+    "file": "voices/civilian_sneak_03.mp3",
+    "fx": "civilian",
+    "pool": "civilian_sneak"
+  },
+  "Crouch walking is how rumors get legs.": {
+    "file": "voices/civilian_sneak_04.mp3",
+    "fx": "civilian",
+    "pool": "civilian_sneak"
+  },
+  "I see the knees. The knees are suspicious.": {
+    "file": "voices/civilian_sneak_05.mp3",
+    "fx": "civilian",
+    "pool": "civilian_sneak"
+  },
+  "Are you tying a shoe or casing my stoop?": {
+    "file": "voices/civilian_sneak_06.mp3",
+    "fx": "civilian",
+    "pool": "civilian_sneak"
+  },
+  "Stand up. You're making the block nervous.": {
+    "file": "voices/civilian_sneak_07.mp3",
+    "fx": "civilian",
+    "pool": "civilian_sneak"
+  },
+  "Stealth? In those shoes? Please.": {
+    "file": "voices/civilian_sneak_08.mp3",
+    "fx": "civilian",
+    "pool": "civilian_sneak"
+  },
+  "Your backpack is louder than your plan.": {
+    "file": "voices/civilian_sneak_09.mp3",
+    "fx": "civilian",
+    "pool": "civilian_sneak"
+  },
+  "Skateboard! The noise! My plants felt that!": {
+    "file": "voices/civilian_skate_00.mp3",
+    "fx": "civilian",
+    "pool": "civilian_skate"
+  },
+  "Slow down before you become a neighborhood meeting.": {
+    "file": "voices/civilian_skate_01.mp3",
+    "fx": "civilian",
+    "pool": "civilian_skate"
+  },
+  "If you ollie my stoop, you're fixing my stoop.": {
+    "file": "voices/civilian_skate_02.mp3",
+    "fx": "civilian",
+    "pool": "civilian_skate"
+  },
+  "Wheels at night should require a permit and an apology.": {
+    "file": "voices/civilian_skate_03.mp3",
+    "fx": "civilian",
+    "pool": "civilian_skate"
+  },
+  "Nice board. Terrible volume.": {
+    "file": "voices/civilian_skate_04.mp3",
+    "fx": "civilian",
+    "pool": "civilian_skate"
+  },
+  "I used to skate. Then I met a curb named Consequences.": {
+    "file": "voices/civilian_skate_05.mp3",
+    "fx": "civilian",
+    "pool": "civilian_skate"
+  },
+  "Rolling past me like rent isn't watching.": {
+    "file": "voices/civilian_skate_06.mp3",
+    "fx": "civilian",
+    "pool": "civilian_skate"
+  },
+  "Do that trick somewhere with fewer witnesses.": {
+    "file": "voices/civilian_skate_07.mp3",
+    "fx": "civilian",
+    "pool": "civilian_skate"
+  },
+  "If you bail, I'm not helping. I'm observing.": {
+    "file": "voices/civilian_skate_08.mp3",
+    "fx": "civilian",
+    "pool": "civilian_skate"
+  },
+  "Skate tax: wave and keep moving.": {
+    "file": "voices/civilian_skate_09.mp3",
+    "fx": "civilian",
+    "pool": "civilian_skate"
+  },
+  "L train late again. At this point it's a personality.": {
+    "file": "voices/civilian_ambient_00.mp3",
+    "fx": "civilian",
+    "pool": "civilian_ambient"
+  },
+  "I heard the lake hums at 2 a.m. I also heard my fridge. Related?": {
+    "file": "voices/civilian_ambient_06.mp3",
+    "fx": "civilian",
+    "pool": "civilian_ambient"
+  },
+  "My cousin invested in a haunted parking meter. He's thriving.": {
+    "file": "voices/civilian_ambient_07.mp3",
+    "fx": "civilian",
+    "pool": "civilian_ambient"
+  },
+  "Weather said mild. Weather lied. Classic Chicago.": {
+    "file": "voices/civilian_ambient_08.mp3",
+    "fx": "civilian",
+    "pool": "civilian_ambient"
+  },
+  "If I find a warm vent, I'm claiming it as property.": {
+    "file": "voices/civilian_ambient_09.mp3",
+    "fx": "civilian",
+    "pool": "civilian_ambient"
+  },
+  "Hey. I'm not lost. I'm aggressively exploring.": {
+    "file": "voices/player_greet_00.mp3",
+    "fx": "player",
+    "pool": "player_greet"
+  },
+  "Don't mind me. I'm a local problem with shoes.": {
+    "file": "voices/player_greet_01.mp3",
+    "fx": "player",
+    "pool": "player_greet"
+  },
+  "If you need a guy who makes bad ideas look busy, hi.": {
+    "file": "voices/player_greet_02.mp3",
+    "fx": "player",
+    "pool": "player_greet"
+  },
+  "Evening. My plans are confidential and also unfinished.": {
+    "file": "voices/player_greet_03.mp3",
+    "fx": "player",
+    "pool": "player_greet"
+  },
+  "I'm just passing through, permanently.": {
+    "file": "voices/player_greet_04.mp3",
+    "fx": "player",
+    "pool": "player_greet"
+  },
+  "You look trustworthy. That's probably my mistake.": {
+    "file": "voices/player_greet_05.mp3",
+    "fx": "player",
+    "pool": "player_greet"
+  },
+  "Talk fast. My attention span is on a payment plan.": {
+    "file": "voices/player_greet_06.mp3",
+    "fx": "player",
+    "pool": "player_greet"
+  },
+  "I'm here for cash, chaos, and maybe a sandwich.": {
+    "file": "voices/player_greet_07.mp3",
+    "fx": "player",
+    "pool": "player_greet"
+  },
+  "Name's not important. The night is.": {
+    "file": "voices/player_greet_08.mp3",
+    "fx": "player",
+    "pool": "player_greet"
+  },
+  "Let's keep this short. My HP is a countdown.": {
+    "file": "voices/player_greet_09.mp3",
+    "fx": "player",
+    "pool": "player_greet"
+  },
+  "Pleasure. Try not to spend it all on worse ideas.": {
+    "file": "voices/player_deal_00.mp3",
+    "fx": "player",
+    "pool": "player_deal"
+  },
+  "Deal done. My wallet felt that in a spiritual way.": {
+    "file": "voices/player_deal_01.mp3",
+    "fx": "player",
+    "pool": "player_deal"
+  },
+  "Cash moved. Regret pending.": {
+    "file": "voices/player_deal_02.mp3",
+    "fx": "player",
+    "pool": "player_deal"
+  },
+  "Sold. Or bought. Either way I'm poorer in some dimension.": {
+    "file": "voices/player_deal_03.mp3",
+    "fx": "player",
+    "pool": "player_deal"
+  },
+  "Transaction complete. Please don't ask for a receipt.": {
+    "file": "voices/player_deal_04.mp3",
+    "fx": "player",
+    "pool": "player_deal"
+  },
+  "Money changed hands. Dignity stayed put. Barely.": {
+    "file": "voices/player_deal_05.mp3",
+    "fx": "player",
+    "pool": "player_deal"
+  },
+  "Good doing business. I'm going to go make it worse.": {
+    "file": "voices/player_deal_06.mp3",
+    "fx": "player",
+    "pool": "player_deal"
+  },
+  "Paid. If this was a scam, invoice my future self.": {
+    "file": "voices/player_deal_07.mp3",
+    "fx": "player",
+    "pool": "player_deal"
+  },
+  "Deal. Don't tell my stash.": {
+    "file": "voices/player_deal_08.mp3",
+    "fx": "player",
+    "pool": "player_deal"
+  },
+  "Commerce achieved. Night continues.": {
+    "file": "voices/player_deal_09.mp3",
+    "fx": "player",
+    "pool": "player_deal"
+  },
+  "Okay, rude, and also accurate.": {
+    "file": "voices/player_hit_04.mp3",
+    "fx": "player",
+    "pool": "player_hit"
+  },
+  "My bones just filed a complaint.": {
+    "file": "voices/player_hit_05.mp3",
+    "fx": "player",
+    "pool": "player_hit"
+  },
+  "Hit me again and I'm charging admission.": {
+    "file": "voices/player_hit_06.mp3",
+    "fx": "player",
+    "pool": "player_hit"
+  },
+  "That one had opinions.": {
+    "file": "voices/player_hit_07.mp3",
+    "fx": "player",
+    "pool": "player_hit"
+  },
+  "Pain received. Review pending.": {
+    "file": "voices/player_hit_08.mp3",
+    "fx": "player",
+    "pool": "player_hit"
+  },
+  "Great. Now my evening has a plot.": {
+    "file": "voices/player_hit_09.mp3",
+    "fx": "player",
+    "pool": "player_hit"
+  },
+  "Tell the block I almost had a plan.": {
+    "file": "voices/player_die_00.mp3",
+    "fx": "player",
+    "pool": "player_die"
+  },
+  "If I wake up, I'm drinking water. Maybe.": {
+    "file": "voices/player_die_01.mp3",
+    "fx": "player",
+    "pool": "player_die"
+  },
+  "This is a terrible ending. Rewrite it.": {
+    "file": "voices/player_die_02.mp3",
+    "fx": "player",
+    "pool": "player_die"
+  },
+  "HP hit zero. Ego hit later.": {
+    "file": "voices/player_die_03.mp3",
+    "fx": "player",
+    "pool": "player_die"
+  },
+  "Put it on my tab. The tab is fictional.": {
+    "file": "voices/player_die_04.mp3",
+    "fx": "player",
+    "pool": "player_die"
+  },
+  "I came down too hard and the sidewalk agreed.": {
+    "file": "voices/player_die_05.mp3",
+    "fx": "player",
+    "pool": "player_die"
+  },
+  "Lights out. Somebody feed the night.": {
+    "file": "voices/player_die_06.mp3",
+    "fx": "player",
+    "pool": "player_die"
+  },
+  "Not dead. Just extremely horizontal.": {
+    "file": "voices/player_die_07.mp3",
+    "fx": "player",
+    "pool": "player_die"
+  },
+  "The comedown collected.": {
+    "file": "voices/player_die_08.mp3",
+    "fx": "player",
+    "pool": "player_die"
+  },
+  "See you on the next bad idea.": {
+    "file": "voices/player_die_09.mp3",
+    "fx": "player",
+    "pool": "player_die"
+  },
+  "Quiet. Quiet. Why am I narrating.": {
+    "file": "voices/player_sneak_00.mp3",
+    "fx": "player",
+    "pool": "player_sneak"
+  },
+  "Crouch mode. Dignity mode off.": {
+    "file": "voices/player_sneak_01.mp3",
+    "fx": "player",
+    "pool": "player_sneak"
+  },
+  "If they see me, I was tying a shoe. Both shoes. Forever.": {
+    "file": "voices/player_sneak_02.mp3",
+    "fx": "player",
+    "pool": "player_sneak"
+  },
+  "Stealth is just walking with anxiety.": {
+    "file": "voices/player_sneak_03.mp3",
+    "fx": "player",
+    "pool": "player_sneak"
+  },
+  "Knees down. Plans questionable.": {
+    "file": "voices/player_sneak_04.mp3",
+    "fx": "player",
+    "pool": "player_sneak"
+  },
+  "I am a shadow. A loud shadow.": {
+    "file": "voices/player_sneak_05.mp3",
+    "fx": "player",
+    "pool": "player_sneak"
+  },
+  "Nobody saw that. I saw that. Shut up.": {
+    "file": "voices/player_sneak_06.mp3",
+    "fx": "player",
+    "pool": "player_sneak"
+  },
+  "Low profile. High chance of looking ridiculous.": {
+    "file": "voices/player_sneak_07.mp3",
+    "fx": "player",
+    "pool": "player_sneak"
+  },
+  "Sneaking like rent is listening.": {
+    "file": "voices/player_sneak_08.mp3",
+    "fx": "player",
+    "pool": "player_sneak"
+  },
+  "This is fine. This is a squat with purpose.": {
+    "file": "voices/player_sneak_09.mp3",
+    "fx": "player",
+    "pool": "player_sneak"
+  },
+  "Board down. Bad ideas up.": {
+    "file": "voices/player_skate_00.mp3",
+    "fx": "player",
+    "pool": "player_skate"
+  },
+  "If I eat pavement, tell nobody.": {
+    "file": "voices/player_skate_01.mp3",
+    "fx": "player",
+    "pool": "player_skate"
+  },
+  "Wheels on. Common sense off.": {
+    "file": "voices/player_skate_02.mp3",
+    "fx": "player",
+    "pool": "player_skate"
+  },
+  "Ollie first, think never.": {
+    "file": "voices/player_skate_03.mp3",
+    "fx": "player",
+    "pool": "player_skate"
+  },
+  "This is transportation and a cry for attention.": {
+    "file": "voices/player_skate_04.mp3",
+    "fx": "player",
+    "pool": "player_skate"
+  },
+  "Rolling like the night owes me a shortcut.": {
+    "file": "voices/player_skate_05.mp3",
+    "fx": "player",
+    "pool": "player_skate"
+  },
+  "Balance is a rumor. I'm testing it.": {
+    "file": "voices/player_skate_06.mp3",
+    "fx": "player",
+    "pool": "player_skate"
+  },
+  "Skate now. Regret on the next block.": {
+    "file": "voices/player_skate_07.mp3",
+    "fx": "player",
+    "pool": "player_skate"
+  },
+  "The board believes in me. The curb does not.": {
+    "file": "voices/player_skate_08.mp3",
+    "fx": "player",
+    "pool": "player_skate"
+  },
+  "Let's go before I remember physics.": {
+    "file": "voices/player_skate_09.mp3",
+    "fx": "player",
+    "pool": "player_skate"
+  },
+  "If the streetlight blinks, I'm blaming the city and also ghosts.": {
+    "file": "voices/player_ambient_00.mp3",
+    "fx": "player",
+    "pool": "player_ambient"
+  },
+  "My pockets sound like a sad maraca.": {
+    "file": "voices/player_ambient_01.mp3",
+    "fx": "player",
+    "pool": "player_ambient"
+  },
+  "I should eat. I'll think about eating.": {
+    "file": "voices/player_ambient_02.mp3",
+    "fx": "player",
+    "pool": "player_ambient"
+  },
+  "The L screamed. Same.": {
+    "file": "voices/player_ambient_03.mp3",
+    "fx": "player",
+    "pool": "player_ambient"
+  },
+  "Note to self: stop taking notes out loud.": {
+    "file": "voices/player_ambient_04.mp3",
+    "fx": "player",
+    "pool": "player_ambient"
+  },
+  "This block has opinions. Most of them are about me.": {
+    "file": "voices/player_ambient_05.mp3",
+    "fx": "player",
+    "pool": "player_ambient"
+  },
+  "If I walk fast enough, maybe the night loses interest.": {
+    "file": "voices/player_ambient_06.mp3",
+    "fx": "player",
+    "pool": "player_ambient"
+  },
+  "Cash low. Confidence lower. Shoes somehow fine.": {
+    "file": "voices/player_ambient_07.mp3",
+    "fx": "player",
+    "pool": "player_ambient"
+  },
+  "I miss being a person with a plan. I never was. Still miss it.": {
+    "file": "voices/player_ambient_08.mp3",
+    "fx": "player",
+    "pool": "player_ambient"
+  },
+  "One more corner. Then a worse corner.": {
+    "file": "voices/player_ambient_09.mp3",
+    "fx": "player",
+    "pool": "player_ambient"
+  },
+  "Don't audition. This isn't open mic night, it's a transaction with weather.": {
+    "file": "voices/clean_dealer_greet_08.mp3",
+    "fx": "dealer",
+    "pool": "clean_dealer_greet"
+  },
+  "Receipt? In this economy? Your memory can hold the drama.": {
+    "file": "voices/clean_dealer_deal_02.mp3",
+    "fx": "dealer",
+    "pool": "clean_dealer_deal"
+  },
+  "Ow. That's coming out of your next bag, plus a silly tax.": {
+    "file": "voices/clean_dealer_hit_03.mp3",
+    "fx": "dealer",
+    "pool": "clean_dealer_hit"
+  },
+  "Save the rough stuff for people who owe you a mattress.": {
+    "file": "voices/clean_dealer_hit_08.mp3",
+    "fx": "dealer",
+    "pool": "clean_dealer_hit"
+  },
+  "I'm not out, I'm doing a limited sidewalk residency.": {
+    "file": "voices/clean_dealer_die_01.mp3",
+    "fx": "dealer",
+    "pool": "clean_dealer_die"
+  },
+  "This is a terrible review of gravity.": {
+    "file": "voices/clean_dealer_die_05.mp3",
+    "fx": "dealer",
+    "pool": "clean_dealer_die"
+  },
+  "I see the knees. The knees are tattling.": {
+    "file": "voices/clean_dealer_sneak_02.mp3",
+    "fx": "dealer",
+    "pool": "clean_dealer_sneak"
+  },
+  "Low profile? Your backpack is narrating.": {
+    "file": "voices/clean_dealer_sneak_04.mp3",
+    "fx": "dealer",
+    "pool": "clean_dealer_sneak"
+  },
+  "You crouch like a person hiding from a group project.": {
+    "file": "voices/clean_dealer_sneak_05.mp3",
+    "fx": "dealer",
+    "pool": "clean_dealer_sneak"
+  },
+  "You look stressed. I'm just a guy who loves corners and definitely not paperwork.": {
+    "file": "voices/clean_undercover_greet_00.mp3",
+    "fx": "undercover",
+    "pool": "clean_undercover_greet"
+  },
+  "Wild night, huh? I'm local. Extremely local. Ask me anything except my job.": {
+    "file": "voices/clean_undercover_greet_01.mp3",
+    "fx": "undercover",
+    "pool": "clean_undercover_greet"
+  },
+  "Whoa, easy! Regular guys bruise too! This is roughhousing a hobby!": {
+    "file": "voices/clean_undercover_hit_00.mp3",
+    "fx": "undercover",
+    "pool": "clean_undercover_hit"
+  },
+  "Violence? In this economy? On a guy with a lanyard tan?": {
+    "file": "voices/clean_undercover_hit_06.mp3",
+    "fx": "undercover",
+    "pool": "clean_undercover_hit"
+  },
+  "I went down as a guy named maybe Greg.": {
+    "file": "voices/clean_undercover_die_01.mp3",
+    "fx": "undercover",
+    "pool": "clean_undercover_die"
+  },
+  "Put on my stone: he almost passed as local.": {
+    "file": "voices/clean_undercover_die_09.mp3",
+    "fx": "undercover",
+    "pool": "clean_undercover_die"
+  },
+  "I see you. I see everything. I see a person who needs a taller alibi.": {
+    "file": "voices/clean_undercover_sneak_07.mp3",
+    "fx": "undercover",
+    "pool": "clean_undercover_sneak"
+  },
+  "If you leave on that thing I'm going to jog in a very official way.": {
+    "file": "voices/clean_undercover_skate_01.mp3",
+    "fx": "undercover",
+    "pool": "clean_undercover_skate"
+  },
+  "Somebody asked if I was police. I said I was a weather pattern.": {
+    "file": "voices/clean_undercover_ambient_03.mp3",
+    "fx": "undercover",
+    "pool": "clean_undercover_ambient"
+  },
+  "You got business or you got a bad wish with sneakers?": {
+    "file": "voices/clean_rival_greet_06.mp3",
+    "fx": "rival",
+    "pool": "clean_rival_greet"
+  },
+  "You swing like a person fighting a revolving door.": {
+    "file": "voices/clean_rival_hit_04.mp3",
+    "fx": "rival",
+    "pool": "clean_rival_hit"
+  },
+  "You hide like a person who read one poster about hiding.": {
+    "file": "voices/clean_rival_sneak_03.mp3",
+    "fx": "rival",
+    "pool": "clean_rival_sneak"
+  },
+  "Stealth mode looks silly on you. Keep going, it's funny.": {
+    "file": "voices/clean_rival_sneak_04.mp3",
+    "fx": "rival",
+    "pool": "clean_rival_sneak"
+  },
+  "You look like a person who lost an argument with a radiator. I can work with that.": {
+    "file": "voices/clean_hookup_greet_00.mp3",
+    "fx": "worker",
+    "pool": "clean_hookup_greet"
+  },
+  "I had a dream about a person like you. They also forgot their wallet.": {
+    "file": "voices/clean_hookup_greet_09.mp3",
+    "fx": "worker",
+    "pool": "clean_hookup_greet"
+  },
+  "Transaction complete. Reviews go to nobody. I don't have a review page, I have a memory.": {
+    "file": "voices/clean_hookup_deal_01.mp3",
+    "fx": "worker",
+    "pool": "clean_hookup_deal"
+  },
+  "Excuse you. These heels are a tool and a lifestyle.": {
+    "file": "voices/clean_hookup_hit_00.mp3",
+    "fx": "worker",
+    "pool": "clean_hookup_hit"
+  },
+  "You just roughed up a small business with better earrings.": {
+    "file": "voices/clean_hookup_hit_01.mp3",
+    "fx": "worker",
+    "pool": "clean_hookup_hit"
+  },
+  "Do that again and the price triples out of spite.": {
+    "file": "voices/clean_hookup_hit_04.mp3",
+    "fx": "worker",
+    "pool": "clean_hookup_hit"
+  },
+  "Rough stuff is not a love language I accept.": {
+    "file": "voices/clean_hookup_hit_09.mp3",
+    "fx": "worker",
+    "pool": "clean_hookup_hit"
+  },
+  "My bones are doing jazz. Help a jazz skeleton out.": {
+    "file": "voices/clean_buyer_greet_03.mp3",
+    "fx": "fiend",
+    "pool": "clean_buyer_greet"
+  },
+  "Pal. Buddy. Possible disappointment. You holding?": {
+    "file": "voices/clean_buyer_greet_07.mp3",
+    "fx": "fiend",
+    "pool": "clean_buyer_greet"
+  },
+  "Sold to the person with the shaking hands. That's me. I'm the person.": {
+    "file": "voices/clean_buyer_deal_04.mp3",
+    "fx": "fiend",
+    "pool": "clean_buyer_deal"
+  },
+  "Why would you hit a person made of nerves and bus transfers?": {
+    "file": "voices/clean_buyer_hit_01.mp3",
+    "fx": "fiend",
+    "pool": "clean_buyer_hit"
+  },
+  "Rough stuff? On a person who just wanted a nap with benefits?": {
+    "file": "voices/clean_buyer_hit_08.mp3",
+    "fx": "fiend",
+    "pool": "clean_buyer_hit"
+  },
+  "Somebody tell Tuesday I called in gone.": {
+    "file": "voices/clean_buyer_die_08.mp3",
+    "fx": "fiend",
+    "pool": "clean_buyer_die"
+  },
+  "If you're hiding from police, hide better. I'm a terrible lookout.": {
+    "file": "voices/clean_buyer_sneak_05.mp3",
+    "fx": "fiend",
+    "pool": "clean_buyer_sneak"
+  },
+  "If you ollie over a hydrant I'm starting a club.": {
+    "file": "voices/clean_buyer_skate_09.mp3",
+    "fx": "fiend",
+    "pool": "clean_buyer_skate"
+  },
+  "If I find a dollar I'm becoming a different person for eleven minutes.": {
+    "file": "voices/clean_buyer_ambient_03.mp3",
+    "fx": "fiend",
+    "pool": "clean_buyer_ambient"
+  },
+  "You hit a person whose tool is a barcode scanner!": {
+    "file": "voices/clean_clerk_hit_01.mp3",
+    "fx": "clerk",
+    "pool": "clean_clerk_hit"
+  },
+  "Roughing up a night clerk is just rude with paperwork.": {
+    "file": "voices/clean_clerk_hit_03.mp3",
+    "fx": "clerk",
+    "pool": "clean_clerk_hit"
+  },
+  "Rough stuff? In front of the taquitos?": {
+    "file": "voices/clean_clerk_hit_08.mp3",
+    "fx": "clerk",
+    "pool": "clean_clerk_hit"
+  },
+  "Wheels on linoleum is a disaster for my mop.": {
+    "file": "voices/clean_clerk_skate_02.mp3",
+    "fx": "clerk",
+    "pool": "clean_clerk_skate"
+  },
+  "Roughhousing in a gun shop. Bold. Silly. Bold.": {
+    "file": "voices/clean_gun_hit_03.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_hit"
+  },
+  "Somebody asked for a tool that shoots regret. I said aisle none.": {
+    "file": "voices/clean_gun_ambient_01.mp3",
+    "fx": "gun_clerk",
+    "pool": "clean_gun_ambient"
+  },
+  "You got a destination or just a vibe with a record?": {
+    "file": "voices/clean_cop_greet_09.mp3",
+    "fx": "cop",
+    "pool": "clean_cop_greet"
+  },
+  "You just hit a uniform and a very tired man!": {
+    "file": "voices/clean_cop_hit_00.mp3",
+    "fx": "cop",
+    "pool": "clean_cop_hit"
+  },
+  "Ow! Dispatch, suspect chose rough stuff and poor form!": {
+    "file": "voices/clean_cop_hit_02.mp3",
+    "fx": "cop",
+    "pool": "clean_cop_hit"
+  },
+  "Hitting an officer is not a personality.": {
+    "file": "voices/clean_cop_hit_07.mp3",
+    "fx": "cop",
+    "pool": "clean_cop_hit"
+  },
+  "Stealth in front of an officer is just cardio with guilt.": {
+    "file": "voices/clean_cop_sneak_04.mp3",
+    "fx": "cop",
+    "pool": "clean_cop_sneak"
+  },
+  "Rolling past an officer is a choice. I'm choosing paperwork.": {
+    "file": "voices/clean_cop_skate_09.mp3",
+    "fx": "cop",
+    "pool": "clean_cop_skate"
+  },
+  "We doing mischief or cardio? I dressed for both.": {
+    "file": "voices/clean_crew_greet_07.mp3",
+    "fx": "gang",
+    "pool": "clean_crew_greet"
+  },
+  "I signed up for mischief, not a surprise sparring club!": {
+    "file": "voices/clean_crew_hit_02.mp3",
+    "fx": "gang",
+    "pool": "clean_crew_hit"
+  },
+  "Boss, why are we crouching? Is this a surprise party or a caper?": {
+    "file": "voices/clean_crew_sneak_00.mp3",
+    "fx": "gang",
+    "pool": "clean_crew_sneak"
+  },
+  "No sale. Try the person who looks guiltier.": {
+    "file": "voices/clean_civilian_deal_05.mp3",
+    "fx": "civilian",
+    "pool": "clean_civilian_deal"
+  },
+  "Rough stuff? On a Tuesday? Rude.": {
+    "file": "voices/clean_civilian_hit_04.mp3",
+    "fx": "civilian",
+    "pool": "clean_civilian_hit"
+  },
+  "If you need a person who makes bad ideas look busy, hi.": {
+    "file": "voices/clean_player_greet_02.mp3",
+    "fx": "player",
+    "pool": "clean_player_greet"
+  },
+  "Not gone. Just extremely horizontal.": {
+    "file": "voices/clean_player_die_07.mp3",
+    "fx": "player",
+    "pool": "clean_player_die"
   }
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AudioEngine } from '../audio/AudioEngine';
 import { speak, stopSpeaking, unlockSpeech } from '../audio/Voice';
-import { pickLine } from '../data/lines';
+import { lineType, pickLine } from '../data/lines';
 import { loadSettings, saveSettings, TapeLook, type GameSettings, type GfxMode } from './Look';
 import { levelFromXp, PERKS, type PerkId } from '../data/perks';
 import { UI } from '../ui/UI';
@@ -62,6 +62,7 @@ export class Game {
   private barkGlobal = 0;
   private wheelCd = 0;
   private mobile = wantsTouch();
+  private wasCrouch = false;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.canvas = canvas;
@@ -178,6 +179,7 @@ export class Game {
     this.ui.showHud(true);
     this.input.requestLock();
     this.audio.sfxUi();
+    this.say(null, 'player_greet', 'player');
     this.ui.toastMsg('HP is the high. Find a corner.');
   }
 
@@ -377,6 +379,7 @@ export class Game {
     this.input.exitLock();
     stopSpeaking();
     this.ui.showHud(false);
+    this.say(null, 'player_die', 'player');
     this.ui.showGameOver(reason);
     clearSave();
   }
@@ -386,6 +389,13 @@ export class Game {
     const who = npc?.name ?? 'You';
     this.ui.showSpeech(who, line);
     speak(line, profile ?? npc?.voiceKey ?? 'player');
+  }
+
+  private sayNpc(npc: NPC, ctx: string): void {
+    const kind = lineType(npc.role, npc.truth, npc.revealed, npc.recruited);
+    const profile =
+      kind === 'undercover' ? 'undercover' : kind === 'hookup' ? 'worker' : kind === 'crew' ? 'gang' : kind === 'gun' ? 'gun_clerk' : kind;
+    this.say(npc, `${kind}_${ctx}`, profile);
   }
 
   private facingScore(x: number, z: number): number {
@@ -473,7 +483,7 @@ export class Game {
       it.mesh.visible = false;
       this.player.scrap += 1;
       this.audio.sfxPickup();
-      this.say(null, 'scrap_pickup', 'player');
+      this.say(null, 'player_deal', 'player');
       this.addXp(4);
       this.ui.toastMsg('+1 scrap');
       return;
@@ -505,7 +515,7 @@ export class Game {
       this.ui.toastMsg(`Sold scrap for $${pay}`);
       this.player.scrap = 0;
       this.audio.sfxBuy();
-      this.say(null, 'scrap_sell', 'civilian');
+      this.say(null, 'player_deal', 'player');
       this.addXp(8);
       return;
     }
@@ -558,14 +568,14 @@ export class Game {
       return;
     }
     const clerk = this.npcs.find((n) => n.role === 'clerk');
-    this.say(clerk ?? null, 'store_clerk', 'clerk');
+    if (clerk) this.sayNpc(clerk, 'hit');
     const take = 22 + Math.floor(Math.random() * 28);
     this.player.cash += take;
     this.save.heat = Math.min(100, this.save.heat + 28);
     this.addXp(10);
     this.audio.sfxBuy();
     this.ui.toastMsg(`Register: +$${take} · heat rising`);
-    this.say(null, 'store_rob', 'player');
+    this.say(null, 'player_deal', 'player');
     if (it) it.taken = true;
   }
 
@@ -591,31 +601,31 @@ export class Game {
       return;
     }
     if (npc.role === 'cop_patrol' || npc.truth === 'cop') {
-      this.say(npc, 'cop_reveal', 'cop');
+      this.sayNpc(npc, 'greet');
       npc.state = 'chase';
       this.save.heat = Math.min(100, this.save.heat + 20);
       return;
     }
     if (npc.role === 'rival' || npc.truth === 'rival') {
-      this.say(npc, 'rival_fight', 'rival');
+      this.sayNpc(npc, 'greet');
       npc.state = 'fight';
       return;
     }
     if (npc.recruited) {
-      this.say(npc, 'gang_bark', 'gang');
+      this.sayNpc(npc, 'greet');
       return;
     }
-    this.say(npc, 'civilian_bark', 'civilian');
+    this.sayNpc(npc, 'greet');
   }
 
   private revealDealer(npc: NPC): void {
     npc.revealed = true;
     const truth = npc.truth ?? 'dealer';
     if (truth === 'dealer') {
-      this.say(npc, 'dealer_greet', 'dealer');
+      this.sayNpc(npc, 'greet');
       this.openDealerShop(npc);
     } else if (truth === 'cop') {
-      this.say(npc, 'cop_reveal', 'cop');
+      this.sayNpc(npc, 'greet');
       npc.role = 'cop_patrol';
       npc.voiceKey = 'cop';
       npc.state = 'chase';
@@ -623,13 +633,13 @@ export class Game {
       this.audio.playSirenWhoop();
       this.addXp(6);
     } else if (truth === 'rival') {
-      this.say(npc, 'rival_greet', 'rival');
+      this.sayNpc(npc, 'greet');
       npc.role = 'rival';
       npc.voiceKey = 'rival';
       npc.state = 'fight';
       this.addXp(4);
     } else {
-      this.say(npc, 'worker_greet', 'worker');
+      this.sayNpc(npc, 'greet');
       npc.role = 'worker';
       npc.voiceKey = 'worker';
       this.openWorker(npc);
@@ -651,7 +661,7 @@ export class Game {
     this.encounterNpc = npc;
     this.mode = 'overlay';
     this.input.exitLock();
-    this.say(npc, 'buyer_greet', 'buyer');
+    this.sayNpc(npc, 'greet');
     const price = SELL_PRICE + this.perk('charm') * 6;
     this.ui.showEncounter(npc.name, `They want what you're holding. Offer: $${price}.`, [
       { id: 'sell', label: `Sell 1 ($${price})` },
@@ -673,14 +683,14 @@ export class Game {
     const npc = this.encounterNpc;
     this.encounterNpc = null;
     if (!npc || choice === 'leave') {
-      if (npc?.role === 'worker' || npc?.truth === 'worker') this.say(npc, 'worker_decline', 'worker');
+      if (npc?.role === 'worker' || npc?.truth === 'worker') this.sayNpc(npc, 'greet');
       this.resume();
       return;
     }
     if (choice === 'buy') {
       const price = Math.max(16, PRODUCT_PRICE - this.perk('charm') * 4);
       if (this.player.cash < price) {
-        this.say(npc, 'dealer_broke', 'dealer');
+        this.sayNpc(npc, 'deal');
         this.ui.toastMsg('Not enough cash');
         this.resume();
         return;
@@ -688,7 +698,8 @@ export class Game {
       this.player.cash -= price;
       this.player.product += 1;
       this.audio.sfxBuy();
-      this.say(npc, 'dealer_sell', 'dealer');
+      this.sayNpc(npc, 'deal');
+      this.say(null, 'player_deal', 'player');
       this.addXp(12);
       this.ui.toastMsg('Bought product. Press X to use.');
       this.resume();
@@ -696,7 +707,7 @@ export class Game {
     }
     if (choice === 'sell') {
       if (this.player.product <= 0) {
-        this.say(npc, 'buyer_refuse', 'buyer');
+        this.sayNpc(npc, 'deal');
         this.resume();
         return;
       }
@@ -704,7 +715,8 @@ export class Game {
       this.player.product -= 1;
       this.player.cash += price;
       this.audio.sfxBuy();
-      this.say(npc, 'buyer_buy', 'buyer');
+      this.sayNpc(npc, 'deal');
+      this.say(null, 'player_deal', 'player');
       this.addXp(10);
       this.ui.toastMsg(`Sold for $${price}`);
       this.resume();
@@ -717,7 +729,8 @@ export class Game {
         return;
       }
       this.player.cash -= HOOKUP_PRICE;
-      this.say(npc, 'worker_hookup', 'worker');
+      this.sayNpc(npc, 'deal');
+      this.say(null, 'player_deal', 'player');
       this.ui.hideOverlay();
       await this.ui.fadeBlack(1400);
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 8);
@@ -785,7 +798,7 @@ export class Game {
 
   private openGunShop(): void {
     const clerk = this.npcs.find((n) => n.role === 'gun_clerk');
-    this.say(clerk ?? null, 'gun_clerk_greet', 'gun_clerk');
+    if (clerk) this.sayNpc(clerk, 'greet');
     this.mode = 'overlay';
     this.input.exitLock();
     const rows = [
@@ -817,12 +830,12 @@ export class Game {
         return;
       }
       if (this.save.level < gun.level) {
-        this.say(clerk, 'gun_clerk_locked', 'gun_clerk');
+        if (clerk) this.sayNpc(clerk, 'greet');
         this.openGunShop();
         return;
       }
       if (this.player.cash < gun.price) {
-        this.say(clerk, 'gun_clerk_broke', 'gun_clerk');
+        if (clerk) this.sayNpc(clerk, 'deal');
         this.openGunShop();
         return;
       }
@@ -830,7 +843,8 @@ export class Game {
       this.giveWeapon(id);
       this.save.ammo[id] = (this.save.ammo[id] ?? 0) + gun.ammo;
       this.audio.sfxBuy();
-      this.say(clerk, 'gun_clerk_buy', 'gun_clerk');
+      if (clerk) this.sayNpc(clerk, 'deal');
+      this.say(null, 'player_deal', 'player');
       this.ui.toastMsg(`Bought ${WEAPONS[id].name}`);
       this.persist();
       this.openGunShop();
@@ -844,14 +858,14 @@ export class Game {
         return;
       }
       if (this.player.cash < pack.price) {
-        this.say(clerk, 'gun_clerk_broke', 'gun_clerk');
+        if (clerk) this.sayNpc(clerk, 'deal');
         this.openGunShop();
         return;
       }
       this.player.cash -= pack.price;
       this.save.ammo[id] = (this.save.ammo[id] ?? 0) + pack.rounds;
       this.audio.sfxBuy();
-      this.say(clerk, 'gun_clerk_buy', 'gun_clerk');
+      if (clerk) this.sayNpc(clerk, 'deal');
       this.ui.toastMsg(`+${pack.rounds} rounds`);
       this.persist();
       this.openGunShop();
@@ -892,7 +906,7 @@ export class Game {
     this.player.product -= 1;
     this.player.hp = Math.min(this.player.maxHp, this.player.hp + 38);
     this.audio.sfxPickup();
-    this.say(null, 'player_use', 'player');
+    this.say(null, 'player_ambient', 'player');
     this.ui.toastMsg('HP restored. Clock starts again.');
   }
 
@@ -922,7 +936,7 @@ export class Game {
     npc.voiceKey = 'gang';
     npc.restyle(this.scene);
     this.look.applyToon(npc.mesh);
-    this.say(npc, 'gang_recruit', 'gang');
+    this.sayNpc(npc, 'greet');
     this.addXp(14);
     this.ui.toastMsg(`${npc.name} joined the crew`);
   }
@@ -946,7 +960,7 @@ export class Game {
     }
     const job = crew[0]!.job;
     this.ui.toastMsg(`Crew orders: ${job}`);
-    this.say(crew[0]!, 'gang_bark', 'gang');
+    this.sayNpc(crew[0]!, 'deal');
   }
 
   private attack(): void {
@@ -996,18 +1010,15 @@ export class Game {
       if (n.role === 'cop_patrol' || n.truth === 'cop') {
         this.save.heat = Math.min(100, this.save.heat + 22);
       }
-      if (down) {
-        this.onNpcKilled(n);
-      } else if (n.role === 'rival' || n.truth === 'rival') {
-        this.say(n, 'rival_fight', 'rival');
-      }
+      if (down) this.onNpcKilled(n);
+      else this.sayNpc(n, 'hit');
     }
     if (!hit) this.ui.setPrompt(null);
   }
 
   private onNpcKilled(n: NPC): void {
     this.addXp(16);
-    this.say(n, n.role === 'rival' || n.truth === 'rival' ? 'rival_lose' : 'npc_down', n.voiceKey);
+    this.sayNpc(n, 'die');
     if (n.weaponDrop && Math.random() < 0.7) {
       this.giveWeapon(n.weaponDrop);
       this.ui.toastMsg(`Took ${WEAPONS[n.weaponDrop].name} off ${n.name}`);
@@ -1027,7 +1038,7 @@ export class Game {
       }
     }
     const witness = this.npcs.find((o) => o !== n && o.state === 'flee');
-    if (witness) this.say(witness, 'witness_flee', witness.voiceKey);
+    if (witness) this.sayNpc(witness, 'ambient');
     if (n.recruited) this.ui.toastMsg(`${n.name} is down. Crew respawns later.`);
     this.audio.playSirenWhoop();
   }
@@ -1038,12 +1049,13 @@ export class Game {
       const loot = 8 + Math.floor(Math.random() * 16);
       this.player.cash += loot;
       this.save.heat = Math.min(100, this.save.heat + 10);
-      this.say(npc, 'steal_success', 'player');
+      this.say(null, 'player_deal', 'player');
+      this.sayNpc(npc, 'hit');
       this.ui.toastMsg(`Pickpocket +$${loot}`);
       this.addXp(7);
       npc.state = 'flee';
     } else {
-      this.say(npc, 'steal_fail', npc.voiceKey);
+      this.sayNpc(npc, 'hit');
       this.save.heat = Math.min(100, this.save.heat + 16);
       npc.state = 'flee';
     }
@@ -1062,7 +1074,7 @@ export class Game {
         const dmg = this.player.takeDamage(7 + Math.random() * 5);
         if (dmg > 0) {
           this.audio.sfxHurt();
-          this.say(null, 'player_hurt', 'player');
+          this.say(null, 'player_hit', 'player');
         }
       }
       if (n.recruited) continue;
@@ -1091,11 +1103,8 @@ export class Game {
   }
 
   private arrest(): void {
-    this.say(
-      this.npcs.find((n) => n.state === 'chase') ?? null,
-      'cop_arrest',
-      'cop',
-    );
+    const arresting = this.npcs.find((n) => n.state === 'chase');
+    if (arresting) this.sayNpc(arresting, 'greet');
     const seized = Math.floor(this.player.cash * 0.4);
     this.player.cash -= seized;
     this.player.product = 0;
@@ -1200,7 +1209,7 @@ export class Game {
       if (n.state === 'down' || n.state === 'fight' || n.state === 'chase' || n.recruited) continue;
       if (Math.hypot(n.x - this.player.x, n.z - this.player.z) < 0.95) {
         this.bumpCd = 2.4;
-        this.say(n, 'bump_bark', n.voiceKey);
+        this.sayNpc(n, 'hit');
         break;
       }
     }
@@ -1346,10 +1355,15 @@ export class Game {
           this.world.colliders,
           this.world.bounds,
         );
-        if (this.player.skating && !wasSkating) this.ui.toastMsg('Rolling.');
+        if (this.player.skating && !wasSkating) {
+          this.ui.toastMsg('Rolling.');
+          this.say(null, 'player_skate', 'player');
+        }
+        if (this.player.crouching && !this.wasCrouch) this.say(null, 'player_sneak', 'player');
+        this.wasCrouch = this.player.crouching;
         if (!this.player.skating && wasSkating && this.player.bailTimer > wasBail) {
           this.audio.sfxBail();
-          this.say(null, 'skate_bail', 'player');
+          this.say(null, 'player_skate', 'player');
         }
         this.wheelCd -= dt;
         if (this.player.skating && this.wheelCd <= 0) {
@@ -1370,7 +1384,19 @@ export class Game {
             ) {
               n.barkCd = 14 + Math.random() * 10;
               this.barkGlobal = 5.5;
-              if (Math.random() < 0.4) this.say(n, 'ambient_npc', n.voiceKey);
+              if (Math.random() < 0.4) this.sayNpc(n, 'ambient');
+            }
+            const near = Math.hypot(n.x - this.player.x, n.z - this.player.z);
+            if (this.barkGlobal <= 0 && n.barkCd <= 0 && near < 5.2 && n.state !== 'down') {
+              if (this.player.skating) {
+                n.barkCd = 12;
+                this.barkGlobal = 4;
+                this.sayNpc(n, 'skate');
+              } else if (this.player.crouching) {
+                n.barkCd = 12;
+                this.barkGlobal = 4;
+                this.sayNpc(n, 'sneak');
+              }
             }
           }
         }
