@@ -19,33 +19,34 @@ VOICES = Path("/tmp/kokoro/voices-v1.0.bin")
 
 # pool -> (kokoro voice, speed, runtime fx)
 POOL_VOICE = {
-    "dealer_greet": ("am_michael", 0.92, "dealer"),
-    "dealer_sell": ("am_michael", 0.94, "dealer"),
-    "dealer_broke": ("am_michael", 0.96, "dealer"),
-    "cop_reveal": ("am_liam", 1.14, "undercover"),
-    "cop_chase": ("am_onyx", 1.02, "cop"),
-    "cop_arrest": ("am_onyx", 0.94, "cop"),
-    "rival_greet": ("am_fenrir", 1.16, "rival"),
-    "rival_fight": ("am_fenrir", 1.22, "rival"),
-    "rival_lose": ("am_fenrir", 1.05, "rival"),
-    "worker_greet": ("af_nicole", 1.04, "worker"),
-    "worker_hookup": ("af_nicole", 0.98, "worker"),
-    "worker_decline": ("af_nicole", 1.0, "worker"),
-    "buyer_greet": ("am_puck", 1.32, "fiend"),
-    "buyer_buy": ("am_puck", 1.28, "fiend"),
-    "buyer_refuse": ("am_puck", 1.3, "fiend"),
-    "civilian_bark": ("am_eric", 1.02, "civilian"),
-    "steal_success": ("am_adam", 1.05, "player"),
-    "steal_fail": ("af_sarah", 1.12, "civilian"),
-    "scrap_pickup": ("am_adam", 1.0, "player"),
-    "scrap_sell": ("am_eric", 0.98, "civilian"),
-    "store_rob": ("am_adam", 1.08, "player"),
-    "store_clerk": ("af_sky", 0.86, "clerk"),
-    "gang_recruit": ("am_echo", 1.06, "gang"),
-    "gang_bark": ("am_echo", 1.04, "gang"),
-    "player_use": ("am_adam", 0.96, "player"),
-    "player_hurt": ("am_adam", 1.08, "player"),
-    "ambient_npc": ("af_sarah", 1.0, "civilian"),
+    "dealer_greet": ("am_michael", 1.08, "dealer"),
+    "dealer_sell": ("am_michael", 1.1, "dealer"),
+    "dealer_broke": ("am_michael", 1.12, "dealer"),
+    "cop_reveal": ("am_liam", 1.22, "undercover"),
+    "cop_chase": ("am_onyx", 1.16, "cop"),
+    "cop_arrest": ("am_onyx", 1.08, "cop"),
+    "rival_greet": ("am_fenrir", 1.24, "rival"),
+    "rival_fight": ("am_fenrir", 1.3, "rival"),
+    "rival_lose": ("am_fenrir", 1.14, "rival"),
+    "worker_greet": ("af_nicole", 1.12, "worker"),
+    "worker_hookup": ("af_nicole", 1.06, "worker"),
+    "worker_decline": ("af_nicole", 1.1, "worker"),
+    "buyer_greet": ("am_puck", 1.38, "fiend"),
+    "buyer_buy": ("am_puck", 1.34, "fiend"),
+    "buyer_refuse": ("am_puck", 1.36, "fiend"),
+    "civilian_bark": ("am_eric", 1.12, "civilian"),
+    "steal_success": ("am_adam", 1.14, "player"),
+    "steal_fail": ("af_sarah", 1.22, "civilian"),
+    "scrap_pickup": ("am_adam", 1.1, "player"),
+    "scrap_sell": ("am_eric", 1.08, "civilian"),
+    "store_rob": ("am_adam", 1.18, "player"),
+    "store_clerk": ("af_sky", 1.02, "clerk"),
+    "gang_recruit": ("am_echo", 1.14, "gang"),
+    "gang_bark": ("am_echo", 1.12, "gang"),
+    "player_use": ("am_adam", 1.08, "player"),
+    "player_hurt": ("am_adam", 1.22, "player"),
+    "ambient_npc": ("af_sarah", 1.08, "civilian"),
+    "bump_bark": ("am_eric", 1.32, "civilian"),
 }
 
 
@@ -69,13 +70,21 @@ def parse_lines(src: str) -> dict[str, list[str]]:
 
 
 def main() -> None:
-    pools = parse_lines(LINES_TS.read_text())
+    src = LINES_TS.read_text()
+    dirty_src = src.split("export const CLEAN_LINES", 1)[0]
+    pools = parse_lines(dirty_src)
+    clean_src = src.split("export const CLEAN_LINES", 1)
+    if len(clean_src) == 2:
+        clean = parse_lines(clean_src[1].split("export function", 1)[0])
+        for key, lines in clean.items():
+            pools[f"clean_{key}"] = lines
     OUT.mkdir(parents=True, exist_ok=True)
     kokoro = Kokoro(str(MODEL), str(VOICES))
     manifest: dict[str, dict] = {}
     idx = 0
     for pool, lines in pools.items():
-        voice, speed, fx = POOL_VOICE[pool]
+        voice_key = pool[6:] if pool.startswith("clean_") else pool
+        voice, speed, fx = POOL_VOICE[voice_key]
         for i, text in enumerate(lines):
             idx += 1
             stem = f"{pool}_{i:02d}"
@@ -89,10 +98,12 @@ def main() -> None:
                     "-y",
                     "-i",
                     str(wav),
+                    "-af",
+                    "loudnorm=I=-12:TP=-1.2:LRA=7",
                     "-c:a",
                     "libvorbis",
                     "-q:a",
-                    "3",
+                    "4",
                     str(ogg),
                 ],
                 stdout=subprocess.DEVNULL,

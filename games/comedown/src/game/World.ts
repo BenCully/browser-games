@@ -82,7 +82,7 @@ export class World {
     this.scene.background = new THREE.Color(0x0b1018);
     this.scene.fog = new THREE.FogExp2(0x10141c, 0.012);
 
-    const hemi = new THREE.HemisphereLight(0x8aa0c4, 0x3a2818, 0.72);
+    const hemi = new THREE.HemisphereLight(0x8aa0c4, 0x3a2818, 0.95);
     this.scene.add(hemi);
 
     const moon = new THREE.DirectionalLight(0xb8c8e8, 0.55);
@@ -560,11 +560,11 @@ export class World {
       );
       bulb.position.set(x, 5.15, z);
       this.scene.add(bulb);
-      const light = new THREE.PointLight(0xffb347, 28, 26, 1.6);
+      const light = new THREE.PointLight(0xffb347, 38, 30, 1.45);
       light.position.set(x, 5.0, z);
       light.castShadow = false;
       this.scene.add(light);
-      this.lights.push({ light, bulb, base: 28, flicker: Math.random() * Math.PI * 2 });
+      this.lights.push({ light, bulb, base: 38, flicker: Math.random() * Math.PI * 2 });
     }
   }
 
@@ -589,7 +589,7 @@ export class World {
     this.addBuilding(42, -28, 7, 8, 12, 32);
     this.addBox(38, 0.7, -22, 0.12, 1.4, 10, this.mat(0x1a1a1a, { metalness: 0.5 }), true);
 
-    const courtLight = new THREE.PointLight(0xffc080, 16, 22, 1.6);
+    const courtLight = new THREE.PointLight(0xffc080, 24, 26, 1.45);
     courtLight.position.set(34, 4.5, -24);
     this.scene.add(courtLight);
 

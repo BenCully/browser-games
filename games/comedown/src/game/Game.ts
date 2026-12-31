@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AudioEngine } from '../audio/AudioEngine';
 import { speak, stopSpeaking, unlockSpeech } from '../audio/Voice';
 import { pickLine } from '../data/lines';
+import { loadSettings, saveSettings, TapeLook, type GameSettings, type GfxMode } from './Look';
 import { levelFromXp, PERKS, type PerkId } from '../data/perks';
 import { UI } from '../ui/UI';
 import { dist2 } from './Collision';
@@ -40,6 +41,9 @@ export class Game {
   private surviveXp = 0;
   private pendingLevel = false;
   private playerFill: THREE.PointLight;
+  private look: TapeLook;
+  private settings: GameSettings = loadSettings();
+  private bumpCd = 0;
   private encounterNpc: NPC | null = null;
   private lastAutosave = 0;
   private controlsFromPause = false;
@@ -51,13 +55,13 @@ export class Game {
     this.input = new Input(canvas);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 180);
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.28;
+    this.renderer.toneMappingExposure = 1.32;
     const fill = new THREE.PointLight(0xffe0b0, 6, 10, 2);
     fill.position.set(0, 3, 0);
     this.scene.add(fill);
@@ -65,6 +69,9 @@ export class Game {
     this.world = new World(this.scene);
     this.player = new Player(this.scene);
     this.npcs = spawnRoster(this.scene);
+    this.look = new TapeLook(this.renderer, this.scene, this.camera);
+    this.look.setMode(this.settings.gfx);
+    this.look.applyToon(this.scene);
     this.bindUi();
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -84,6 +91,11 @@ export class Game {
       this.ui.showControls(this.controlsFromPause);
     };
     this.ui.onBackTitle = () => {
+      if (this.ui.overlayKind === 'settings') {
+        if (this.mode === 'pause') this.ui.showPause();
+        else this.ui.showTitle(!!loadSave());
+        return;
+      }
       if (this.ui.overlayKind === 'controls' && this.controlsFromPause) {
         this.ui.showPause();
         return;
@@ -97,6 +109,16 @@ export class Game {
     this.ui.onPerk = (id) => this.pickPerk(id);
     this.ui.onEncounterChoice = (c) => void this.resolveEncounter(c);
     this.ui.onStashAction = (a) => this.resolveStash(a);
+    this.ui.onShowSettings = () => {
+      this.input.exitLock();
+      this.ui.showSettings(this.settings, this.mode === 'pause' || this.controlsFromPause);
+    };
+    this.ui.onSettingsChange = (next) => {
+      this.settings = next;
+      saveSettings(next);
+      this.look.setMode(next.gfx);
+      this.resize();
+    };
   }
 
   private async unlockMedia(): Promise<void> {
@@ -143,6 +165,7 @@ export class Game {
     this.player.z = this.save.z;
     this.camYaw = 0;
     this.camPitch = 0.32;
+    this.look.applyToon(this.scene);
   }
 
   private applySaveToPlayer(): void {
@@ -180,6 +203,7 @@ export class Game {
         n.state = 'follow';
         n.voiceKey = 'gang';
         n.restyle(this.scene);
+        this.look.applyToon(n.mesh);
         left--;
       }
     }
@@ -314,7 +338,7 @@ export class Game {
   }
 
   private say(npc: NPC | null, key: string, profile?: string): void {
-    const line = pickLine(key);
+    const line = pickLine(key, this.settings.profanity);
     const who = npc?.name ?? 'You';
     this.ui.showSpeech(who, line);
     speak(line, profile ?? npc?.voiceKey ?? 'player');
@@ -675,6 +699,7 @@ export class Game {
     npc.state = 'follow';
     npc.voiceKey = 'gang';
     npc.restyle(this.scene);
+    this.look.applyToon(npc.mesh);
     this.say(npc, 'gang_recruit', 'gang');
     this.addXp(14);
     this.ui.toastMsg(`${npc.name} joined the crew`);
@@ -870,6 +895,19 @@ export class Game {
     if (this.player.hp <= 0) this.die('Came down too hard.');
   }
 
+  private updateBumps(dt: number): void {
+    this.bumpCd = Math.max(0, this.bumpCd - dt);
+    if (this.bumpCd > 0) return;
+    for (const n of this.npcs) {
+      if (n.state === 'down') continue;
+      if (Math.hypot(n.x - this.player.x, n.z - this.player.z) < 0.95) {
+        this.bumpCd = 2.4;
+        this.say(n, 'bump_bark', n.voiceKey);
+        break;
+      }
+    }
+  }
+
   private updateCamera(): void {
     const dist = 6.2;
     const height = 2.8 + this.camPitch * 2.4;
@@ -892,6 +930,7 @@ export class Game {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    this.look.resize(w, h);
   }
 
   private loop = (): void => {
@@ -938,6 +977,7 @@ export class Game {
         if (this.input.recruitPressed) this.tryRecruit();
         this.updateCombat(dt);
         this.updatePassive(dt);
+        this.updateBumps(dt);
         this.ui.setPrompt(this.promptText());
         this.ui.updateHud({
           hp: this.player.hp,
@@ -965,7 +1005,8 @@ export class Game {
 
     this.playerFill.position.set(this.player.x, 3.1, this.player.z);
     this.updateCamera();
-    this.renderer.render(this.scene, this.camera);
+    this.look.render(this.time);
+    this.ui.setTapeTime(this.playTime, this.mode === 'play' || this.mode === 'pause');
     this.input.endFrame();
   };
 

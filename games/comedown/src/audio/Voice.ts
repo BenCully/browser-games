@@ -98,7 +98,7 @@ function playClip(buffer: AudioBuffer, fx: string): void {
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   const gain = ctx.createGain();
-  gain.gain.value = 0.95;
+  gain.gain.value = 1.35;
   let node: AudioNode = src;
 
   if (fx === 'cop' || fx === 'undercover') {
