@@ -1,0 +1,1035 @@
+import * as THREE from 'three';
+import { AudioEngine } from '../audio/AudioEngine';
+import { speak, stopSpeaking, unlockSpeech } from '../audio/Voice';
+import { pickLine } from '../data/lines';
+import { levelFromXp, PERKS, type PerkId } from '../data/perks';
+import { UI } from '../ui/UI';
+import { dist2 } from './Collision';
+import { Input } from './Input';
+import { NPC, spawnRoster } from './NPC';
+import { Player } from './Player';
+import { clearSave, freshSave, loadSave, writeSave } from './Save';
+import { WEAPONS, type SaveData, type WeaponId } from './types';
+import { World, type Interactable } from './World';
+
+type Mode = 'title' | 'play' | 'pause' | 'overlay' | 'dead';
+
+const PRODUCT_PRICE = 28;
+const SELL_PRICE = 42;
+const SCRAP_PRICE = 6;
+const HOOKUP_PRICE = 18;
+
+export class Game {
+  private canvas: HTMLCanvasElement;
+  private renderer: THREE.WebGLRenderer;
+  private scene: THREE.Scene;
+  private camera: THREE.PerspectiveCamera;
+  private world: World;
+  private player: Player;
+  private npcs: NPC[] = [];
+  private input: Input;
+  private ui: UI;
+  private audio = new AudioEngine();
+  private save: SaveData = freshSave();
+  private mode: Mode = 'title';
+  private camYaw = 0;
+  private camPitch = 0.32;
+  private clock = new THREE.Clock();
+  private time = 0;
+  private playTime = 0;
+  private surviveXp = 0;
+  private pendingLevel = false;
+  private playerFill: THREE.PointLight;
+  private encounterNpc: NPC | null = null;
+  private lastAutosave = 0;
+  private controlsFromPause = false;
+  private running = true;
+
+  constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
+    this.canvas = canvas;
+    this.ui = new UI(uiRoot);
+    this.input = new Input(canvas);
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 180);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.28;
+    const fill = new THREE.PointLight(0xffe0b0, 6, 10, 2);
+    fill.position.set(0, 3, 0);
+    this.scene.add(fill);
+    this.playerFill = fill;
+    this.world = new World(this.scene);
+    this.player = new Player(this.scene);
+    this.npcs = spawnRoster(this.scene);
+    this.bindUi();
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.ui.showTitle(!!loadSave());
+    this.exposeDebug();
+    this.loop();
+  }
+
+  private bindUi(): void {
+    this.ui.onNewGame = () => this.startNew();
+    this.ui.onContinue = () => this.continueGame();
+    this.ui.onResume = () => this.resume();
+    this.ui.onRestart = () => this.startNew();
+    this.ui.onShowControls = () => {
+      this.controlsFromPause = this.mode === 'pause';
+      this.input.exitLock();
+      this.ui.showControls(this.controlsFromPause);
+    };
+    this.ui.onBackTitle = () => {
+      if (this.ui.overlayKind === 'controls' && this.controlsFromPause) {
+        this.ui.showPause();
+        return;
+      }
+      if (this.ui.overlayKind === 'controls' && this.mode === 'title') {
+        this.ui.showTitle(!!loadSave());
+        return;
+      }
+      this.toTitle();
+    };
+    this.ui.onPerk = (id) => this.pickPerk(id);
+    this.ui.onEncounterChoice = (c) => void this.resolveEncounter(c);
+    this.ui.onStashAction = (a) => this.resolveStash(a);
+  }
+
+  private async unlockMedia(): Promise<void> {
+    unlockSpeech();
+    await this.audio.unlock();
+  }
+
+  private startNew(): void {
+    clearSave();
+    this.save = freshSave();
+    this.pendingLevel = false;
+    this.surviveXp = 0;
+    void this.beginPlay();
+  }
+
+  private continueGame(): void {
+    const loaded = loadSave();
+    this.save = loaded ?? freshSave();
+    this.pendingLevel = this.save.perkPoints > 0;
+    this.surviveXp = 0;
+    void this.beginPlay();
+  }
+
+  private async beginPlay(): Promise<void> {
+    await this.unlockMedia();
+    this.resetWorldActors();
+    this.applySaveToPlayer();
+    this.mode = 'play';
+    this.ui.hideOverlay();
+    this.ui.showHud(true);
+    this.input.requestLock();
+    this.audio.sfxUi();
+    this.ui.toastMsg('HP is the high. Find a corner.');
+  }
+
+  private resetWorldActors(): void {
+    for (const n of this.npcs) this.scene.remove(n.mesh);
+    this.npcs = spawnRoster(this.scene);
+    for (const it of this.world.interactables) {
+      it.taken = false;
+      it.mesh.visible = it.kind === 'stash' ? (this.save.perks.stash ?? 0) > 0 : true;
+    }
+    this.player.x = 0;
+    this.player.z = 6;
+    this.camYaw = 0;
+    this.camPitch = 0.32;
+  }
+
+  private applySaveToPlayer(): void {
+    const s = this.save;
+    this.player.hp = s.hp;
+    this.player.armor = s.armor;
+    this.player.maxArmor = s.maxArmor;
+    this.player.cash = s.cash;
+    this.player.product = s.product;
+    this.player.scrap = s.scrap;
+    this.player.setWeapon(s.weapon);
+    this.playTime = s.playTime;
+    this.world.setStashVisible((s.perks.stash ?? 0) > 0);
+    this.world.setScrapGlow((s.perks.scrap_sense ?? 0) > 0);
+    for (const n of this.npcs) n.applyTellVisual(s.perks.cop_tells ?? 0);
+    this.syncGangFromSave();
+  }
+
+  private syncGangFromSave(): void {
+    let left = this.save.gangCount;
+    for (const n of this.npcs) {
+      if (left <= 0) break;
+      if (n.role === 'wanderer' && !n.recruited) {
+        n.recruited = true;
+        n.role = 'gang';
+        n.job = 'follow';
+        n.state = 'follow';
+        n.voiceKey = 'gang';
+        left--;
+      }
+    }
+  }
+
+  private toTitle(): void {
+    this.mode = 'title';
+    this.input.exitLock();
+    stopSpeaking();
+    this.ui.showHud(false);
+    this.ui.showTitle(!!loadSave());
+  }
+
+  private pause(): void {
+    if (this.mode !== 'play') return;
+    this.mode = 'pause';
+    this.input.exitLock();
+    this.persist();
+    this.ui.showPause();
+  }
+
+  private resume(): void {
+    if (this.pendingLevel) {
+      this.openLevelUp();
+      return;
+    }
+    this.mode = 'play';
+    this.ui.hideOverlay();
+    this.input.requestLock();
+  }
+
+  private persist(): void {
+    this.save.cash = this.player.cash;
+    this.save.product = this.player.product;
+    this.save.scrap = this.player.scrap;
+    this.save.hp = this.player.hp;
+    this.save.armor = this.player.armor;
+    this.save.maxArmor = this.player.maxArmor;
+    this.save.weapon = this.player.weapon;
+    this.save.playTime = this.playTime;
+    this.save.gangCount = this.npcs.filter((n) => n.recruited).length;
+    writeSave(this.save);
+  }
+
+  private perk(id: PerkId): number {
+    return this.save.perks[id] ?? 0;
+  }
+
+  private addXp(amount: number): void {
+    this.save.xp += amount;
+    const lvl = levelFromXp(this.save.xp);
+    if (lvl > this.save.level) {
+      this.save.perkPoints += lvl - this.save.level;
+      this.save.level = lvl;
+      this.pendingLevel = true;
+      this.audio.sfxLevel();
+      this.ui.toastMsg(`LEVEL ${lvl} — pick a perk`);
+    }
+  }
+
+  private openLevelUp(): void {
+    this.mode = 'overlay';
+    this.input.exitLock();
+    this.ui.updateHud({
+      hp: this.player.hp,
+      maxHp: this.player.maxHp,
+      armor: this.player.armor,
+      maxArmor: this.player.maxArmor,
+      xp: this.save.xp,
+      level: this.save.level,
+      cash: this.player.cash,
+      product: this.player.product,
+      scrap: this.player.scrap,
+      heat: this.save.heat,
+      weapon: WEAPONS[this.player.weapon].name,
+      gang: this.npcs.filter((n) => n.recruited).length,
+    });
+    const choices = this.perkChoices();
+    this.ui.showLevelUp(this.save.level, choices.length ? choices : PERKS.slice(0, 3), this.save.perks);
+  }
+
+  private perkChoices(): (typeof PERKS)[number][] {
+    const avail = this.ui.availablePerks(this.save.perks);
+    const priority: PerkId[] = ['stash', 'armor', 'gang', 'sprint', 'cop_tells', 'slow_drain', 'weapon_damage', 'weapon_speed'];
+    const picked: (typeof PERKS)[number][] = [];
+    for (const id of priority) {
+      const p = avail.find((x) => x.id === id);
+      if (p) picked.push(p);
+      if (picked.length >= 4) return picked;
+    }
+    for (const p of avail) {
+      if (!picked.includes(p)) picked.push(p);
+      if (picked.length >= 4) break;
+    }
+    return picked;
+  }
+
+  private pickPerk(id: PerkId): void {
+    const def = PERKS.find((p) => p.id === id);
+    if (!def) return;
+    const rank = this.perk(id);
+    if (rank >= def.maxRank) return;
+    this.save.perks[id] = rank + 1;
+    this.save.perkPoints = Math.max(0, this.save.perkPoints - 1);
+    if (id === 'armor') {
+      this.player.maxArmor = 20 * (rank + 1);
+      this.player.armor = this.player.maxArmor;
+    }
+    if (id === 'stash') this.world.setStashVisible(true);
+    if (id === 'scrap_sense') this.world.setScrapGlow(true);
+    if (id === 'cop_tells') {
+      for (const n of this.npcs) n.applyTellVisual(this.perk('cop_tells'));
+    }
+    this.ui.toastMsg(`Unlocked: ${def.name}`);
+    this.pendingLevel = this.save.perkPoints > 0;
+    this.persist();
+    if (this.pendingLevel) this.openLevelUp();
+    else this.resume();
+  }
+
+  private die(reason: string): void {
+    this.mode = 'dead';
+    this.pendingLevel = false;
+    this.input.exitLock();
+    stopSpeaking();
+    this.ui.showHud(false);
+    this.ui.showGameOver(reason);
+    clearSave();
+  }
+
+  private say(npc: NPC | null, key: string, profile?: string): void {
+    const line = pickLine(key);
+    const who = npc?.name ?? 'You';
+    this.ui.showSpeech(who, line);
+    speak(line, profile ?? npc?.voiceKey ?? 'player');
+  }
+
+  private nearestInteractable(): Interactable | null {
+    let best: Interactable | null = null;
+    let bestD = 2.4 * 2.4;
+    for (const it of this.world.interactables) {
+      if (it.taken) continue;
+      if (it.kind === 'stash' && this.perk('stash') <= 0) continue;
+      const d = dist2(this.player.x, this.player.z, it.x, it.z);
+      if (d < bestD) {
+        bestD = d;
+        best = it;
+      }
+    }
+    return best;
+  }
+
+  private nearestNpc(max = 2.6): NPC | null {
+    let best: NPC | null = null;
+    let bestD = max * max;
+    for (const n of this.npcs) {
+      if (n.state === 'down') continue;
+      const d = dist2(this.player.x, this.player.z, n.x, n.z);
+      if (d < bestD) {
+        bestD = d;
+        best = n;
+      }
+    }
+    return best;
+  }
+
+  private promptText(): string | null {
+    const it = this.nearestInteractable();
+    if (it) {
+      if (it.kind === 'scrap') return 'E  Grab scrap';
+      if (it.kind === 'weapon') return `E  Pick up ${WEAPONS[it.weapon!].name}`;
+      if (it.kind === 'cash') return 'E  Pocket cash';
+      if (it.kind === 'store') return 'E  Stick up the corner store';
+      if (it.kind === 'scrapyard') return 'E  Sell scrap';
+      if (it.kind === 'stash') return 'E / F  Stash spot';
+    }
+    const npc = this.nearestNpc();
+    if (!npc) return null;
+    if (npc.role === 'dealer_face' && !npc.revealed) return 'E  Talk to the corner';
+    if (npc.role === 'buyer') return 'E  Sell product';
+    if (npc.recruited) return 'E  Talk · R  Crew orders';
+    if (this.perk('gang') > 0 && npc.role === 'wanderer') return 'E  Talk · R  Recruit';
+    return 'E  Talk';
+  }
+
+  private interact(): void {
+    const it = this.nearestInteractable();
+    if (it) {
+      this.useInteractable(it);
+      return;
+    }
+    const npc = this.nearestNpc();
+    if (!npc) return;
+    this.talk(npc);
+  }
+
+  private useInteractable(it: Interactable): void {
+    if (it.kind === 'scrap') {
+      it.taken = true;
+      it.mesh.visible = false;
+      this.player.scrap += 1;
+      this.audio.sfxPickup();
+      this.say(null, 'scrap_pickup', 'player');
+      this.addXp(4);
+      this.ui.toastMsg('+1 scrap');
+      return;
+    }
+    if (it.kind === 'weapon' && it.weapon) {
+      it.taken = true;
+      it.mesh.visible = false;
+      this.giveWeapon(it.weapon);
+      this.audio.sfxPickup();
+      this.ui.toastMsg(`Picked up ${WEAPONS[it.weapon].name}`);
+      return;
+    }
+    if (it.kind === 'cash') {
+      it.taken = true;
+      it.mesh.visible = false;
+      const amt = it.cash ?? 8;
+      this.player.cash += amt;
+      this.audio.sfxPickup();
+      this.ui.toastMsg(`Found $${amt}`);
+      return;
+    }
+    if (it.kind === 'scrapyard') {
+      if (this.player.scrap <= 0) {
+        this.ui.toastMsg('No scrap. Go be a raccoon.');
+        return;
+      }
+      const pay = this.player.scrap * SCRAP_PRICE;
+      this.player.cash += pay;
+      this.ui.toastMsg(`Sold scrap for $${pay}`);
+      this.player.scrap = 0;
+      this.audio.sfxBuy();
+      this.say(null, 'scrap_sell', 'civilian');
+      this.addXp(8);
+      return;
+    }
+    if (it.kind === 'store') {
+      this.robStore();
+      return;
+    }
+    if (it.kind === 'stash') {
+      this.openStash();
+    }
+  }
+
+  private giveWeapon(id: WeaponId): void {
+    if (!this.save.ownedWeapons.includes(id)) this.save.ownedWeapons.push(id);
+    this.player.setWeapon(id);
+    this.save.weapon = id;
+  }
+
+  private robStore(): void {
+    const clerk = this.npcs.find((n) => n.role === 'clerk');
+    this.say(clerk ?? null, 'store_clerk', 'clerk');
+    const take = 22 + Math.floor(Math.random() * 28);
+    this.player.cash += take;
+    this.save.heat = Math.min(100, this.save.heat + 28);
+    this.addXp(10);
+    this.audio.sfxBuy();
+    this.ui.toastMsg(`Register: +$${take} · heat rising`);
+    this.say(null, 'store_rob', 'player');
+  }
+
+  private talk(npc: NPC): void {
+    if (npc.role === 'dealer_face' && !npc.revealed) {
+      this.revealDealer(npc);
+      return;
+    }
+    if (npc.truth === 'dealer') {
+      this.openDealerShop(npc);
+      return;
+    }
+    if (npc.role === 'buyer') {
+      this.openBuyer(npc);
+      return;
+    }
+    if (npc.role === 'worker' || npc.truth === 'worker') {
+      this.openWorker(npc);
+      return;
+    }
+    if (npc.role === 'cop_patrol' || npc.truth === 'cop') {
+      this.say(npc, 'cop_reveal', 'cop');
+      npc.state = 'chase';
+      this.save.heat = Math.min(100, this.save.heat + 20);
+      return;
+    }
+    if (npc.role === 'rival' || npc.truth === 'rival') {
+      this.say(npc, 'rival_fight', 'rival');
+      npc.state = 'fight';
+      return;
+    }
+    if (npc.recruited) {
+      this.say(npc, 'gang_bark', 'gang');
+      return;
+    }
+    this.say(npc, 'civilian_bark', 'civilian');
+  }
+
+  private revealDealer(npc: NPC): void {
+    npc.revealed = true;
+    const truth = npc.truth ?? 'dealer';
+    if (truth === 'dealer') {
+      this.say(npc, 'dealer_greet', 'dealer');
+      this.openDealerShop(npc);
+    } else if (truth === 'cop') {
+      this.say(npc, 'cop_reveal', 'cop');
+      npc.role = 'cop_patrol';
+      npc.voiceKey = 'cop';
+      npc.state = 'chase';
+      this.save.heat = Math.min(100, this.save.heat + 40);
+      this.audio.playSirenWhoop();
+      this.addXp(6);
+    } else if (truth === 'rival') {
+      this.say(npc, 'rival_greet', 'rival');
+      npc.role = 'rival';
+      npc.voiceKey = 'rival';
+      npc.state = 'fight';
+      this.addXp(4);
+    } else {
+      this.say(npc, 'worker_greet', 'worker');
+      npc.role = 'worker';
+      npc.voiceKey = 'worker';
+      this.openWorker(npc);
+    }
+  }
+
+  private openDealerShop(npc: NPC): void {
+    this.encounterNpc = npc;
+    this.mode = 'overlay';
+    this.input.exitLock();
+    const price = Math.max(16, PRODUCT_PRICE - this.perk('charm') * 4);
+    this.ui.showEncounter(npc.name, `Product on deck. $${price} a bag. HP is a subscription.`, [
+      { id: 'buy', label: `Buy ($${price})` },
+      { id: 'leave', label: 'Walk' },
+    ]);
+  }
+
+  private openBuyer(npc: NPC): void {
+    this.encounterNpc = npc;
+    this.mode = 'overlay';
+    this.input.exitLock();
+    this.say(npc, 'buyer_greet', 'buyer');
+    const price = SELL_PRICE + this.perk('charm') * 6;
+    this.ui.showEncounter(npc.name, `They want what you're holding. Offer: $${price}.`, [
+      { id: 'sell', label: `Sell 1 ($${price})` },
+      { id: 'leave', label: 'Nah' },
+    ]);
+  }
+
+  private openWorker(npc: NPC): void {
+    this.encounterNpc = npc;
+    this.mode = 'overlay';
+    this.input.exitLock();
+    this.ui.showEncounter(npc.name, `Fade-to-black special. $${HOOKUP_PRICE}. Cinema rules apply.`, [
+      { id: 'hookup', label: `Pay $${HOOKUP_PRICE}` },
+      { id: 'leave', label: 'Pass' },
+    ]);
+  }
+
+  private async resolveEncounter(choice: string): Promise<void> {
+    const npc = this.encounterNpc;
+    this.encounterNpc = null;
+    if (!npc || choice === 'leave') {
+      if (npc?.role === 'worker' || npc?.truth === 'worker') this.say(npc, 'worker_decline', 'worker');
+      this.resume();
+      return;
+    }
+    if (choice === 'buy') {
+      const price = Math.max(16, PRODUCT_PRICE - this.perk('charm') * 4);
+      if (this.player.cash < price) {
+        this.say(npc, 'dealer_broke', 'dealer');
+        this.ui.toastMsg('Not enough cash');
+        this.resume();
+        return;
+      }
+      this.player.cash -= price;
+      this.player.product += 1;
+      this.audio.sfxBuy();
+      this.say(npc, 'dealer_sell', 'dealer');
+      this.addXp(12);
+      this.ui.toastMsg('Bought product. Press Q to use.');
+      this.resume();
+      return;
+    }
+    if (choice === 'sell') {
+      if (this.player.product <= 0) {
+        this.say(npc, 'buyer_refuse', 'buyer');
+        this.resume();
+        return;
+      }
+      const price = SELL_PRICE + this.perk('charm') * 6;
+      this.player.product -= 1;
+      this.player.cash += price;
+      this.audio.sfxBuy();
+      this.say(npc, 'buyer_buy', 'buyer');
+      this.addXp(10);
+      this.ui.toastMsg(`Sold for $${price}`);
+      this.resume();
+      return;
+    }
+    if (choice === 'hookup') {
+      if (this.player.cash < HOOKUP_PRICE) {
+        this.ui.toastMsg('Come back with cash, poet.');
+        this.resume();
+        return;
+      }
+      this.player.cash -= HOOKUP_PRICE;
+      this.say(npc, 'worker_hookup', 'worker');
+      this.ui.hideOverlay();
+      await this.ui.fadeBlack(1400);
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 8);
+      this.ui.toastMsg('Dignity -1 · HP +8 · wallet lighter');
+      this.addXp(5);
+      this.resume();
+    }
+  }
+
+  private openStash(): void {
+    this.mode = 'overlay';
+    this.input.exitLock();
+    this.ui.showStash(this.player.cash, this.player.product, this.save.stashCash, this.save.stashProduct);
+  }
+
+  private resolveStash(action: string): void {
+    if (action === 'deposit') {
+      const c = Math.floor(this.player.cash / 2);
+      const p = Math.floor(this.player.product / 2);
+      this.player.cash -= c;
+      this.player.product -= p;
+      this.save.stashCash += c;
+      this.save.stashProduct += p;
+      this.ui.toastMsg('Buried the evidence.');
+    } else if (action === 'withdraw') {
+      this.player.cash += this.save.stashCash;
+      this.player.product += this.save.stashProduct;
+      this.save.stashCash = 0;
+      this.save.stashProduct = 0;
+      this.ui.toastMsg('Dug it up.');
+    }
+    this.persist();
+    this.resume();
+  }
+
+  private useProduct(): void {
+    if (this.player.product <= 0) {
+      this.ui.toastMsg('Nothing to use. Find a corner.');
+      return;
+    }
+    this.player.product -= 1;
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 38);
+    this.audio.sfxPickup();
+    this.say(null, 'player_use', 'player');
+    this.ui.toastMsg('HP restored. Clock starts again.');
+  }
+
+  private tryRecruit(): void {
+    if (this.perk('gang') <= 0) {
+      this.ui.toastMsg('Form a crew first (level perk).');
+      return;
+    }
+    const npc = this.nearestNpc(3);
+    if (!npc || npc.recruited) {
+      this.cycleCrewOrders();
+      return;
+    }
+    if (npc.role !== 'wanderer' && npc.role !== 'buyer') {
+      this.ui.toastMsg('They are not joining your LinkedIn.');
+      return;
+    }
+    if (this.player.cash < 15) {
+      this.ui.toastMsg('Recruiting costs $15.');
+      return;
+    }
+    this.player.cash -= 15;
+    npc.recruited = true;
+    npc.role = 'gang';
+    npc.job = 'follow';
+    npc.state = 'follow';
+    npc.voiceKey = 'gang';
+    this.say(npc, 'gang_recruit', 'gang');
+    this.addXp(14);
+    this.ui.toastMsg(`${npc.name} joined the crew`);
+  }
+
+  private cycleCrewOrders(): void {
+    const crew = this.npcs.filter((n) => n.recruited);
+    if (!crew.length) return;
+    const order: Array<NPC['job']> = ['follow', 'sell', 'scrap'];
+    for (const n of crew) {
+      const i = order.indexOf(n.job);
+      n.job = order[(i + 1) % order.length]!;
+      n.state = n.job === 'follow' ? 'follow' : 'work';
+      if (n.job === 'sell') {
+        n.targetX = 4;
+        n.targetZ = 12;
+      }
+      if (n.job === 'scrap') {
+        n.targetX = -32;
+        n.targetZ = 30;
+      }
+    }
+    const job = crew[0]!.job;
+    this.ui.toastMsg(`Crew orders: ${job}`);
+    this.say(crew[0]!, 'gang_bark', 'gang');
+  }
+
+  private attack(): void {
+    const w = WEAPONS[this.player.weapon];
+    const speedMul = 1 - this.perk('weapon_speed') * 0.12;
+    if (this.player.attackCd > 0) return;
+    this.player.attackCd = w.cooldown * speedMul;
+    if (w.isRanged) this.audio.sfxGun();
+    else this.audio.sfxSwing();
+
+    const dmg = w.damage * (1 + this.perk('weapon_damage') * 0.25);
+    let hit = false;
+    for (const n of this.npcs) {
+      if (n.state === 'down') continue;
+      const dx = n.x - this.player.x;
+      const dz = n.z - this.player.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > w.range) continue;
+      const facing = Math.atan2(dx, dz);
+      let diff = facing - this.player.yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) > (w.isRanged ? 0.35 : 0.9)) continue;
+      hit = true;
+      const down = n.takeDamage(dmg);
+      this.audio.sfxHit();
+      if (n.role === 'wanderer' || n.role === 'buyer' || n.role === 'clerk') {
+        this.save.heat = Math.min(100, this.save.heat + 12);
+      }
+      if (n.role === 'cop_patrol' || n.truth === 'cop') {
+        this.save.heat = Math.min(100, this.save.heat + 22);
+      }
+      if (down) {
+        this.addXp(16);
+        this.say(n, n.role === 'rival' || n.truth === 'rival' ? 'rival_lose' : 'steal_fail', n.voiceKey);
+        if (n.weaponDrop && Math.random() < 0.7) {
+          this.giveWeapon(n.weaponDrop);
+          this.ui.toastMsg(`Took ${WEAPONS[n.weaponDrop].name} off ${n.name}`);
+        }
+        const loot = 6 + Math.floor(Math.random() * 14);
+        this.player.cash += loot;
+        this.ui.toastMsg(`+$${loot} off the pavement`);
+      } else if (n.role === 'rival' || n.truth === 'rival') {
+        this.say(n, 'rival_fight', 'rival');
+      }
+      break;
+    }
+    if (!hit) this.ui.setPrompt(null);
+  }
+
+  private stealFrom(npc: NPC): void {
+    const chance = 0.55 + this.perk('charm') * 0.1;
+    if (Math.random() < chance) {
+      const loot = 8 + Math.floor(Math.random() * 16);
+      this.player.cash += loot;
+      this.save.heat = Math.min(100, this.save.heat + 10);
+      this.say(npc, 'steal_success', 'player');
+      this.ui.toastMsg(`Pickpocket +$${loot}`);
+      this.addXp(7);
+      npc.state = 'flee';
+    } else {
+      this.say(npc, 'steal_fail', npc.voiceKey);
+      this.save.heat = Math.min(100, this.save.heat + 16);
+      npc.state = 'flee';
+    }
+  }
+
+  private updateCombat(dt: number): void {
+    for (const n of this.npcs) {
+      if (n.state !== 'fight' && n.state !== 'chase') continue;
+      const d = Math.hypot(n.x - this.player.x, n.z - this.player.z);
+      if (n.state === 'chase' && d < 1.5) {
+        this.arrest();
+        return;
+      }
+      if (n.state === 'fight' && d < 1.7 && n.attackCd <= 0) {
+        n.attackCd = 0.85;
+        const dmg = this.player.takeDamage(7 + Math.random() * 5);
+        if (dmg > 0) {
+          this.audio.sfxHurt();
+          this.say(null, 'player_hurt', 'player');
+        }
+      }
+      if (n.recruited) continue;
+    }
+    // Crew fights nearby hostiles
+    for (const g of this.npcs.filter((n) => n.recruited && n.state !== 'down')) {
+      for (const h of this.npcs) {
+        if (h.state !== 'fight' && h.state !== 'chase') continue;
+        if (Math.hypot(g.x - h.x, g.z - h.z) < 1.8 && g.attackCd <= 0) {
+          g.attackCd = 0.9;
+          h.takeDamage(9);
+        }
+      }
+      if (g.state === 'fight' || Math.hypot(g.x - this.player.x, g.z - this.player.z) < 10) {
+        const threat = this.npcs.find(
+          (h) => (h.state === 'fight' || h.state === 'chase') && Math.hypot(h.x - g.x, h.z - g.z) < 8,
+        );
+        if (threat) {
+          g.state = 'fight';
+          g.targetX = threat.x;
+          g.targetZ = threat.z;
+        } else if (g.job === 'follow') g.state = 'follow';
+      }
+    }
+    void dt;
+  }
+
+  private arrest(): void {
+    this.say(
+      this.npcs.find((n) => n.state === 'chase') ?? null,
+      'cop_arrest',
+      'cop',
+    );
+    const seized = Math.floor(this.player.cash * 0.4);
+    this.player.cash -= seized;
+    this.player.product = 0;
+    this.save.heat = 8;
+    this.player.hp = Math.max(18, this.player.hp - 12);
+    this.player.x = 0;
+    this.player.z = 6;
+    for (const n of this.npcs) {
+      if (n.state === 'chase') n.state = 'wander';
+    }
+    this.ui.toastMsg(`Busted. Lost $${seized} and your product.`);
+    this.persist();
+  }
+
+  private updatePassive(dt: number): void {
+    const drain = 0.85 * (1 - this.perk('slow_drain') * 0.18);
+    this.player.hp -= drain * dt;
+    this.save.heat = Math.max(0, this.save.heat - dt * 2.4);
+    this.playTime += dt;
+    this.surviveXp += dt;
+    if (this.surviveXp >= 12) {
+      this.surviveXp = 0;
+      this.addXp(3);
+    }
+    for (const n of this.npcs) {
+      if (!n.recruited || n.job === 'follow') continue;
+      n.jobTimer += dt;
+      if (n.jobTimer > 9) {
+        n.jobTimer = 0;
+        if (n.job === 'sell' && this.player.product > 0) {
+          this.player.product -= 1;
+          const pay = SELL_PRICE - 6;
+          this.player.cash += pay;
+          this.ui.toastMsg(`${n.name} sold a bag (+$${pay})`);
+          this.addXp(6);
+        } else if (n.job === 'scrap') {
+          this.player.scrap += 1;
+          this.ui.toastMsg(`${n.name} dragged in scrap`);
+          this.addXp(3);
+        }
+      }
+    }
+    if (this.player.hp <= 0) this.die('Came down too hard.');
+  }
+
+  private updateCamera(): void {
+    const dist = 6.2;
+    const height = 2.8 + this.camPitch * 2.4;
+    let cx = this.player.x - Math.sin(this.camYaw) * dist;
+    let cz = this.player.z - Math.cos(this.camYaw) * dist;
+    for (const box of this.world.colliders) {
+      if (cx > box.minX - 0.4 && cx < box.maxX + 0.4 && cz > box.minZ - 0.4 && cz < box.maxZ + 0.4) {
+        cx = this.player.x - Math.sin(this.camYaw) * 2.1;
+        cz = this.player.z - Math.cos(this.camYaw) * 2.1;
+        break;
+      }
+    }
+    this.camera.position.set(cx, height, cz);
+    this.camera.lookAt(this.player.x, 1.4, this.player.z);
+  }
+
+  private resize(): void {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  }
+
+  private loop = (): void => {
+    if (!this.running) return;
+    requestAnimationFrame(this.loop);
+    const dt = Math.min(0.05, this.clock.getDelta());
+    this.time += dt;
+    this.world.update(dt, this.time);
+
+    if (this.input.pausePressed) {
+      if (this.mode === 'play') this.pause();
+      else if (this.mode === 'pause') this.resume();
+    }
+
+    if (this.mode === 'play') {
+      if (this.pendingLevel) {
+        this.openLevelUp();
+      } else {
+        const mouse = this.input.consumeMouse();
+        this.camYaw -= mouse.dx * 0.0024;
+        this.camPitch = Math.max(0.08, Math.min(0.7, this.camPitch + mouse.dy * 0.002));
+        const sprint = this.perk('sprint') > 0 && (this.input.keys.has('shift'));
+        this.player.update(dt, this.input.axis(), this.camYaw, sprint, this.world.colliders, this.world.bounds);
+        for (const n of this.npcs) {
+          n.update(dt, this.player.x, this.player.z, this.world.colliders, this.world.bounds, this.save.heat);
+          if (n.barkCd <= 0 && Math.hypot(n.x - this.player.x, n.z - this.player.z) < 7) {
+            n.barkCd = 10 + Math.random() * 12;
+            if (Math.random() < 0.45) this.say(n, 'ambient_npc', n.voiceKey);
+          }
+        }
+        if (this.input.interactPressed) this.interact();
+        if (this.input.attackPressed) {
+          if (this.input.keys.has('shift') && this.player.weapon === 'fists') {
+            const npc = this.nearestNpc(2.2);
+            if (npc && (npc.role === 'wanderer' || npc.role === 'buyer')) this.stealFrom(npc);
+            else this.attack();
+          } else this.attack();
+        }
+        if (this.input.usePressed) this.useProduct();
+        if (this.input.stashPressed && this.perk('stash') > 0) {
+          const stash = this.world.interactables.find((i) => i.kind === 'stash');
+          if (stash && dist2(this.player.x, this.player.z, stash.x, stash.z) < 6) this.openStash();
+          else this.ui.toastMsg('Stash is in the alley by the fence.');
+        }
+        if (this.input.recruitPressed) this.tryRecruit();
+        this.updateCombat(dt);
+        this.updatePassive(dt);
+        this.ui.setPrompt(this.promptText());
+        this.ui.updateHud({
+          hp: this.player.hp,
+          maxHp: this.player.maxHp,
+          armor: this.player.armor,
+          maxArmor: this.player.maxArmor,
+          xp: this.save.xp,
+          level: this.save.level,
+          cash: this.player.cash,
+          product: this.player.product,
+          scrap: this.player.scrap,
+          heat: this.save.heat,
+          weapon: WEAPONS[this.player.weapon].name,
+          gang: this.npcs.filter((n) => n.recruited).length,
+        });
+        this.lastAutosave += dt;
+        if (this.lastAutosave > 8) {
+          this.lastAutosave = 0;
+          this.persist();
+        }
+      }
+    } else {
+      this.input.consumeMouse();
+    }
+
+    this.playerFill.position.set(this.player.x, 3.1, this.player.z);
+    this.updateCamera();
+    this.renderer.render(this.scene, this.camera);
+    this.input.endFrame();
+  };
+
+  private exposeDebug(): void {
+    const api = {
+      start: () => this.startNew(),
+      continue: () => this.continueGame(),
+      state: () => ({
+        mode: this.mode,
+        hp: this.player.hp,
+        cash: this.player.cash,
+        product: this.player.product,
+        scrap: this.player.scrap,
+        weapon: this.player.weapon,
+        x: this.player.x,
+        z: this.player.z,
+        heat: this.save.heat,
+        xp: this.save.xp,
+        level: this.save.level,
+        perks: { ...this.save.perks },
+        overlay: this.ui.overlayKind,
+        npcs: this.npcs.map((n) => ({
+          name: n.name,
+          role: n.role,
+          truth: n.truth,
+          revealed: n.revealed,
+          x: n.x,
+          z: n.z,
+          state: n.state,
+        })),
+      }),
+      teleport: (x: number, z: number) => {
+        this.player.x = x;
+        this.player.z = z;
+      },
+      giveCash: (n: number) => {
+        this.player.cash += n;
+      },
+      giveProduct: (n: number) => {
+        this.player.product += n;
+      },
+      giveScrap: (n: number) => {
+        this.player.scrap += n;
+      },
+      giveWeapon: (id: WeaponId) => this.giveWeapon(id),
+      setHp: (n: number) => {
+        this.player.hp = n;
+      },
+      addXp: (n: number) => this.addXp(n),
+      interact: () => this.interact(),
+      use: () => this.useProduct(),
+      attack: () => this.attack(),
+      nearest: () => this.nearestNpc(99),
+      findDealerTruth: (truth: string) =>
+        this.npcs.find((n) => n.role === 'dealer_face' && n.truth === truth) ?? null,
+      interactNpc: (name: string) => {
+        const n = this.npcs.find((x) => x.name === name);
+        if (!n) return;
+        this.player.x = n.x + 1.2;
+        this.player.z = n.z + 0.4;
+        this.camYaw = Math.atan2(n.x - this.player.x, n.z - this.player.z);
+        this.player.yaw = this.camYaw;
+        this.talk(n);
+      },
+      pickScrap: () => {
+        const it = this.world.interactables.find((i) => i.kind === 'scrap' && !i.taken);
+        if (!it) return;
+        this.player.x = it.x;
+        this.player.z = it.z;
+        this.useInteractable(it);
+      },
+      sellScrap: () => {
+        this.player.x = -32;
+        this.player.z = 26;
+        const yard = this.world.interactables.find((i) => i.kind === 'scrapyard');
+        if (yard) this.useInteractable(yard);
+      },
+      robStore: () => {
+        this.player.x = 10;
+        this.player.z = 5.2;
+        this.robStore();
+      },
+      pickWeapon: (id: WeaponId) => {
+        const it = this.world.interactables.find((i) => i.kind === 'weapon' && i.weapon === id);
+        if (!it) return;
+        this.player.x = it.x;
+        this.player.z = it.z;
+        this.useInteractable(it);
+      },
+      kill: () => this.die('Debug flatline.'),
+      unlockGang: () => {
+        this.save.perks.gang = 1;
+        this.save.perks.stash = 1;
+        this.save.perks.sprint = 1;
+        this.world.setStashVisible(true);
+      },
+    };
+    (window as unknown as { __COMEDOWN__: typeof api }).__COMEDOWN__ = api;
+  }
+}
