@@ -1,5 +1,6 @@
 import { PERKS, type PerkDef, type PerkId } from '../data/perks';
 import { xpForLevel } from '../data/perks';
+import type { GameSettings, GfxMode } from '../game/Look';
 
 export type OverlayKind =
   | 'title'
@@ -9,6 +10,7 @@ export type OverlayKind =
   | 'levelup'
   | 'encounter'
   | 'stash'
+  | 'settings'
   | 'none';
 
 export interface HudState {
@@ -54,11 +56,25 @@ export class UI {
   onPerk: ((id: PerkId) => void) | null = null;
   onEncounterChoice: ((choice: string) => void) | null = null;
   onStashAction: ((action: string) => void) | null = null;
+  onShowSettings: (() => void) | null = null;
+  onSettingsChange: ((settings: GameSettings) => void) | null = null;
+  private tape: HTMLElement | null = null;
+  private tapeTimeEl: HTMLElement | null = null;
+  private lastTapeSec = -1;
+  private lastTapeVisible = false;
+  private settingsFromPause = false;
+  private settingsState: GameSettings = { gfx: 'full', profanity: true };
 
   constructor(root: HTMLElement) {
     this.root = root;
     root.innerHTML = `
       <div class="vignette"></div>
+      <div class="tape-hud" id="tape">
+        <span class="rec">● REC</span>
+        <span>SP</span>
+        <span>BODYCAM 04</span>
+        <span id="tape-time">00:00:00</span>
+      </div>
       <div class="hud" id="hud">
         <div class="hud-top">
           <div class="bars">
@@ -92,6 +108,21 @@ export class UI {
     this.armorVal = root.querySelector('#armor-val')!;
     this.xpVal = root.querySelector('#xp-val')!;
     this.meta = root.querySelector('#meta')!;
+    this.tape = root.querySelector('#tape')!;
+    this.tapeTimeEl = root.querySelector('#tape-time');
+  }
+
+  setTapeTime(seconds: number, visible: boolean): void {
+    if (!this.tape) return;
+    const s = Math.floor(seconds);
+    if (s === this.lastTapeSec && visible === this.lastTapeVisible) return;
+    this.lastTapeSec = s;
+    this.lastTapeVisible = visible;
+    this.tape.classList.toggle('visible', visible);
+    const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    if (this.tapeTimeEl) this.tapeTimeEl.textContent = `${hh}:${mm}:${ss}`;
   }
 
   showHud(on: boolean): void {
@@ -175,11 +206,13 @@ export class UI {
         <button class="btn" id="btn-new">New Night</button>
         <button class="btn ghost" id="btn-continue" ${hasSave ? '' : 'disabled'}>Continue</button>
         <button class="btn ghost" id="btn-controls">Controls</button>
+        <button class="btn ghost" id="btn-settings">Settings</button>
       </div>
     `;
     this.card.querySelector('#btn-new')!.addEventListener('click', () => this.onNewGame?.());
     this.card.querySelector('#btn-continue')!.addEventListener('click', () => this.onContinue?.());
     this.card.querySelector('#btn-controls')!.addEventListener('click', () => this.onShowControls?.());
+    this.card.querySelector('#btn-settings')!.addEventListener('click', () => this.onShowSettings?.());
   }
 
   showControls(fromPause: boolean): void {
@@ -216,11 +249,13 @@ export class UI {
       <div class="btn-row">
         <button class="btn" id="btn-resume">Resume</button>
         <button class="btn ghost" id="btn-controls">Controls</button>
+        <button class="btn ghost" id="btn-settings">Settings</button>
         <button class="btn ghost" id="btn-restart">Restart Night</button>
       </div>
     `;
     this.card.querySelector('#btn-resume')!.addEventListener('click', () => this.onResume?.());
     this.card.querySelector('#btn-controls')!.addEventListener('click', () => this.onShowControls?.());
+    this.card.querySelector('#btn-settings')!.addEventListener('click', () => this.onShowSettings?.());
     this.card.querySelector('#btn-restart')!.addEventListener('click', () => this.onRestart?.());
   }
 
@@ -299,6 +334,45 @@ export class UI {
     this.card.querySelectorAll('[data-stash]').forEach((btn) => {
       btn.addEventListener('click', () => this.onStashAction?.((btn as HTMLElement).dataset.stash!));
     });
+  }
+
+  showSettings(settings: GameSettings, fromPause: boolean): void {
+    this.settingsState = { ...settings };
+    this.settingsFromPause = fromPause;
+    this.overlayKind = 'settings';
+    this.overlay.classList.add('visible');
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:2.6rem">SETTINGS</p>
+      <p class="subtitle">Tape deck options</p>
+      <div class="settings-row">
+        <span>Graphics</span>
+        <div class="btn-row">
+          <button class="btn ${settings.gfx === 'full' ? '' : 'ghost'}" data-gfx="full">Full</button>
+          <button class="btn ${settings.gfx === 'low' ? '' : 'ghost'}" data-gfx="low">Low</button>
+          <button class="btn ${settings.gfx === 'off' ? '' : 'ghost'}" data-gfx="off">Off</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span>Profanity</span>
+        <button class="btn" id="btn-profanity">PROFANITY ${settings.profanity ? 'ON' : 'OFF'}</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-back">Back</button>
+      </div>
+    `;
+    this.card.querySelectorAll('[data-gfx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.settingsState.gfx = (btn as HTMLElement).dataset.gfx as GfxMode;
+        this.onSettingsChange?.(this.settingsState);
+        this.showSettings(this.settingsState, this.settingsFromPause);
+      });
+    });
+    this.card.querySelector('#btn-profanity')!.addEventListener('click', () => {
+      this.settingsState.profanity = !this.settingsState.profanity;
+      this.onSettingsChange?.(this.settingsState);
+      this.showSettings(this.settingsState, this.settingsFromPause);
+    });
+    this.card.querySelector('#btn-back')!.addEventListener('click', () => this.onBackTitle?.());
   }
 
   availablePerks(ranks: Partial<Record<PerkId, number>>): PerkDef[] {

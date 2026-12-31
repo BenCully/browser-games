@@ -29,6 +29,7 @@ export class World {
   stashMarker: THREE.Object3D | null = null;
   train: THREE.Group | null = null;
   private trainT = 0;
+  private steam: THREE.Mesh | null = null;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -45,7 +46,19 @@ export class World {
     this.buildProps();
     this.buildPickups();
     this.buildLights();
+    this.dressStreet();
   }
+
+  private unitBox = new THREE.BoxGeometry(1, 1, 1);
+  private windowPlane = new THREE.PlaneGeometry(0.55, 0.85);
+  private windowLit = new THREE.MeshStandardMaterial({
+    color: 0xffc878,
+    emissive: 0xff9a3c,
+    emissiveIntensity: 0.55,
+    roughness: 0.4,
+  });
+  private windowDark = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.3, metalness: 0.4 });
+  private windowBoarded = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.95 });
 
   private mat(color: number, extras: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.08, ...extras });
@@ -61,9 +74,10 @@ export class World {
     material: THREE.Material,
     collide = true,
   ): THREE.Mesh {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    const mesh = new THREE.Mesh(this.unitBox, material);
+    mesh.scale.set(w, h, d);
     mesh.position.set(x, y, z);
-    mesh.castShadow = true;
+    mesh.castShadow = Math.max(w, h, d) >= 0.7;
     mesh.receiveShadow = true;
     this.scene.add(mesh);
     if (collide) {
@@ -81,7 +95,7 @@ export class World {
     this.scene.background = new THREE.Color(0x0b1018);
     this.scene.fog = new THREE.FogExp2(0x10141c, 0.012);
 
-    const hemi = new THREE.HemisphereLight(0x8aa0c4, 0x3a2818, 0.72);
+    const hemi = new THREE.HemisphereLight(0x8aa0c4, 0x3a2818, 0.95);
     this.scene.add(hemi);
 
     const moon = new THREE.DirectionalLight(0xb8c8e8, 0.55);
@@ -176,19 +190,14 @@ export class World {
   }
 
   private buildingMat(seed: number): THREE.MeshStandardMaterial {
-    const palette = [0x5a4a40, 0x4a5058, 0x5c403c, 0x454c44, 0x524858, 0x4a504c];
-    return this.mat(palette[seed % palette.length]!, { roughness: 0.9 });
+    const palette = [0x7a4336, 0x6a3a30, 0x8a5240, 0x5c342c, 0x734838, 0x62382e];
+    return this.mat(palette[seed % palette.length]!, { roughness: 0.92 });
   }
 
   private addWindows(x: number, z: number, w: number, d: number, h: number, seed: number): void {
-    const lit = new THREE.MeshStandardMaterial({
-      color: 0xffc878,
-      emissive: 0xff9a3c,
-      emissiveIntensity: 0.55,
-      roughness: 0.4,
-    });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.3, metalness: 0.4 });
-    const boarded = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.95 });
+    const lit = this.windowLit;
+    const dark = this.windowDark;
+    const boarded = this.windowBoarded;
     const faces: Array<{ nx: number; nz: number; span: number }> = [
       { nx: 0, nz: 1, span: w },
       { nx: 0, nz: -1, span: w },
@@ -204,7 +213,7 @@ export class World {
           n = (n * 1103515245 + 12345) >>> 0;
           const roll = n % 10;
           const mat = roll < 3 ? lit : roll < 7 ? dark : boarded;
-          const win = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.85), mat);
+          const win = new THREE.Mesh(this.windowPlane, mat);
           const along = -face.span / 2 + 1.1 + c * ((face.span - 1.6) / Math.max(1, cols - 1 || 1));
           const y = 1.6 + r * 2.2;
           if (y > h - 0.8) continue;
@@ -559,11 +568,11 @@ export class World {
       );
       bulb.position.set(x, 5.15, z);
       this.scene.add(bulb);
-      const light = new THREE.PointLight(0xffb347, 28, 26, 1.6);
+      const light = new THREE.PointLight(0xffb347, 38, 30, 1.45);
       light.position.set(x, 5.0, z);
       light.castShadow = false;
       this.scene.add(light);
-      this.lights.push({ light, bulb, base: 28, flicker: Math.random() * Math.PI * 2 });
+      this.lights.push({ light, bulb, base: 38, flicker: Math.random() * Math.PI * 2 });
     }
   }
 
@@ -579,6 +588,183 @@ export class World {
       mat.emissive = new THREE.Color(on ? 0xffaa44 : 0x000000);
       mat.emissiveIntensity = on ? 0.7 : 0;
     }
+  }
+
+  private dressStreet(): void {
+    // Mid-rise courtyard blocks, photo-2 style, north-east of the park.
+    this.addBuilding(48, -42, 8, 10, 14, 31);
+    this.addBuilding(42, -28, 7, 8, 12, 32);
+    this.addBox(38, 0.7, -22, 0.12, 1.4, 10, this.mat(0x1a1a1a, { metalness: 0.5 }), true);
+
+    const courtLight = new THREE.PointLight(0xffc080, 24, 26, 1.45);
+    courtLight.position.set(34, 4.5, -24);
+    this.scene.add(courtLight);
+
+    // Guard booth and gate arm at the courtyard mouth.
+    this.addBox(30.5, 1.1, -20.5, 1.6, 2.2, 1.6, this.mat(0x3a4048), true);
+    const arm = this.addBox(32.4, 1.15, -20.5, 3.2, 0.12, 0.12, this.mat(0xd8d0c0), false);
+    arm.rotation.z = -0.15;
+    this.addBox(30.5, 2.35, -20.5, 1.8, 0.2, 1.8, this.mat(0x22262c), false);
+
+    // Ghost ads and shop signs on the west brick row.
+    this.wallSign(-13.92, 3.4, -22, 'SELL  BUY  LOANS', 0xf0e2b0, 0x3a2010, Math.PI / 2);
+    this.wallSign(-13.92, 2.2, -18.5, 'PAWN', 0xffe08a, 0x5a1010, Math.PI / 2);
+    this.wallSign(13.92, 3.6, -22, 'HOTEL', 0xfff2c8, 0x1a2840, -Math.PI / 2);
+    this.neonSign(10, 5.1, 5.7, 'PAYDAY', 0x39ff88);
+
+    // Awnings, AC units, fire-escape clutter.
+    this.addBox(-14.4, 2.5, -8, 0.8, 0.08, 3.2, this.mat(0x6a2030), false);
+    this.addBox(14.4, 2.5, -8, 0.8, 0.08, 3.2, this.mat(0x204060), false);
+    for (const [x, z] of [
+      [-13.6, -20],
+      [-13.6, -16],
+      [13.6, -18],
+      [13.6, 12],
+      [-20, 13.6],
+    ] as Array<[number, number]>) {
+      this.addBox(x, 2.4, z, 0.7, 0.55, 0.45, this.mat(0x8a9098, { metalness: 0.4 }), false);
+    }
+
+    // Parked and busted cars.
+    this.parkedCar(-8, 6.6, 0x2a3038, false);
+    this.parkedCar(6, -6.5, 0x4a2020, false);
+    this.parkedCar(36, -22, 0x2a2a28, true);
+    this.parkedCar(46, -16, 0x3a3428, false);
+    this.parkedCar(-2, -34, 0x3a2820, true);
+
+    // Dumpsters, carts, mattresses, bags, snow, carts.
+    this.addBox(5.5, 0.7, 9.5, 1.6, 1.3, 1.1, this.mat(0x2a4a32), true);
+    this.addBox(16.8, 0.7, -4, 1.6, 1.3, 1.1, this.mat(0x2a4a32), true);
+    this.addBox(17.4, 1.45, -4, 1.2, 0.3, 0.8, this.mat(0x3a5a40), false);
+    this.shoppingCart(4.5, 8.2);
+    this.shoppingCart(-11, 14);
+    this.addBox(-6, 0.18, 16, 1.8, 0.28, 1.1, this.mat(0x6a5a48), false);
+    this.addBox(19.2, 0.35, 6, 0.7, 0.7, 0.7, this.mat(0x1a1c18), false);
+    this.addBox(19.8, 0.28, 6.5, 0.55, 0.5, 0.55, this.mat(0x22241c), false);
+    this.addBox(-3, 0.12, -7, 1.4, 0.22, 0.9, this.mat(0xc8c4b8, { roughness: 1 }), false);
+    this.addBox(12, 0.1, 18, 1.6, 0.18, 1.1, this.mat(0xb8b4aa, { roughness: 1 }), false);
+    this.addBox(33, 0.1, -24, 2.2, 0.16, 1.4, this.mat(0xc4c0b4, { roughness: 1 }), false);
+
+    // Bare trees, fences, posters, graffiti plates, potholes.
+    this.bareTree(24, -26);
+    this.bareTree(36, -22);
+    this.bareTree(-18, 24);
+    this.wallSign(-22, 1.6, 5.92, 'TAG', 0xff4d8d, 0x1a1018, Math.PI);
+    this.wallSign(12.08, 1.8, 14, 'OBK', 0x7dffb3, 0x101410, Math.PI / 2);
+    for (let i = 0; i < 16; i++) {
+      const litter = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.25 + Math.random() * 0.3, 0.18),
+        this.mat(i % 2 ? 0xd8d0c0 : 0x3a3028, { roughness: 1 }),
+      );
+      litter.rotation.x = -Math.PI / 2;
+      litter.rotation.z = Math.random() * Math.PI;
+      litter.position.set((Math.random() - 0.5) * 60, 0.04, (Math.random() - 0.5) * 60);
+      this.scene.add(litter);
+    }
+    for (let i = 0; i < 8; i++) {
+      const hole = new THREE.Mesh(
+        new THREE.CircleGeometry(0.35 + Math.random() * 0.4, 8),
+        this.mat(0x0c0e12, { roughness: 0.4 }),
+      );
+      hole.rotation.x = -Math.PI / 2;
+      hole.position.set((Math.random() - 0.5) * 40, 0.035, (i % 2 === 0 ? 0 : 32) + (Math.random() - 0.5) * 2);
+      this.scene.add(hole);
+    }
+
+    // Overhead wires and sneakers.
+    const wireMat = new THREE.LineBasicMaterial({ color: 0x1a1a1a });
+    for (const z of [-8, 8, 32]) {
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-20, 5.4, z),
+        new THREE.Vector3(0, 4.8, z),
+        new THREE.Vector3(20, 5.4, z),
+      ]);
+      this.scene.add(new THREE.Line(geo, wireMat));
+    }
+    this.addBox(0.2, 4.6, 8, 0.12, 0.18, 0.28, this.mat(0xf2f2f2), false);
+    this.addBox(-0.1, 4.5, 8.1, 0.12, 0.18, 0.28, this.mat(0x222222), false);
+
+    // Pigeons and a grate with steam puffs.
+    for (let i = 0; i < 6; i++) {
+      const bird = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), this.mat(0x6a6e74));
+      bird.position.set(-2 + i * 0.35, 0.12, 3.2);
+      this.scene.add(bird);
+    }
+    this.steam = new THREE.Mesh(
+      new THREE.SphereGeometry(0.35, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xc8d0d8, transparent: true, opacity: 0.28, roughness: 1 }),
+    );
+    this.steam.position.set(2.2, 0.5, -2);
+    this.steam.name = 'steam';
+    this.scene.add(this.steam);
+  }
+
+  private textTexture(label: string, fg: string, bg: string): THREE.CanvasTexture {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = fg;
+    ctx.font = 'bold 54px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 256, 68);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  private wallSign(x: number, y: number, z: number, label: string, fg: number, bg: number, rotY: number): void {
+    const fgHex = `#${fg.toString(16).padStart(6, '0')}`;
+    const bgHex = `#${bg.toString(16).padStart(6, '0')}`;
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.6, 1.0),
+      new THREE.MeshStandardMaterial({
+        map: this.textTexture(label, fgHex, bgHex),
+        emissive: fg,
+        emissiveIntensity: 0.12,
+        roughness: 0.85,
+      }),
+    );
+    sign.position.set(x, y, z);
+    sign.rotation.y = rotY;
+    this.scene.add(sign);
+  }
+
+  private neonSign(x: number, y: number, z: number, label: string, color: number): void {
+    const hex = `#${color.toString(16).padStart(6, '0')}`;
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.4, 0.5),
+      new THREE.MeshStandardMaterial({
+        map: this.textTexture(label, hex, '#041008'),
+        emissive: color,
+        emissiveIntensity: 0.85,
+      }),
+    );
+    sign.position.set(x, y, z);
+    sign.rotation.y = Math.PI;
+    this.scene.add(sign);
+  }
+
+  private parkedCar(x: number, z: number, color: number, busted: boolean): void {
+    this.addBox(x, 0.45, z, 3.2, 0.7, 1.45, this.mat(color, { metalness: 0.35, roughness: 0.55 }), true);
+    this.addBox(x, 0.95, z, 1.8, 0.5, 1.35, this.mat(busted ? 0x1a1c20 : 0x243040, { metalness: 0.3 }), false);
+    if (busted) this.addBox(x + 1.2, 0.7, z, 0.4, 0.2, 1.2, this.mat(0x1a120c), false);
+  }
+
+  private shoppingCart(x: number, z: number): void {
+    const metal = this.mat(0x9aa0a6, { metalness: 0.7, roughness: 0.35 });
+    this.addBox(x, 0.45, z, 0.7, 0.45, 0.45, metal, false);
+    this.addBox(x, 0.15, z + 0.2, 0.08, 0.3, 0.08, metal, false);
+    this.addBox(x, 0.15, z - 0.2, 0.08, 0.3, 0.08, metal, false);
+  }
+
+  private bareTree(x: number, z: number): void {
+    this.addBox(x, 1.3, z, 0.22, 2.6, 0.22, this.mat(0x3a2a1c), false);
+    this.addBox(x + 0.4, 2.3, z, 0.9, 0.08, 0.08, this.mat(0x3a2a1c), false);
+    this.addBox(x - 0.3, 2.6, z + 0.2, 0.08, 0.08, 0.8, this.mat(0x3a2a1c), false);
   }
 
   update(dt: number, time: number): void {
@@ -600,6 +786,10 @@ export class World {
         it.mesh.rotation.y += dt * 1.4;
         it.mesh.position.y = 0.22 + Math.sin(time * 2.4 + it.x) * 0.05;
       }
+    }
+    if (this.steam) {
+      this.steam.position.y = 0.45 + Math.sin(time * 1.6) * 0.15;
+      this.steam.scale.setScalar(1 + Math.sin(time * 2.1) * 0.15);
     }
   }
 }

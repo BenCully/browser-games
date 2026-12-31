@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { resolveWorld, type AABB } from './Collision';
-import { animateWalk, attachWeaponMesh, createHumanoid } from './Humanoid';
+import { animateWalk, attachWeaponMesh, createCharacter } from './Humanoid';
 import type { WeaponId } from './types';
 
 export class Player {
@@ -24,10 +24,7 @@ export class Player {
   speed = 5.2;
 
   constructor(scene: THREE.Scene) {
-    this.mesh = createHumanoid(
-      { skin: 0xb07850, shirt: 0x3d5a78, pants: 0x2a3040, hair: 0x1a120c },
-      1,
-    );
+    this.mesh = createCharacter('player', 1);
     scene.add(this.mesh);
     this.syncMesh();
   }

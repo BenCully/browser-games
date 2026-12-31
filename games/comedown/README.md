@@ -2,7 +2,7 @@
 
 Night falls on a fictional, run-down Chicago block. Your HP is the high — and it keeps leaving. Find a corner, scrape cash, and try not to flatline.
 
-Loosely inspired by the 1991 film *Rush*, played as dark satirical comedy. Original low-poly art, generated audio, and Web Speech voice lines.
+Loosely inspired by the 1991 film *Rush*, played as dark satirical comedy. Original low-poly art, generated audio, and recorded voice lines. The street is graded like a bodycam tape: cel shading, outlines, dither, and a REC overlay. Settings can drop the effects and turn profanity off.
 
 ## Run
 
@@ -36,6 +36,8 @@ npm run preview
 | Shift | Sprint (after unlocking the perk) |
 | Esc | Pause |
 
+Settings on the title screen and pause menu control graphics (Full / Low / Off) and **PROFANITY ON/OFF**. Off swaps in cleaner recorded lines.
+
 ## How to survive
 
 - HP drains while you come down. Buy product from a real dealer and press **Q**.
@@ -50,3 +52,5 @@ Progress autosaves to `localStorage`.
 ## Stack
 
 Three.js + TypeScript + Vite. No install beyond Node for local dev.
+
+Voice clips in `public/voices/` were generated offline with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) v1.0 (Apache-2.0) through `kokoro-onnx`. Runtime playback adds street slap, cop radio crackle, and a slight fiend pitch wobble. If a clip is missing, the game falls back to the Web Speech API. Regenerate clips with `scripts/generate-voices.py`; set `KOKORO_MODEL` and `KOKORO_VOICES` if the model files are not in `/tmp/kokoro`.
