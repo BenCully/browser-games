@@ -1,4 +1,4 @@
-import { getAudioContext, resumeAudioContext } from './context';
+import { getAudioContext, resumeAudioContext, suspendAudioContext } from './context';
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -25,13 +25,34 @@ export class AudioEngine {
       this.started = true;
       this.startAmbient();
     }
+    if (this.master) this.master.gain.value = this.worldActive ? 0.35 : 0;
     this.armWorld();
   }
 
   setWorldActive(active: boolean): void {
+    if (this.worldActive === active) {
+      if (active) this.armWorld();
+      return;
+    }
     this.worldActive = active;
-    if (active) this.armWorld();
-    else this.clearWorldTimer();
+    if (!this.ctx || !this.master) {
+      if (!active) this.clearWorldTimer();
+      return;
+    }
+    if (active) {
+      const ctx = this.ctx;
+      void resumeAudioContext(ctx).then(() => {
+        if (!this.worldActive || !this.master || this.ctx !== ctx) return;
+        this.master.gain.setTargetAtTime(0.35, ctx.currentTime, 0.03);
+        this.armWorld();
+      });
+      return;
+    }
+    this.clearWorldTimer();
+    this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+    if (typeof document !== 'undefined' && document.hidden) {
+      void suspendAudioContext(this.ctx);
+    }
   }
 
   private startAmbient(): void {
@@ -81,10 +102,12 @@ export class AudioEngine {
     this.worldTimer = window.setTimeout(() => {
       this.worldTimer = null;
       if (!this.worldActive || !this.ctx || !this.master) return;
-      const roll = Math.random();
-      if (roll < 0.45) this.playSirenWhoop();
-      else if (roll < 0.75) this.playTrainRumble();
-      else this.playDistantHorn();
+      if (this.ctx.state === 'running') {
+        const roll = Math.random();
+        if (roll < 0.45) this.playSirenWhoop();
+        else if (roll < 0.75) this.playTrainRumble();
+        else this.playDistantHorn();
+      }
       this.armWorld();
     }, next);
   }
@@ -102,7 +125,7 @@ export class AudioEngine {
     gainVal: number,
     when = 0,
   ): void {
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.master || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime + when;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -118,7 +141,7 @@ export class AudioEngine {
   }
 
   playSirenWhoop(): void {
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.master || this.ctx.state !== 'running') return;
     const t0 = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();

@@ -197,6 +197,7 @@ body,
   position: absolute;
   right: 1.25rem;
   bottom: 1.25rem;
+  z-index: 12;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
