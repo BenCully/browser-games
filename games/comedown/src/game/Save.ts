@@ -21,6 +21,17 @@ export function loadSave(): SaveData | null {
       quest: data.quest === 'carry' || data.quest === 'done' ? data.quest : 'none',
       fadeNight: !!data.fadeNight,
       scratchUsed: Number.isFinite(data.scratchUsed) ? data.scratchUsed : 0,
+      crew: Array.isArray(data.crew)
+        ? data.crew.filter(
+            (entry): entry is { name: string; job: 'follow' | 'sell' | 'scrap' } =>
+              !!entry &&
+              typeof entry.name === 'string' &&
+              (entry.job === 'follow' || entry.job === 'sell' || entry.job === 'scrap'),
+          )
+        : [],
+      npcTruth: data.npcTruth && typeof data.npcTruth === 'object' ? { ...data.npcTruth } : {},
+      npcRevealed: Array.isArray(data.npcRevealed) ? data.npcRevealed.filter((name) => typeof name === 'string') : [],
+      npcDown: Array.isArray(data.npcDown) ? data.npcDown.filter((name) => typeof name === 'string') : [],
     };
   } catch {
     return null;
