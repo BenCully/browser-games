@@ -11,6 +11,9 @@ export type CharacterStyle =
   | 'rival'
   | 'clerk'
   | 'gun_clerk'
+  | 'bodega_clerk'
+  | 'trap_dealer'
+  | 'barber'
   | 'gang';
 
 interface Parts {
@@ -710,6 +713,39 @@ const LOOKS: Record<
     bulk: 0.46,
     iris: 0x3a4a32,
     hat: 'cap',
+    sleeves: true,
+  },
+  bodega_clerk: {
+    skin: 0xc4a07a,
+    shirt: 0xc45a2a,
+    pants: 0x2a2c30,
+    hair: 0x1a120c,
+    accent: 0xffd27a,
+    bulk: 0.5,
+    iris: 0x3a3020,
+    hat: 'cap',
+    sleeves: true,
+  },
+  trap_dealer: {
+    skin: 0x6a4630,
+    shirt: 0x1c1c22,
+    pants: 0x141416,
+    hair: 0x0c0a08,
+    accent: 0x6a1c1c,
+    bulk: 0.58,
+    iris: 0x241810,
+    hat: 'beanie',
+    sleeves: true,
+    chain: true,
+  },
+  barber: {
+    skin: 0xb88860,
+    shirt: 0xd8d2c4,
+    pants: 0x1c2430,
+    hair: 0x1a1410,
+    accent: 0x4aa0d8,
+    bulk: 0.48,
+    iris: 0x2a3840,
     sleeves: true,
   },
   gun_clerk: {

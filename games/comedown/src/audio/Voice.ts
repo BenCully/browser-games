@@ -23,6 +23,9 @@ const PROFILES: Record<string, VoiceProfile> = {
   player: { pitch: 0.8, rate: 1.0 },
   clerk: { pitch: 1.15, rate: 1.2 },
   gun_clerk: { pitch: 0.78, rate: 1.04 },
+  bodega: { pitch: 1.05, rate: 1.08 },
+  trap: { pitch: 0.72, rate: 0.98 },
+  barber: { pitch: 1.12, rate: 1.06 },
 };
 
 let unlocked = false;

@@ -12,6 +12,9 @@ export type OverlayKind =
   | 'stash'
   | 'settings'
   | 'gunshop'
+  | 'bodega'
+  | 'trap'
+  | 'barber'
   | 'inventory'
   | 'none';
 
@@ -64,6 +67,9 @@ export class UI {
   onEncounterChoice: ((choice: string) => void) | null = null;
   onStashAction: ((action: string) => void) | null = null;
   onGunShop: ((choice: string) => void) | null = null;
+  onBodega: ((choice: string) => void) | null = null;
+  onTrap: ((choice: string) => void) | null = null;
+  onBarber: ((choice: string) => void) | null = null;
   onInventory: ((choice: string) => void) | null = null;
   onShowSettings: (() => void) | null = null;
   onSettingsChange: ((settings: GameSettings) => void) | null = null;
@@ -387,7 +393,58 @@ export class UI {
     });
   }
 
-  showInventory(lines: string[], weapons: Array<{ id: string; label: string }>): void {
+  showBodega(cash: number, rows: Array<{ id: string; label: string }>): void {
+    this.showShopCard('bodega', 'OWL MART', `Cash $${Math.floor(cash)}. Snacks, smoke, and bad lottery math.`, rows, 'data-bodega', (id) =>
+      this.onBodega?.(id),
+    );
+  }
+
+  showTrap(cash: number, rows: Array<{ id: string; label: string }>): void {
+    this.showShopCard('trap', 'BACK ROOM', `Cash $${Math.floor(cash)}. Cheaper bags. Same chance the smile is a badge.`, rows, 'data-trap', (id) =>
+      this.onTrap?.(id),
+    );
+  }
+
+  showBarber(cash: number, faded: boolean): void {
+    this.showShopCard(
+      'barber',
+      'FADE OR DIE',
+      `Cash $${Math.floor(cash)}. ${faded ? 'You already look expensive tonight.' : 'A fade makes the block take your cash more seriously.'}`,
+      faded ? [] : [{ id: 'fade', label: 'Fresh fade $25 · better prices tonight' }],
+      'data-barber',
+      (id) => this.onBarber?.(id),
+    );
+  }
+
+  private showShopCard(
+    kind: OverlayKind,
+    title: string,
+    blurb: string,
+    rows: Array<{ id: string; label: string }>,
+    attr: string,
+    onPick: (id: string) => void,
+  ): void {
+    this.overlayKind = kind;
+    this.overlay.classList.add('visible');
+    this.speech.classList.remove('visible');
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:2.3rem">${title}</p>
+      <p class="blurb">${blurb}</p>
+      <div class="btn-row">
+        ${rows.map((r) => `<button class="btn" ${attr}="${r.id}">${r.label}</button>`).join('')}
+        <button class="btn ghost" ${attr}="leave">Leave</button>
+      </div>
+    `;
+    this.card.querySelectorAll(`[${attr}]`).forEach((btn) => {
+      btn.addEventListener('click', () => onPick((btn as HTMLElement).getAttribute(attr)!));
+    });
+  }
+
+  showInventory(
+    lines: string[],
+    weapons: Array<{ id: string; label: string }>,
+    items: Array<{ id: string; label: string }> = [],
+  ): void {
     this.overlayKind = 'inventory';
     this.overlay.classList.add('visible');
     this.card.innerHTML = `
@@ -395,6 +452,7 @@ export class UI {
       <p class="blurb">${lines.join('<br/>')}</p>
       <div class="btn-row">
         ${weapons.map((w) => `<button class="btn" data-inv="${w.id}">${w.label}</button>`).join('')}
+        ${items.map((item) => `<button class="btn" data-inv="item-${item.id}">${item.label}</button>`).join('')}
         <button class="btn ghost" data-inv="leave">Close</button>
       </div>
     `;
