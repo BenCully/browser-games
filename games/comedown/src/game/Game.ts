@@ -270,7 +270,10 @@ export class Game {
       if (truth === 'dealer' || truth === 'cop' || truth === 'rival' || truth === 'worker') {
         n.applySavedTruth(truth);
       }
-      if (revealed.has(n.name)) n.revealed = true;
+      if (revealed.has(n.name)) {
+        n.revealed = true;
+        this.restoreRevealedIdentity(n);
+      }
       if (down.has(n.name)) n.markDown();
     }
   }
@@ -280,7 +283,7 @@ export class Game {
     if (savedCrew.length) {
       for (const entry of savedCrew) {
         const n = this.npcs.find((npc) => npc.name === entry.name);
-        if (!n || n.state === 'down') continue;
+        if (!n) continue;
         this.recruitNpc(n, entry.job, false);
       }
       return;
@@ -295,11 +298,32 @@ export class Game {
     }
   }
 
+  private restoreRevealedIdentity(npc: NPC): void {
+    if (npc.role === 'trap_dealer' && npc.truth === 'cop') {
+      npc.role = 'cop_patrol';
+      npc.voiceKey = 'cop';
+      return;
+    }
+    if (npc.role !== 'dealer_face') return;
+    if (npc.truth === 'cop') {
+      npc.role = 'cop_patrol';
+      npc.voiceKey = 'cop';
+    } else if (npc.truth === 'rival') {
+      npc.role = 'rival';
+      npc.voiceKey = 'rival';
+    } else if (npc.truth === 'worker') {
+      npc.role = 'worker';
+      npc.voiceKey = 'worker';
+    }
+  }
+
   private recruitNpc(npc: NPC, job: 'follow' | 'sell' | 'scrap', announce: boolean): void {
+    const down = npc.state === 'down';
+    const downTimer = npc.downTimer;
     npc.recruited = true;
     npc.role = 'gang';
     npc.job = job;
-    npc.state = job === 'follow' ? 'follow' : 'work';
+    npc.state = down ? 'down' : job === 'follow' ? 'follow' : 'work';
     npc.voiceKey = 'gang';
     if (job === 'sell') {
       npc.targetX = 4;
@@ -311,6 +335,10 @@ export class Game {
     }
     npc.restyle(this.scene);
     this.look.applyToon(npc.mesh);
+    if (down) {
+      npc.downTimer = downTimer;
+      npc.markDown();
+    }
     if (announce) this.sayNpc(npc, 'greet');
   }
 
@@ -948,6 +976,10 @@ export class Game {
     this.resume();
   }
 
+  private ownsWeapon(id: WeaponId): boolean {
+    return this.save.ownedWeapons.includes(id) || this.save.stashWeapon === id;
+  }
+
   private openGunShop(greet = true): void {
     const clerk = this.npcs.find((n) => n.role === 'gun_clerk');
     if (!clerk || clerk.state === 'down') {
@@ -961,15 +993,15 @@ export class Game {
     const rows = [
       ...SHOP_GUNS.map((g) => ({
         id: `buy-${g.id}`,
-        label: this.save.ownedWeapons.includes(g.id)
+        label: this.ownsWeapon(g.id)
           ? `${WEAPONS[g.id].name} · Owned`
           : `${WEAPONS[g.id].name} $${g.price} · Lv ${g.level}`,
-        locked: this.save.level < g.level || this.save.ownedWeapons.includes(g.id),
+        locked: this.save.level < g.level || this.ownsWeapon(g.id),
       })),
       ...AMMO_PACKS.map((a) => ({
         id: `ammo-${a.id}`,
         label: `${WEAPONS[a.id].name} ammo +${a.rounds} $${a.price}`,
-        locked: !this.save.ownedWeapons.includes(a.id),
+        locked: !this.ownsWeapon(a.id),
       })),
     ];
     this.ui.showGunShop(this.player.cash, this.save.level, rows);
@@ -988,7 +1020,7 @@ export class Game {
         this.resume();
         return;
       }
-      if (this.save.ownedWeapons.includes(id)) {
+      if (this.ownsWeapon(id)) {
         this.ui.toastMsg('You already own that.');
         this.openGunShop(false);
         return;
@@ -1017,7 +1049,7 @@ export class Game {
     if (choice.startsWith('ammo-')) {
       const id = choice.slice(5) as WeaponId;
       const pack = AMMO_PACKS.find((a) => a.id === id);
-      if (!pack || !this.save.ownedWeapons.includes(id)) {
+      if (!pack || !this.ownsWeapon(id)) {
         this.openGunShop();
         return;
       }
@@ -1259,10 +1291,12 @@ export class Game {
     if (!refresh && this.mode !== 'play') return;
     this.mode = 'overlay';
     this.input.exitLock();
-    const weapons = this.save.ownedWeapons.map((id) => ({
-      id,
-      label: `${WEAPONS[id].name}${WEAPONS[id].isRanged ? ` (${this.save.ammo[id] ?? 0})` : ''}`,
-    }));
+    const weapons = this.save.ownedWeapons
+      .filter((id) => id !== this.save.stashWeapon)
+      .map((id) => ({
+        id,
+        label: `${WEAPONS[id].name}${WEAPONS[id].isRanged ? ` (${this.save.ammo[id] ?? 0})` : ''}`,
+      }));
     const items = (Object.keys(ITEMS) as ItemId[])
       .filter((id) => (this.save.items[id] ?? 0) > 0)
       .map((id) => ({ id, label: `Use ${ITEMS[id].name} x${this.save.items[id]}` }));
@@ -1285,7 +1319,11 @@ export class Game {
       this.openInventory(true);
       return;
     }
-    if (choice !== 'leave' && this.save.ownedWeapons.includes(choice as WeaponId)) {
+    if (
+      choice !== 'leave' &&
+      choice !== this.save.stashWeapon &&
+      this.save.ownedWeapons.includes(choice as WeaponId)
+    ) {
       this.giveWeapon(choice as WeaponId);
     }
     this.resume();
