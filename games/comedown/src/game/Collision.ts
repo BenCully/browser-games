@@ -15,6 +15,8 @@ export function circleHitsAabb(x: number, z: number, r: number, box: AABB): bool
   return dx * dx + dz * dz < r * r;
 }
 
+const resolved = { x: 0, z: 0 };
+
 export function resolveCircleAabb(
   x: number,
   z: number,
@@ -26,21 +28,37 @@ export function resolveCircleAabb(
   let dx = x - cx;
   let dz = z - cz;
   const d2 = dx * dx + dz * dz;
-  if (d2 >= r * r) return { x, z };
+  if (d2 >= r * r) {
+    resolved.x = x;
+    resolved.z = z;
+    return resolved;
+  }
   if (d2 < 1e-8) {
     const left = x - box.minX;
     const right = box.maxX - x;
     const top = z - box.minZ;
     const bot = box.maxZ - z;
     const m = Math.min(left, right, top, bot);
-    if (m === left) return { x: box.minX - r, z };
-    if (m === right) return { x: box.maxX + r, z };
-    if (m === top) return { x, z: box.minZ - r };
-    return { x, z: box.maxZ + r };
+    if (m === left) {
+      resolved.x = box.minX - r;
+      resolved.z = z;
+    } else if (m === right) {
+      resolved.x = box.maxX + r;
+      resolved.z = z;
+    } else if (m === top) {
+      resolved.x = x;
+      resolved.z = box.minZ - r;
+    } else {
+      resolved.x = x;
+      resolved.z = box.maxZ + r;
+    }
+    return resolved;
   }
   const d = Math.sqrt(d2);
   const push = (r - d) / d;
-  return { x: x + dx * push, z: z + dz * push };
+  resolved.x = x + dx * push;
+  resolved.z = z + dz * push;
+  return resolved;
 }
 
 export function resolveWorld(
@@ -53,11 +71,21 @@ export function resolveWorld(
   return resolveCapsule(x, z, 0, r, 1.7, colliders, bounds, 0.05);
 }
 
-export function supportHeight(x: number, z: number, r: number, colliders: AABB[], feetY: number): number {
+export const PLAYER_STEP = 0.45;
+
+export function supportHeight(
+  x: number,
+  z: number,
+  r: number,
+  colliders: AABB[],
+  feetY: number,
+  maxStep = PLAYER_STEP,
+): number {
   let ground = 0;
   for (const box of colliders) {
     const top = box.maxY ?? 0;
-    if (top <= ground || top > feetY + 0.55) continue;
+    if (top <= ground || top > feetY + maxStep) continue;
+    if (x + r < box.minX || x - r > box.maxX || z + r < box.minZ || z - r > box.maxZ) continue;
     if (!circleHitsAabb(x, z, r, box)) continue;
     ground = top;
   }
@@ -79,6 +107,7 @@ export function resolveCapsule(
   const head = feetY + height;
   for (let i = 0; i < 4; i++) {
     for (const box of colliders) {
+      if (px + r < box.minX || px - r > box.maxX || pz + r < box.minZ || pz - r > box.maxZ) continue;
       const top = box.maxY ?? 8;
       const bottom = box.minY ?? 0;
       if (feetY >= top - 0.04) continue;
@@ -115,8 +144,13 @@ export function cameraBlocked(
   colliders: AABB[],
 ): number {
   let best = 1;
+  const minX = Math.min(fromX, toX);
+  const maxX = Math.max(fromX, toX);
+  const minZ = Math.min(fromZ, toZ);
+  const maxZ = Math.max(fromZ, toZ);
   for (const box of colliders) {
     const pad = 0.16;
+    if (maxX < box.minX - pad || minX > box.maxX + pad || maxZ < box.minZ - pad || minZ > box.maxZ + pad) continue;
     const hit = segmentAabb(
       fromX,
       fromY,
@@ -155,24 +189,40 @@ function segmentAabb(
   const dx = bx - ax;
   const dy = by - ay;
   const dz = bz - az;
-  const slabs: Array<[number, number, number, number]> = [
-    [ax, dx, minX, maxX],
-    [ay, dy, minY, maxY],
-    [az, dz, minZ, maxZ],
-  ];
-  for (const [origin, dir, min, max] of slabs) {
-    if (Math.abs(dir) < 1e-8) {
-      if (origin < min || origin > max) return null;
-      continue;
-    }
-    let t1 = (min - origin) / dir;
-    let t2 = (max - origin) / dir;
-    if (t1 > t2) [t1, t2] = [t2, t1];
-    tmin = Math.max(tmin, t1);
-    tmax = Math.min(tmax, t2);
-    if (tmin > tmax) return null;
-  }
+  if (!clipSlab(ax, dx, minX, maxX)) return null;
+  tmin = Math.max(tmin, slabMin);
+  tmax = Math.min(tmax, slabMax);
+  if (tmin > tmax) return null;
+  if (!clipSlab(ay, dy, minY, maxY)) return null;
+  tmin = Math.max(tmin, slabMin);
+  tmax = Math.min(tmax, slabMax);
+  if (tmin > tmax) return null;
+  if (!clipSlab(az, dz, minZ, maxZ)) return null;
+  tmin = Math.max(tmin, slabMin);
+  tmax = Math.min(tmax, slabMax);
+  if (tmin > tmax) return null;
   return tmin;
+}
+
+let slabMin = 0;
+let slabMax = 1;
+
+function clipSlab(origin: number, dir: number, min: number, max: number): boolean {
+  if (Math.abs(dir) < 1e-8) {
+    slabMin = 0;
+    slabMax = 1;
+    return origin >= min && origin <= max;
+  }
+  let t1 = (min - origin) / dir;
+  let t2 = (max - origin) / dir;
+  if (t1 > t2) {
+    const tmp = t1;
+    t1 = t2;
+    t2 = tmp;
+  }
+  slabMin = t1;
+  slabMax = t2;
+  return true;
 }
 
 export function dist2(ax: number, az: number, bx: number, bz: number): number {

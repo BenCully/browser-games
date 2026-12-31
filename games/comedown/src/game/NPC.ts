@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dist2, resolveCapsule, type AABB } from './Collision';
+import { PLAYER_STEP, dist2, resolveCapsule, supportHeight, type AABB } from './Collision';
 import { animateWalk, createCharacter, disposeCharacter } from './Humanoid';
 import type { DealerTruth, NpcRole, WeaponId } from './types';
 
@@ -21,6 +21,7 @@ export class NPC {
   state: NpcState = 'wander';
   walkT = Math.random() * 10;
   radius = 0.4;
+  y = 0;
   speed = 2.2;
   targetX: number;
   targetZ: number;
@@ -86,11 +87,12 @@ export class NPC {
       shirt.color.setHex(copTellRank > 0 ? 0x243656 : 0x1c3328);
       if (copTellRank >= 1 && !this.mesh.getObjectByName('tell-badge')) {
         const badge = new THREE.Mesh(
-          new THREE.BoxGeometry(0.1, 0.12, 0.03),
+          new THREE.BoxGeometry(0.062, 0.076, 0.018),
           new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 }),
         );
         badge.name = 'tell-badge';
-        badge.position.set(0.14, 1.3, 0.15);
+        badge.castShadow = false;
+        badge.position.set(-0.11, 1.34, 0.155);
         this.mesh.add(badge);
       }
       if (copTellRank >= 2) {
@@ -115,7 +117,7 @@ export class NPC {
   }
 
   sync(): void {
-    this.mesh.position.set(this.x, 0, this.z);
+    this.mesh.position.set(this.x, this.y, this.z);
     this.mesh.rotation.y = this.yaw;
     this.mesh.visible = this.state !== 'down' || this.downTimer > 0;
     if (this.state === 'down') this.mesh.rotation.z = Math.PI / 2;
@@ -213,14 +215,20 @@ export class NPC {
     const dist = Math.hypot(dx, dz);
     const moving = dist > 0.15;
     if (moving) {
-      this.x += (dx / dist) * spd * dt;
-      this.z += (dz / dist) * spd * dt;
+      const mx = (dx / dist) * spd * dt;
+      const mz = (dz / dist) * spd * dt;
+      const steps = Math.max(1, Math.ceil(Math.hypot(mx, mz) / (this.radius * 0.45)));
+      for (let i = 0; i < steps; i++) {
+        this.x += mx / steps;
+        this.z += mz / steps;
+        const resolved = resolveCapsule(this.x, this.z, this.y, this.radius, 1.6, colliders, bounds, 0.22);
+        this.x = resolved.x;
+        this.z = resolved.z;
+      }
       this.yaw = Math.atan2(dx, dz);
       this.walkT += dt;
     }
-    const resolved = resolveCapsule(this.x, this.z, 0, this.radius, 1.6, colliders, bounds, 0.4);
-    this.x = resolved.x;
-    this.z = resolved.z;
+    this.y = supportHeight(this.x, this.z, this.radius, colliders, this.y, PLAYER_STEP);
     animateWalk(this.mesh, this.walkT, moving);
     this.sync();
   }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { resolveCapsule, supportHeight, type AABB } from './Collision';
+import { PLAYER_STEP, resolveCapsule, supportHeight, type AABB } from './Collision';
 import { animateWalk, attachWeaponMesh, createCharacter } from './Humanoid';
 import type { WeaponId } from './types';
 
@@ -29,6 +29,7 @@ export class Player {
   crouching = false;
   grounded = true;
   sprinting = false;
+  exhausted = false;
 
   constructor(scene: THREE.Scene) {
     this.mesh = createCharacter('player', 1);
@@ -49,6 +50,18 @@ export class Player {
   setWeapon(id: WeaponId): void {
     this.weapon = id;
     attachWeaponMesh(this.mesh, id);
+  }
+
+  resetMotion(): void {
+    this.y = 0;
+    this.vy = 0;
+    this.grounded = true;
+    this.crouching = false;
+    this.sprinting = false;
+    this.exhausted = false;
+    this.stamina = this.maxStamina;
+    this.attackCd = 0;
+    this.invuln = 0;
   }
 
   takeDamage(amount: number): number {
@@ -74,14 +87,18 @@ export class Player {
   ): void {
     this.attackCd = Math.max(0, this.attackCd - dt);
     this.invuln = Math.max(0, this.invuln - dt);
-    this.crouching = opts.crouch && this.grounded;
+    this.crouching = opts.crouch && this.vy <= 0.05;
     this.maxStamina = 100 + opts.sprintRank * 25;
+    if (this.stamina <= 0) this.exhausted = true;
+    if (!opts.sprint || this.stamina >= 20) this.exhausted = false;
 
-    const wantsSprint = opts.sprint && !this.crouching && this.stamina > 1 && Math.hypot(move.x, move.z) > 0.1;
+    const wantsSprint =
+      opts.sprint && !this.crouching && !this.exhausted && this.stamina > 1 && Math.hypot(move.x, move.z) > 0.1;
     this.sprinting = wantsSprint;
     if (wantsSprint) {
       const drain = 22 - opts.sprintRank * 5;
       this.stamina = Math.max(0, this.stamina - drain * dt);
+      if (this.stamina <= 0) this.exhausted = true;
       this.hp = Math.max(1, this.hp - (1.6 - opts.sprintRank * 0.4) * dt);
     } else {
       this.stamina = Math.min(this.maxStamina, this.stamina + 16 * dt);
@@ -101,8 +118,26 @@ export class Player {
     const wz = move.x * rightZ + -move.z * forwardZ;
     const moving = Math.hypot(wx, wz) > 0.01;
     if (moving) {
-      this.x += wx * speed * dt;
-      this.z += wz * speed * dt;
+      const dx = wx * speed * dt;
+      const dz = wz * speed * dt;
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (this.radius * 0.45)));
+      const step = this.grounded ? PLAYER_STEP : 0.12;
+      for (let i = 0; i < steps; i++) {
+        this.x += dx / steps;
+        this.z += dz / steps;
+        const resolved = resolveCapsule(
+          this.x,
+          this.z,
+          this.y,
+          this.radius,
+          this.height,
+          colliders,
+          bounds,
+          step,
+        );
+        this.x = resolved.x;
+        this.z = resolved.z;
+      }
       this.yaw = Math.atan2(wx, wz);
       this.walkT += dt * (wantsSprint ? 1.35 : this.crouching ? 0.7 : 1);
     } else {
@@ -120,11 +155,12 @@ export class Player {
       this.vy = 0;
     }
 
-    const resolved = resolveCapsule(this.x, this.z, this.y, this.radius, this.height, colliders, bounds, this.grounded ? 0.48 : 0.12);
+    const step = this.grounded ? PLAYER_STEP : 0.12;
+    const resolved = resolveCapsule(this.x, this.z, this.y, this.radius, this.height, colliders, bounds, step);
     this.x = resolved.x;
     this.z = resolved.z;
 
-    const floor = supportHeight(this.x, this.z, this.radius * 0.7, colliders, this.y);
+    const floor = supportHeight(this.x, this.z, this.radius, colliders, this.y, this.grounded ? PLAYER_STEP : 0.12);
     if (this.y <= floor && this.vy <= 0) {
       this.y = floor;
       this.vy = 0;

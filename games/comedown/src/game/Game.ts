@@ -49,6 +49,12 @@ export class Game {
   private lastAutosave = 0;
   private controlsFromPause = false;
   private leanAmt = 0;
+  private frameDt = 0.016;
+  private camBoom = 5.8;
+  private crouchDrop = 0;
+  private camX = 0;
+  private camY = 3.2;
+  private camZ = 11.8;
   private portrait: { x: number; y: number; z: number; lx: number; ly: number; lz: number; npc?: NPC } | null = null;
   private running = true;
 
@@ -79,7 +85,7 @@ export class Game {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.ui.showTitle(!!loadSave());
-    this.exposeDebug();
+    if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) this.exposeDebug();
     this.loop();
   }
 
@@ -169,6 +175,11 @@ export class Game {
     }
     this.player.x = this.save.x;
     this.player.z = this.save.z;
+    this.player.resetMotion();
+    this.leanAmt = 0;
+    this.portrait = null;
+    this.camBoom = 5.8;
+    this.crouchDrop = 0;
     this.camYaw = 0;
     this.camPitch = 0.32;
     this.look.applyToon(this.scene);
@@ -866,6 +877,8 @@ export class Game {
     this.player.hp = Math.max(18, this.player.hp - 12);
     this.player.x = 0;
     this.player.z = 6;
+    this.player.resetMotion();
+    this.leanAmt = 0;
     for (const n of this.npcs) {
       if (n.state === 'chase') n.state = 'wander';
     }
@@ -910,11 +923,17 @@ export class Game {
   private separateBodies(): void {
     for (const n of this.npcs) {
       if (n.state === 'down') continue;
-      const dx = this.player.x - n.x;
-      const dz = this.player.z - n.z;
-      const dist = Math.hypot(dx, dz);
+      if (this.player.y >= n.y + 1.45) continue;
+      let dx = this.player.x - n.x;
+      let dz = this.player.z - n.z;
+      let dist = Math.hypot(dx, dz);
       const min = this.player.radius + n.radius;
-      if (dist > 0.001 && dist < min) {
+      if (dist <= 0.001) {
+        dx = 1;
+        dz = 0;
+        dist = 1;
+      }
+      if (dist < min) {
         const push = (min - dist) / dist;
         this.player.x += dx * push * 0.55;
         this.player.z += dz * push * 0.55;
@@ -928,11 +947,16 @@ export class Game {
       for (let j = i + 1; j < this.npcs.length; j++) {
         const b = this.npcs[j]!;
         if (b.state === 'down') continue;
-        const dx = a.x - b.x;
-        const dz = a.z - b.z;
-        const dist = Math.hypot(dx, dz);
+        let dx = a.x - b.x;
+        let dz = a.z - b.z;
+        let dist = Math.hypot(dx, dz);
         const min = a.radius + b.radius;
-        if (dist > 0.001 && dist < min) {
+        if (dist <= 0.001) {
+          dx = 1;
+          dz = 0;
+          dist = 1;
+        }
+        if (dist < min) {
           const push = ((min - dist) / dist) * 0.5;
           a.x += dx * push;
           a.z += dz * push;
@@ -975,9 +999,11 @@ export class Game {
       return;
     }
     const dist = 5.8;
-    const crouchDrop = this.player.crouching ? 0.42 : 0;
+    const crouchTarget = this.player.crouching ? 0.42 : 0;
+    this.crouchDrop += (crouchTarget - this.crouchDrop) * (1 - Math.exp(-10 * this.frameDt));
+    const crouchDrop = this.crouchDrop;
     const lean = this.mode === 'play' ? this.input.lean() : 0;
-    this.leanAmt += (lean - this.leanAmt) * 0.18;
+    this.leanAmt += (lean - this.leanAmt) * (1 - Math.exp(-12 * this.frameDt));
     const sideX = Math.cos(this.camYaw);
     const sideZ = -Math.sin(this.camYaw);
     const headY = this.player.y + (this.player.crouching ? 1.02 : 1.48);
@@ -1008,46 +1034,32 @@ export class Game {
       return sample(yawOff, Math.max(0.7, lo - 0.06), camH, side);
     };
 
-    let best = clearBoom(0, height, leanSide);
-    if (best.boom < 2.35) {
-      const options = [
-        clearBoom(0.55, height, leanSide + 1.15),
-        clearBoom(-0.55, height, leanSide - 1.15),
-        clearBoom(1.15, height, leanSide + 0.4),
-        clearBoom(-1.15, height, leanSide - 0.4),
-        clearBoom(Math.PI / 2, height, 0),
-        clearBoom(-Math.PI / 2, height, 0),
-        clearBoom(2.2, height + 0.08, 0),
-        clearBoom(-2.2, height + 0.08, 0),
-      ];
-      for (const option of options) {
-        if (option.boom > best.boom + 0.18) best = option;
-      }
+    const hit = cameraBlocked(
+      this.player.x,
+      headY,
+      this.player.z,
+      this.player.x - Math.sin(this.camYaw) * dist + sideX * leanSide,
+      height,
+      this.player.z - Math.cos(this.camYaw) * dist + sideZ * leanSide,
+      this.world.colliders,
+    );
+    const targetBoom = Math.max(0.45, hit * dist - 0.18);
+    if (targetBoom < this.camBoom) this.camBoom = targetBoom;
+    else this.camBoom += (targetBoom - this.camBoom) * (1 - Math.exp(-8 * this.frameDt));
+    let cx = this.player.x - Math.sin(this.camYaw) * this.camBoom + sideX * leanSide;
+    let cz = this.player.z - Math.cos(this.camYaw) * this.camBoom + sideZ * leanSide;
+    let cy = Math.min(height, lookY + 1.45);
+    if (cameraInside(cx, cy, cz, this.world.colliders)) {
+      this.camBoom = Math.max(0.45, this.camBoom * 0.72);
+      cx = this.player.x - Math.sin(this.camYaw) * this.camBoom + sideX * leanSide;
+      cz = this.player.z - Math.cos(this.camYaw) * this.camBoom + sideZ * leanSide;
     }
-
-    let cx = best.px;
-    let cz = best.pz;
-    let cy = Math.min(best.camH, lookY + 1.45);
-    if (cameraInside(cx, cy, cz, this.world.colliders) || Math.hypot(cx - this.player.x, cz - this.player.z) < 1.15) {
-      const side = clearBoom(best.yawOff >= 0 ? Math.PI / 2 : -Math.PI / 2, height, 0);
-      if (side.boom >= 1.6 && !cameraInside(side.px, side.camH, side.pz, this.world.colliders)) {
-        cx = side.px;
-        cz = side.pz;
-        cy = Math.min(side.camH, lookY + 1.35);
-      } else {
-        for (let step = 0.2; step <= 1; step += 0.2) {
-          const tx = this.player.x + (cx - this.player.x) * (1 - step);
-          const tz = this.player.z + (cz - this.player.z) * (1 - step);
-          if (!cameraInside(tx, cy, tz, this.world.colliders)) {
-            cx = tx;
-            cz = tz;
-            break;
-          }
-        }
-      }
-    }
+    const follow = 1 - Math.exp(-14 * this.frameDt);
+    this.camX += (cx - this.camX) * follow;
+    this.camY += (cy - this.camY) * follow;
+    this.camZ += (cz - this.camZ) * follow;
     this.camera.up.set(0, 1, 0);
-    this.camera.position.set(cx, cy, cz);
+    this.camera.position.set(this.camX, this.camY, this.camZ);
     this.camera.lookAt(
       this.player.x + sideX * this.leanAmt * 0.95,
       lookY,
@@ -1069,6 +1081,8 @@ export class Game {
     if (!this.running) return;
     requestAnimationFrame(this.loop);
     const dt = Math.min(0.05, this.clock.getDelta());
+    this.frameDt = dt;
+    this.input.gameplay = this.mode === 'play';
     this.time += dt;
     this.world.update(dt, this.time);
 
@@ -1084,7 +1098,7 @@ export class Game {
         const mouse = this.input.consumeMouse();
         this.camYaw -= mouse.dx * 0.0024;
         this.camPitch = Math.max(0.08, Math.min(0.7, this.camPitch + mouse.dy * 0.002));
-        const sprint = this.input.keys.has('shift');
+        const sprint = this.input.sprintHeld();
         this.player.update(
           dt,
           this.input.axis(),
@@ -1098,20 +1112,6 @@ export class Game {
           this.world.colliders,
           this.world.bounds,
         );
-        this.separateBodies();
-        const held = resolveCapsule(
-          this.player.x,
-          this.player.z,
-          this.player.y,
-          this.player.radius,
-          this.player.height,
-          this.world.colliders,
-          this.world.bounds,
-          0.2,
-        );
-        this.player.x = held.x;
-        this.player.z = held.z;
-        this.player.syncMesh();
         const notice = this.player.crouching ? 0.55 : 1;
         if (this.portrait?.npc) {
           animateWalk(this.portrait.npc.mesh, this.time, false);
@@ -1123,6 +1123,27 @@ export class Game {
               if (Math.random() < 0.45) this.say(n, 'ambient_npc', n.voiceKey);
             }
           }
+        }
+        this.separateBodies();
+        const held = resolveCapsule(
+          this.player.x,
+          this.player.z,
+          this.player.y,
+          this.player.radius,
+          this.player.height,
+          this.world.colliders,
+          this.world.bounds,
+          this.player.grounded ? 0.45 : 0.12,
+        );
+        this.player.x = held.x;
+        this.player.z = held.z;
+        this.player.syncMesh();
+        for (const n of this.npcs) {
+          if (n.state === 'down') continue;
+          const resolved = resolveCapsule(n.x, n.z, n.y, n.radius, 1.6, this.world.colliders, this.world.bounds, 0.22);
+          n.x = resolved.x;
+          n.z = resolved.z;
+          n.sync();
         }
         if (this.input.interactPressed) this.interact();
         if (this.input.attackPressed) this.attack();
@@ -1214,6 +1235,8 @@ export class Game {
         crouching: this.player.crouching,
         stamina: this.player.stamina,
         lean: this.leanAmt,
+        drawCalls: this.look.sceneCalls,
+        triangles: this.look.sceneTriangles,
         heat: this.save.heat,
         xp: this.save.xp,
         level: this.save.level,
@@ -1234,6 +1257,10 @@ export class Game {
         this.player.z = z;
         this.player.y = 0;
         this.player.vy = 0;
+        this.camX = x - Math.sin(this.camYaw) * 4;
+        this.camZ = z - Math.cos(this.camYaw) * 4;
+        this.camY = 2.4;
+        this.camBoom = 4;
       },
       look: (yaw: number) => {
         this.camYaw = yaw;

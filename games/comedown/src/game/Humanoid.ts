@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type CharacterStyle =
   | 'player'
@@ -26,6 +27,18 @@ interface Parts {
   hips: THREE.Object3D;
   extras: THREE.Object3D[];
   bodyBits: THREE.Object3D[];
+}
+
+const MAT_CACHE = new Map<string, THREE.MeshStandardMaterial>();
+
+function sharedMat(color: number, extras: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
+  const key = JSON.stringify([color, extras]);
+  const hit = MAT_CACHE.get(key);
+  if (hit) return hit;
+  const created = mat(color, extras);
+  created.userData.shared = true;
+  MAT_CACHE.set(key, created);
+  return created;
 }
 
 function markShared(geo: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -131,7 +144,7 @@ function box(
   const m = new THREE.Mesh(UNIT_BOX, material);
   m.scale.set(w, h, d);
   m.position.set(x, y, z);
-  m.castShadow = Math.min(w, h, d) >= 0.1;
+  m.castShadow = false;
   return m;
 }
 
@@ -142,7 +155,9 @@ export function disposeCharacter(root: THREE.Object3D): void {
     if (!mesh.isMesh) return;
     if (!mesh.geometry?.userData.shared) mesh.geometry?.dispose();
     const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    for (const material of list) materials.add(material);
+    for (const material of list) {
+      if (!material.userData.shared) materials.add(material);
+    }
   });
   for (const material of materials) material.dispose();
 }
@@ -160,7 +175,7 @@ function ball(
   const m = new THREE.Mesh(UNIT_SPHERE, material);
   m.scale.set(radius * sx, radius * sy, radius * sz);
   m.position.set(x, y, z);
-  m.castShadow = radius >= 0.06;
+  m.castShadow = false;
   return m;
 }
 
@@ -176,7 +191,7 @@ function limb(radius: number, length: number, material: THREE.Material, y: numbe
   }
   const m = new THREE.Mesh(geo, material);
   m.position.set(0, y, 0);
-  m.castShadow = radius >= 0.04;
+  m.castShadow = radius >= 0.045;
   return m;
 }
 
@@ -193,20 +208,37 @@ function hand(skin: THREE.Material, side: number): THREE.Group {
   return g;
 }
 
+function mergeRigid(group: THREE.Group): void {
+  const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const meshes: THREE.Mesh[] = [];
+  for (const child of [...group.children]) {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) continue;
+    mesh.updateMatrix();
+    const geo = mesh.geometry.clone();
+    geo.applyMatrix4(mesh.matrix);
+    const list = buckets.get(mesh.material) ?? [];
+    list.push(geo);
+    buckets.set(mesh.material, list);
+    meshes.push(mesh);
+  }
+  if (meshes.length < 2) return;
+  for (const mesh of meshes) group.remove(mesh);
+  for (const [material, geos] of buckets) {
+    const merged = geos.length === 1 ? geos[0]! : mergeGeometries(geos, false);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.castShadow = false;
+    group.add(mesh);
+  }
+}
+
 export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   const g = new THREE.Group();
   const look = LOOKS[style];
-  const cache = new Map<string, THREE.MeshStandardMaterial>();
-  const localMat = (color: number, extras: THREE.MeshStandardMaterialParameters = {}) => {
-    const key = JSON.stringify([color, extras]);
-    const hit = cache.get(key);
-    if (hit) return hit;
-    const created = mat(color, extras);
-    cache.set(key, created);
-    return created;
-  };
+  const localMat = (color: number, extras: THREE.MeshStandardMaterialParameters = {}) => sharedMat(color, extras);
   const skin = localMat(look.skin);
-  const shirt = localMat(look.shirt);
+  const shirt = style === 'dealer_face' ? mat(look.shirt) : localMat(look.shirt);
   const pants = localMat(look.pants);
   const hairMat = localMat(look.hair);
   const accent = localMat(look.accent, { metalness: look.metal ? 0.55 : 0.08, roughness: 0.42 });
@@ -225,7 +257,7 @@ export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   const hips = new THREE.Group();
   hips.position.set(0, 0.92, 0);
   g.add(hips);
-  hips.add(ball(0.145, look.skirt ? skin : pants, 0, 0.02, 0, 0.7, body * 1.08, 0.88));
+  hips.add(ball(0.145, look.skirt ? localMat(0x9a2e62) : pants, 0, 0.02, 0, 0.7, body * 1.08, 0.88));
 
   const torso = new THREE.Mesh(look.puff ? PUFF_GEO : look.skirt ? DRESS_GEO : TORSO_GEO, shirt);
   torso.scale.set(torsoW, look.puff ? 1.04 : 0.98, torsoD);
@@ -365,12 +397,12 @@ export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   };
 
   if (look.hood) {
-    addHead(ball(0.205, shirt, 0, 0.055, -0.11, 0.84, 1.1, 0.98));
+    addHead(ball(0.22, shirt, 0, 0.09, -0.04, 1.05, 1.12, 1.05));
     addHead(ball(0.125, shirt, 0, -0.13, -0.14, 0.78, 1.08, 0.82));
     addHead(ball(0.075, shirt, -0.135, -0.02, -0.045, 1.2, 0.72, 0.72));
     addHead(ball(0.075, shirt, 0.135, -0.02, -0.045, 1.2, 0.72, 0.72));
   } else if (!look.hat) {
-    addHead(ball(headR * 1.08, hairMat, 0, 0.08, -0.03, 0.62, 1.06, 1.02));
+    addHead(ball(headR * 1.14, hairMat, 0, 0.1, -0.02, 0.86, 1.08, 1.04));
     addHead(ball(0.062, hairMat, -0.1, -0.005, -0.03, 1.25, 0.85, 0.85));
     addHead(ball(0.062, hairMat, 0.1, -0.005, -0.03, 1.25, 0.85, 0.85));
     if (style === 'buyer') {
@@ -387,15 +419,15 @@ export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   }
 
   if (look.hat === 'cap') {
-    addHead(ball(0.168, accent, 0, 0.105, -0.012, 0.36, 1.04, 1.02));
-    addHead(box(0.15, 0.02, 0.13, accent, 0, 0.058, 0.135));
+    addHead(ball(0.19, accent, 0, 0.15, -0.012, 0.55, 1.08, 1.06));
+    addHead(box(0.15, 0.02, 0.13, accent, 0, 0.1, 0.15));
   } else if (look.hat === 'beanie') {
     addHead(ball(0.196, accent, 0, 0.1, -0.01, 0.78, 1.1, 1.08));
     addHead(ball(0.038, accent, 0, 0.2, -0.006));
     addHead(box(0.24, 0.04, 0.22, accent, 0, 0.02, 0.01));
   } else if (look.hat === 'cop') {
-    addHead(ball(0.178, localMat(0x121820), 0, 0.12, -0.012, 0.32, 1.06, 1.02));
-    addHead(box(0.21, 0.022, 0.12, localMat(0x121820), 0, 0.068, 0.125));
+    addHead(ball(0.2, localMat(0x121820), 0, 0.16, -0.012, 0.52, 1.08, 1.04));
+    addHead(box(0.21, 0.022, 0.12, localMat(0x121820), 0, 0.11, 0.14));
     addHead(box(0.052, 0.034, 0.018, localMat(0xd4af37, { metalness: 0.7 }), 0, 0.12, 0.15));
   }
 
@@ -417,8 +449,8 @@ export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
 
   if (look.skirt) {
     const skirt = new THREE.Mesh(SKIRT_GEO, localMat(0x9a2e62));
-    skirt.scale.set(body * 1.42, 1.28, body * 1.22);
-    skirt.position.set(0, 0.5, 0);
+    skirt.scale.set(body * 1.7, 1.34, body * 1.55);
+    skirt.position.set(0, 0.54, 0);
     add(skirt);
   }
 
@@ -439,6 +471,7 @@ export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   g.scale.setScalar(scale);
   const parts: Parts = { armL, armR, foreL, foreR, legL, legR, shinL, shinR, torso, head, headGroup, hips, extras, bodyBits };
   g.userData.restArmY = 1.44;
+  mergeRigid(headGroup);
   g.userData.parts = parts;
   g.userData.style = style;
   g.userData.idle = Math.random() * 10;
@@ -509,7 +542,14 @@ export function animateWalk(mesh: THREE.Group, t: number, moving: boolean, crouc
 
 export function attachWeaponMesh(holder: THREE.Group, weapon: string): void {
   const existing = holder.getObjectByName('weapon');
-  if (existing) holder.remove(existing);
+  if (existing) {
+    const mesh = existing as THREE.Mesh;
+    mesh.geometry?.dispose();
+    const material = mesh.material;
+    if (Array.isArray(material)) material.forEach((m) => m.dispose());
+    else material?.dispose();
+    existing.parent?.remove(existing);
+  }
   if (weapon === 'fists') return;
   let mesh: THREE.Mesh;
   if (weapon === 'bat') {
@@ -534,9 +574,12 @@ export function attachWeaponMesh(holder: THREE.Group, weapon: string): void {
     );
   }
   mesh.name = 'weapon';
-  mesh.position.set(0.42, 1.05, 0.18);
-  mesh.rotation.x = weapon === 'pistol' ? Math.PI / 2 : 0.4;
-  holder.add(mesh);
+  mesh.castShadow = false;
+  const parts = holder.userData.parts as { foreR?: THREE.Object3D } | undefined;
+  const hand = parts?.foreR ?? holder;
+  mesh.position.set(0.02, -0.28, 0.06);
+  mesh.rotation.x = weapon === 'pistol' ? Math.PI / 2 : 0.9;
+  hand.add(mesh);
 }
 
 const LOOKS: Record<

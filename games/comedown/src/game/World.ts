@@ -306,7 +306,7 @@ export class World {
     this.scene.add(pad);
 
     const hoop = this.mat(0x888888, { metalness: 0.7, roughness: 0.3 });
-    this.addBox(28, 1.6, -36.2, 0.12, 3.2, 0.12, hoop, false);
+    this.addBox(28, 1.6, -36.2, 0.28, 3.2, 0.28, hoop, true);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.04, 8, 16), hoop);
     rim.position.set(28, 3.05, -35.7);
     rim.rotation.x = Math.PI / 2;
@@ -314,8 +314,8 @@ export class World {
     this.addBox(28, 3.4, -36.3, 1.4, 0.9, 0.08, this.mat(0xdddddd), false);
 
     const dead = this.mat(0x2a2218);
-    this.addBox(22, 1.4, -28, 0.3, 2.8, 0.3, dead, false);
-    this.addBox(34, 1.1, -26, 0.25, 2.2, 0.25, dead, false);
+    this.addBox(22, 1.4, -28, 0.3, 2.8, 0.3, dead, true);
+    this.addBox(34, 1.1, -26, 0.25, 2.2, 0.25, dead, true);
   }
 
   private buildScrapyard(): void {
@@ -364,7 +364,7 @@ export class World {
 
     const carBody = this.mat(0x3a2820, { metalness: 0.4, roughness: 0.65 });
     this.addBox(32, 0.55, 8, 3.6, 0.9, 1.6, carBody, true);
-    this.addBox(32, 1.15, 8, 2.2, 0.6, 1.5, this.mat(0x1a1c20, { metalness: 0.3 }), false);
+    this.addBox(32, 1.15, 8, 2.2, 0.6, 1.5, this.mat(0x1a1c20, { metalness: 0.3 }), true);
     this.addBox(30.4, 0.28, 8.7, 0.5, 0.5, 0.18, this.mat(0x111111), false);
     this.addBox(33.6, 0.28, 8.7, 0.5, 0.5, 0.18, this.mat(0x111111), false);
   }
@@ -443,7 +443,7 @@ export class World {
     this.addBox(-6.2, 0.4, 6.2, 0.4, 0.8, 0.4, hydrant, true);
 
     const bench = this.mat(0x3a2a1c);
-    this.addBox(6.5, 0.4, -6.4, 1.8, 0.15, 0.5, bench, false);
+    this.addBox(8.4, 0.4, -6.4, 1.8, 0.15, 0.5, bench, true);
 
     // Burned car on main street edge
     this.addBox(-12, 0.5, 6.4, 3.4, 0.85, 1.5, this.mat(0x2a221c, { metalness: 0.35 }), true);
@@ -605,7 +605,7 @@ export class World {
     // Mid-rise courtyard blocks, photo-2 style, north-east of the park.
     this.addBuilding(48, -42, 8, 10, 14, 31);
     this.addBuilding(42, -28, 7, 8, 12, 32);
-    this.addBox(38, 0.7, -22, 0.12, 1.4, 10, this.mat(0x1a1a1a, { metalness: 0.5 }), true);
+    this.addBox(38.2, 0.7, -22, 0.32, 1.4, 10, this.mat(0x1a1a1a, { metalness: 0.5 }), true);
 
     const courtLight = new THREE.PointLight(0xffc080, 24, 26, 1.45);
     courtLight.position.set(34, 4.5, -24);
@@ -650,8 +650,8 @@ export class World {
     this.shoppingCart(4.5, 8.2);
     this.shoppingCart(-11, 14);
     this.addBox(-6, 0.18, 16, 1.8, 0.28, 1.1, this.mat(0x6a5a48), false);
-    this.addBox(19.2, 0.35, 6, 0.7, 0.7, 0.7, this.mat(0x1a1c18), false);
-    this.addBox(19.8, 0.28, 6.5, 0.55, 0.5, 0.55, this.mat(0x22241c), false);
+    this.addBox(19.2, 0.35, 6, 0.7, 0.7, 0.7, this.mat(0x1a1c18), true);
+    this.addBox(19.8, 0.28, 6.5, 0.55, 0.5, 0.55, this.mat(0x22241c), true);
     this.addBox(-3, 0.12, -7, 1.4, 0.22, 0.9, this.mat(0xc8c4b8, { roughness: 1 }), false);
     this.addBox(12, 0.1, 18, 1.6, 0.18, 1.1, this.mat(0xb8b4aa, { roughness: 1 }), false);
     this.addBox(33, 0.1, -24, 2.2, 0.16, 1.4, this.mat(0xc4c0b4, { roughness: 1 }), false);
@@ -761,7 +761,7 @@ export class World {
 
   private parkedCar(x: number, z: number, color: number, busted: boolean): void {
     this.addBox(x, 0.45, z, 3.2, 0.7, 1.45, this.mat(color, { metalness: 0.35, roughness: 0.55 }), true);
-    this.addBox(x, 0.95, z, 1.8, 0.5, 1.35, this.mat(busted ? 0x1a1c20 : 0x243040, { metalness: 0.3 }), false);
+    this.addBox(x, 0.95, z, 1.8, 0.5, 1.35, this.mat(busted ? 0x1a1c20 : 0x243040, { metalness: 0.3 }), true);
     if (busted) this.addBox(x + 1.2, 0.7, z, 0.4, 0.2, 1.2, this.mat(0x1a120c), false);
   }
 
