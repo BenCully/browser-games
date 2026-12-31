@@ -13,6 +13,10 @@ const games = readdirSync(gamesRoot)
   })
   .sort();
 
+if (games.length === 0) {
+  throw new Error('No buildable games found under games/');
+}
+
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 cpSync(resolve(root, 'index.html'), resolve(outDir, 'index.html'));
@@ -22,7 +26,11 @@ if (existsSync(og)) cpSync(og, resolve(outDir, 'og.jpg'));
 
 for (const name of games) {
   const gameDir = resolve(gamesRoot, name);
-  const install = existsSync(resolve(gameDir, 'package-lock.json')) ? 'npm ci' : 'npm install';
+  const hasLock = existsSync(resolve(gameDir, 'package-lock.json'));
+  if (process.env.CI && !hasLock) {
+    throw new Error(`${name} is missing package-lock.json`);
+  }
+  const install = hasLock ? 'npm ci' : 'npm install';
   execSync(install, { cwd: gameDir, stdio: 'inherit' });
   execSync('npm run build', { cwd: gameDir, stdio: 'inherit' });
 

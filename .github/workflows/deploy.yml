@@ -5,17 +5,23 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  id-token: write
-  contents: read
+permissions: {}
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: lts/*
           cache: npm
@@ -24,7 +30,27 @@ jobs:
       - name: Build hub and games
         run: npm ci && npm run build
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: site
+          path: dist
+
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: arn:aws:iam::147630197635:role/browser-games-deploy
           aws-region: us-east-1
@@ -34,24 +60,41 @@ jobs:
           set -euo pipefail
           bucket="browser-games-site-147630197635"
 
-          # Upload the tree and drop files that are no longer in dist.
-          aws s3 sync dist "s3://${bucket}" --delete --cache-control "no-cache"
+          test -s dist/index.html
+          test -n "$(find dist/games -type f -print -quit)"
 
-          # Hashed Vite assets can be cached forever. cp rewrites Cache-Control
-          # even when the object bytes did not change.
-          while IFS= read -r dir; do
-            rel="${dir#dist/}"
-            aws s3 cp "dist/${rel}" "s3://${bucket}/${rel}" --recursive \
-              --cache-control "public, max-age=31536000, immutable"
-          done < <(find dist -type d -name assets)
+          # New hashed bundles go up before HTML so a fresh page never points at a missing file.
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "*" \
+            --include "assets/*" \
+            --include "*/assets/*" \
+            --cache-control "public, max-age=31536000, immutable"
 
-          # HTML and manifests must revalidate on every visit.
-          aws s3 cp dist "s3://${bucket}" --recursive \
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "assets/*" \
+            --exclude "*/assets/*" \
+            --exclude "*.html" \
+            --exclude "manifest.json" \
+            --exclude "*/manifest.json" \
+            --cache-control "no-cache"
+
+          aws s3 sync dist "s3://${bucket}" \
             --exclude "*" \
             --include "*.html" \
             --include "manifest.json" \
             --include "*/manifest.json" \
             --cache-control "no-cache"
+
+          # Drop remote objects that are no longer in dist, after the new tree is uploaded.
+          # An empty bucket makes `aws s3 ls` exit 1 with no output.
+          listing="$(aws s3 ls "s3://${bucket}" --recursive || true)"
+          if [ -n "${listing}" ]; then
+            printf '%s\n' "${listing}" | while read -r _date _time _size key; do
+              if [ ! -e "dist/${key}" ]; then
+                aws s3 rm "s3://${bucket}/${key}"
+              fi
+            done
+          fi
 
       - name: Invalidate CloudFront
         env:
