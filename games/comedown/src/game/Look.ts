@@ -260,9 +260,16 @@ function makeGradient(): THREE.DataTexture {
 export interface GameSettings {
   gfx: GfxMode;
   profanity: boolean;
+  touchSens: number;
 }
 
 const SETTINGS_KEY = 'comedown_settings_v1';
+
+export function clampTouchSens(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return 1;
+  return Math.min(2, Math.max(0.5, Math.round(n * 10) / 10));
+}
 
 export function loadSettings(): GameSettings {
   try {
@@ -270,12 +277,12 @@ export function loadSettings(): GameSettings {
     const mobile =
       typeof window !== 'undefined' &&
       (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
-    if (!raw) return { gfx: mobile ? 'low' : 'full', profanity: true };
+    if (!raw) return { gfx: mobile ? 'low' : 'full', profanity: true, touchSens: 1 };
     const data = JSON.parse(raw) as Partial<GameSettings>;
     const gfx = data.gfx === 'low' || data.gfx === 'off' ? data.gfx : 'full';
-    return { gfx, profanity: data.profanity !== false };
+    return { gfx, profanity: data.profanity !== false, touchSens: clampTouchSens(data.touchSens ?? 1) };
   } catch {
-    return { gfx: 'full', profanity: true };
+    return { gfx: 'full', profanity: true, touchSens: 1 };
   }
 }
 

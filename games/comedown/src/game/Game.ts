@@ -80,6 +80,7 @@ export class Game {
     this.ui = new UI(uiRoot);
     this.input = new Input(canvas);
     this.touch = new TouchControls(uiRoot, this.input);
+    this.touch.setSensitivity(this.settings.touchSens);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 180);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -164,10 +165,18 @@ export class Game {
       this.ui.showSettings(this.settings, this.mode === 'pause' || this.controlsFromPause);
     };
     this.ui.onSettingsChange = (next) => {
+      const gfxChanged = next.gfx !== this.settings.gfx;
       this.settings = next;
       saveSettings(next);
-      this.look.setMode(next.gfx);
-      this.resize();
+      this.touch.setSensitivity(next.touchSens);
+      if (gfxChanged) {
+        this.look.setMode(next.gfx);
+        this.resize();
+      }
+    };
+    this.touch.onModeChange = () => {
+      this.mobile = this.touch.armed;
+      if (this.mode === 'play') this.captureLook();
     };
   }
 
@@ -200,7 +209,7 @@ export class Game {
     this.syncWorldAudio();
     this.ui.hideOverlay();
     this.ui.showHud(true);
-    this.input.requestLock();
+    this.captureLook();
     this.audio.sfxUi();
     this.say(null, 'player_greet', 'player');
     this.ui.toastMsg('HP is the high. Find a corner.');
@@ -368,6 +377,17 @@ export class Game {
     this.mode = 'play';
     this.syncWorldAudio();
     this.ui.hideOverlay();
+    this.captureLook();
+  }
+
+  private captureLook(): void {
+    if (this.touch.armed) {
+      this.input.exitLock();
+      this.input.lookFallback = false;
+      this.input.touchPlay = true;
+      return;
+    }
+    this.input.touchPlay = false;
     this.input.requestLock();
   }
 
@@ -585,29 +605,33 @@ export class Game {
 
   private promptText(): string | null {
     const it = this.nearestInteractable();
+    let text: string | null = null;
     if (it) {
-      if (it.kind === 'scrap') return 'F  Grab scrap';
-      if (it.kind === 'weapon') return `F  Pick up ${WEAPONS[it.weapon!].name}`;
-      if (it.kind === 'cash') return 'F  Pocket cash';
-      if (it.kind === 'store') return it.taken ? null : 'F  Stick up the corner store';
-      if (it.kind === 'scrapyard') return 'F  Sell scrap';
-      if (it.kind === 'stash') return 'F  Stash spot';
-      if (it.kind === 'skate') return 'F  Pick up skateboard';
-      if (it.kind === 'gunshop') return 'F  Talk to Clip Joint';
-      if (it.kind === 'bodega') return 'F  Shop Owl Mart';
-      if (it.kind === 'traphouse') return 'F  Talk in the back room';
-      if (it.kind === 'barber') return 'F  Sit for a fade';
-      if (it.kind === 'drop') return 'F  Grab dropped cash';
+      if (it.kind === 'scrap') text = 'F  Grab scrap';
+      else if (it.kind === 'weapon') text = `F  Pick up ${WEAPONS[it.weapon!].name}`;
+      else if (it.kind === 'cash') text = 'F  Pocket cash';
+      else if (it.kind === 'store') text = it.taken ? null : 'F  Stick up the corner store';
+      else if (it.kind === 'scrapyard') text = 'F  Sell scrap';
+      else if (it.kind === 'stash') text = 'F  Stash spot';
+      else if (it.kind === 'skate') text = 'F  Pick up skateboard';
+      else if (it.kind === 'gunshop') text = 'F  Talk to Clip Joint';
+      else if (it.kind === 'bodega') text = 'F  Shop Owl Mart';
+      else if (it.kind === 'traphouse') text = 'F  Talk in the back room';
+      else if (it.kind === 'barber') text = 'F  Sit for a fade';
+      else if (it.kind === 'drop') text = 'F  Grab dropped cash';
+    } else {
+      const npc = this.nearestNpc();
+      if (npc) {
+        if (npc.role === 'dealer_face' && !npc.revealed) text = 'F  Talk to the corner';
+        else if (npc.role === 'buyer') {
+          text = this.perk('gang') > 0 && !npc.recruited ? 'F  Sell product · R  Recruit' : 'F  Sell product';
+        } else if (npc.recruited) text = 'F  Talk · R  Crew orders';
+        else if (this.perk('gang') > 0 && npc.role === 'wanderer') text = 'F  Talk · R  Recruit';
+        else text = 'F  Talk';
+      }
     }
-    const npc = this.nearestNpc();
-    if (!npc) return null;
-    if (npc.role === 'dealer_face' && !npc.revealed) return 'F  Talk to the corner';
-    if (npc.role === 'buyer') {
-      return this.perk('gang') > 0 && !npc.recruited ? 'F  Sell product · R  Recruit' : 'F  Sell product';
-    }
-    if (npc.recruited) return 'F  Talk · R  Crew orders';
-    if (this.perk('gang') > 0 && npc.role === 'wanderer') return 'F  Talk · R  Recruit';
-    return 'F  Talk';
+    if (!text || !this.touch.armed) return text;
+    return text.replace(/^F  /, '').replace(/ · R  /g, ' · CREW ');
   }
 
   private interact(): void {
@@ -682,7 +706,7 @@ export class Game {
       this.player.setBoard(true, this.scene);
       this.save.hasBoard = true;
       this.audio.sfxPickup();
-      this.ui.toastMsg('Board acquired. Press B to ride.');
+      this.ui.toastMsg(this.touch.armed ? 'Board acquired. Tap SK8 to ride.' : 'Board acquired. Press B to ride.');
       return;
     }
     if (it.kind === 'drop') {
@@ -881,7 +905,7 @@ export class Game {
       this.sayNpc(npc, 'deal');
       this.say(null, 'player_deal', 'player');
       this.addXp(12);
-      this.ui.toastMsg('Bought product. Press X to use.');
+      this.ui.toastMsg(this.touch.armed ? 'Bought product. Tap USE to take it.' : 'Bought product. Press X to use.');
       this.resume();
       return;
     }
@@ -1774,6 +1798,14 @@ export class Game {
     this.frameDt = dt;
     this.input.gameplay = this.mode === 'play';
     this.touch.sync(this.mode === 'play');
+    this.input.touchPlay = this.touch.armed && this.mode === 'play';
+    if (this.mode === 'play') {
+      this.touch.setPlayState({
+        prompt: this.promptText(),
+        hasBoard: this.player.hasBoard,
+        skating: this.player.skating,
+      });
+    }
     this.syncWorldAudio();
     this.time += dt;
     this.world.update(dt, this.time);
@@ -1982,6 +2014,7 @@ export class Game {
         z: this.player.z,
         grounded: this.player.grounded,
         cam: { x: this.camera.position.x, y: this.camera.position.y, z: this.camera.position.z },
+        camYaw: this.camYaw,
         crouching: this.player.crouching,
         stamina: this.player.stamina,
         skating: this.player.skating,
