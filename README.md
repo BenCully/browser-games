@@ -10,7 +10,7 @@ A dump for browser games — each game lives in its own folder under `games/`.
 
 ## Quick start
 
-Open the hub page (`index.html`) in a browser, then launch a game from its folder:
+Play COMEDOWN from its folder during development:
 
 ```bash
 cd games/comedown
@@ -18,7 +18,16 @@ npm install
 npm run dev
 ```
 
-Then open the URL Vite prints (usually `http://localhost:5173`). The hub link to `games/comedown/` works after that game has been built and is being served; for local play, use the Vite URL.
+Then open the URL Vite prints (usually `http://localhost:5173`).
+
+Build the static hub and game for any host:
+
+```bash
+npm run build
+npm run preview
+```
+
+That writes `dist/` with the hub at `/` and the playable game at `/games/comedown/`. Asset paths are relative, so the same build works under any URL prefix.
 
 ## Contributing
 
