@@ -27,43 +27,61 @@ const PROFILES: Record<string, VoiceProfile> = {
 let unlocked = false;
 let ctx: AudioContext | null = null;
 let manifest: Record<string, ClipInfo> | null = null;
+let manifestLoad: Promise<void> | null = null;
 let current: AudioBufferSourceNode | null = null;
+let crackle: AudioBufferSourceNode | null = null;
+let speakSeq = 0;
 const buffers = new Map<string, AudioBuffer>();
+const bufferLoads = new Map<string, Promise<AudioBuffer | null>>();
+const liveNodes: AudioNode[] = [];
 
 export function unlockSpeech(): void {
   unlocked = true;
   if (!ctx) ctx = new AudioContext();
   if (ctx.state === 'suspended') void ctx.resume();
-  if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.getVoices();
+  if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
   void loadManifest();
 }
 
 async function loadManifest(): Promise<void> {
   if (manifest) return;
-  try {
-    const res = await fetch('./voices/manifest.json');
-    if (!res.ok) return;
-    manifest = (await res.json()) as Record<string, ClipInfo>;
-  } catch {
-    manifest = {};
-  }
+  if (manifestLoad) return manifestLoad;
+  manifestLoad = (async () => {
+    try {
+      const res = await fetch('./voices/manifest.json');
+      if (!res.ok) return;
+      manifest = (await res.json()) as Record<string, ClipInfo>;
+    } catch {
+      // Leave manifest unset so a later line can retry.
+    } finally {
+      manifestLoad = null;
+    }
+  })();
+  return manifestLoad;
 }
 
 async function loadBuffer(file: string): Promise<AudioBuffer | null> {
   if (!ctx) return null;
   const hit = buffers.get(file);
   if (hit) return hit;
-  try {
-    const res = await fetch(`./${file}`);
-    if (!res.ok) return null;
-    const raw = await res.arrayBuffer();
-    const buf = await ctx.decodeAudioData(raw.slice(0));
-    buffers.set(file, buf);
-    return buf;
-  } catch {
-    return null;
-  }
+  const pending = bufferLoads.get(file);
+  if (pending) return pending;
+  const load = (async () => {
+    try {
+      const res = await fetch(`./${file}`);
+      if (!res.ok) return null;
+      const raw = await res.arrayBuffer();
+      const buf = await ctx!.decodeAudioData(raw.slice(0));
+      buffers.set(file, buf);
+      return buf;
+    } catch {
+      return null;
+    } finally {
+      bufferLoads.delete(file);
+    }
+  })();
+  bufferLoads.set(file, load);
+  return load;
 }
 
 function makeCrackle(audio: AudioContext, dest: AudioNode): void {
@@ -83,23 +101,37 @@ function makeCrackle(audio: AudioContext, dest: AudioNode): void {
   bp.connect(g);
   g.connect(dest);
   src.start();
-  window.setTimeout(() => {
+  crackle = src;
+  liveNodes.push(src, bp, g);
+}
+
+function disconnectLive(): void {
+  for (const node of liveNodes) {
     try {
-      src.stop();
+      node.disconnect();
     } catch {
-      // already stopped
+      // already disconnected
     }
-  }, 6000);
+  }
+  liveNodes.length = 0;
 }
 
 function playClip(buffer: AudioBuffer, fx: string): void {
   if (!ctx) return;
   stopSpeaking();
+  if (ctx.state === 'suspended') void ctx.resume();
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   const gain = ctx.createGain();
-  gain.gain.value = 1.35;
+  gain.gain.value = 0.95;
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -2;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.12;
   let node: AudioNode = src;
+  liveNodes.push(src, gain, limiter);
 
   if (fx === 'cop' || fx === 'undercover') {
     const bp = ctx.createBiquadFilter();
@@ -108,6 +140,7 @@ function playClip(buffer: AudioBuffer, fx: string): void {
     bp.Q.value = 0.8;
     node.connect(bp);
     node = bp;
+    liveNodes.push(bp);
     makeCrackle(ctx, gain);
   }
 
@@ -120,6 +153,7 @@ function playClip(buffer: AudioBuffer, fx: string): void {
     wobble.connect(depth);
     depth.connect(src.playbackRate);
     wobble.start();
+    liveNodes.push(wobble, depth);
     src.onended = () => {
       try {
         wobble.stop();
@@ -129,16 +163,16 @@ function playClip(buffer: AudioBuffer, fx: string): void {
     };
   }
 
-  // Cheap street slap: dry plus a short filtered delay.
   const delay = ctx.createDelay();
   delay.delayTime.value = 0.085;
   const fb = ctx.createGain();
   fb.gain.value = 0.18;
   const wet = ctx.createGain();
-  wet.gain.value = 0.22;
+  wet.gain.value = 0.18;
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
   lp.frequency.value = 2400;
+  liveNodes.push(delay, fb, wet, lp);
 
   node.connect(gain);
   node.connect(delay);
@@ -146,10 +180,24 @@ function playClip(buffer: AudioBuffer, fx: string): void {
   lp.connect(fb);
   fb.connect(delay);
   lp.connect(wet);
-  gain.connect(ctx.destination);
-  wet.connect(ctx.destination);
+  gain.connect(limiter);
+  wet.connect(limiter);
+  limiter.connect(ctx.destination);
   src.start();
   current = src;
+  src.addEventListener('ended', () => {
+    if (current !== src) return;
+    current = null;
+    if (crackle) {
+      try {
+        crackle.stop();
+      } catch {
+        // ignore
+      }
+      crackle = null;
+    }
+    disconnectLive();
+  });
 }
 
 function speakFallback(text: string, profileKey: string): void {
@@ -169,21 +217,25 @@ function speakFallback(text: string, profileKey: string): void {
 
 export function speak(text: string, profileKey = 'civilian'): void {
   if (!unlocked) return;
+  const seq = ++speakSeq;
   void (async () => {
     await loadManifest();
+    if (seq !== speakSeq) return;
     const clip = manifest?.[text];
     if (clip && ctx) {
       const buf = await loadBuffer(clip.file);
+      if (seq !== speakSeq) return;
       if (buf) {
         playClip(buf, clip.fx);
         return;
       }
     }
-    speakFallback(text, profileKey);
+    if (seq === speakSeq) speakFallback(text, profileKey);
   })();
 }
 
 export function stopSpeaking(): void {
+  speakSeq += 1;
   if (current) {
     try {
       current.stop();
@@ -192,5 +244,14 @@ export function stopSpeaking(): void {
     }
     current = null;
   }
+  if (crackle) {
+    try {
+      crackle.stop();
+    } catch {
+      // ignore
+    }
+    crackle = null;
+  }
+  disconnectLive();
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 }

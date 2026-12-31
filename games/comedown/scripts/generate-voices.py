@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -14,8 +15,8 @@ import soundfile as sf
 ROOT = Path(__file__).resolve().parents[1]
 LINES_TS = ROOT / "src/data/lines.ts"
 OUT = ROOT / "public/voices"
-MODEL = Path("/tmp/kokoro/kokoro-v1.0.onnx")
-VOICES = Path("/tmp/kokoro/voices-v1.0.bin")
+MODEL = Path(os.environ.get("KOKORO_MODEL", "/tmp/kokoro/kokoro-v1.0.onnx"))
+VOICES = Path(os.environ.get("KOKORO_VOICES", "/tmp/kokoro/voices-v1.0.bin"))
 
 # pool -> (kokoro voice, speed, runtime fx)
 POOL_VOICE = {
@@ -79,6 +80,8 @@ def main() -> None:
         for key, lines in clean.items():
             pools[f"clean_{key}"] = lines
     OUT.mkdir(parents=True, exist_ok=True)
+    for old in list(OUT.glob("*.ogg")) + list(OUT.glob("*.mp3")):
+        old.unlink()
     kokoro = Kokoro(str(MODEL), str(VOICES))
     manifest: dict[str, dict] = {}
     idx = 0
@@ -86,10 +89,12 @@ def main() -> None:
         voice_key = pool[6:] if pool.startswith("clean_") else pool
         voice, speed, fx = POOL_VOICE[voice_key]
         for i, text in enumerate(lines):
+            if text in manifest:
+                continue
             idx += 1
             stem = f"{pool}_{i:02d}"
             wav = OUT / f"{stem}.wav"
-            ogg = OUT / f"{stem}.ogg"
+            mp3 = OUT / f"{stem}.mp3"
             samples, sr = kokoro.create(text, voice=voice, speed=speed, lang="en-us")
             sf.write(wav, samples, sr)
             subprocess.check_call(
@@ -100,18 +105,22 @@ def main() -> None:
                     str(wav),
                     "-af",
                     "loudnorm=I=-12:TP=-1.2:LRA=7",
+                    "-ar",
+                    "24000",
+                    "-ac",
+                    "1",
                     "-c:a",
-                    "libvorbis",
-                    "-q:a",
-                    "4",
-                    str(ogg),
+                    "libmp3lame",
+                    "-b:a",
+                    "64k",
+                    str(mp3),
                 ],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
             wav.unlink()
-            manifest[text] = {"file": f"voices/{stem}.ogg", "fx": fx, "pool": pool}
-            print(f"{idx:03d} {stem} {ogg.stat().st_size}b")
+            manifest[text] = {"file": f"voices/{stem}.mp3", "fx": fx, "pool": pool}
+            print(f"{idx:03d} {stem} {mp3.stat().st_size}b")
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     print("clips", len(manifest))
 

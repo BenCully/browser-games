@@ -301,8 +301,9 @@ export const CLEAN_LINES: LinePool = {
 };
 
 export function pickLine(key: keyof typeof LINES | string, profanity = true): string {
-  const dirty = LINES[key] ?? LINES.civilian_bark;
-  const clean = CLEAN_LINES[key];
-  const pool = !profanity && clean && clean.length === dirty.length ? clean : dirty;
+  const effectiveKey = key in LINES ? key : 'civilian_bark';
+  const dirty = LINES[effectiveKey]!;
+  const clean = CLEAN_LINES[effectiveKey];
+  const pool = !profanity && clean?.length ? clean : dirty;
   return pool[Math.floor(Math.random() * pool.length)]!;
 }

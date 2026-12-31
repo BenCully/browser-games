@@ -120,6 +120,7 @@ export class TapeLook {
   private postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private material: THREE.ShaderMaterial;
   private gradient: THREE.DataTexture;
+  private toonCache = new WeakMap<THREE.Material, THREE.MeshToonMaterial>();
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     this.renderer = renderer;
@@ -128,6 +129,7 @@ export class TapeLook {
     this.gradient = makeGradient();
     const depth = new THREE.DepthTexture(1, 1);
     this.target = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType,
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
       depthTexture: depth,
@@ -191,6 +193,8 @@ export class TapeLook {
       maybeToon.gradientMap = this.gradient;
       return maybeToon;
     }
+    const cached = this.toonCache.get(material);
+    if (cached) return cached;
     const src = material as THREE.MeshStandardMaterial;
     if (!src.isMeshStandardMaterial) return material;
     const toon = new THREE.MeshToonMaterial({
@@ -202,11 +206,16 @@ export class TapeLook {
       transparent: src.transparent,
       opacity: src.opacity,
     });
+    this.toonCache.set(material, toon);
     src.dispose();
     return toon;
   }
 
   resize(width: number, height: number): void {
+    if (this.mode === 'off') {
+      this.target.setSize(1, 1);
+      return;
+    }
     const scale = this.mode === 'full' ? 0.78 : this.mode === 'low' ? 0.9 : 1;
     const w = Math.max(2, Math.floor(width * scale));
     const h = Math.max(2, Math.floor(height * scale));
@@ -220,7 +229,7 @@ export class TapeLook {
       this.renderer.render(this.scene, this.camera);
       return;
     }
-    this.material.uniforms.uTime.value = time;
+    this.material.uniforms.uTime.value = time % 1000;
     this.material.uniforms.tColor.value = this.target.texture;
     this.material.uniforms.tDepth.value = this.target.depthTexture;
     this.renderer.setRenderTarget(this.target);
@@ -259,5 +268,9 @@ export function loadSettings(): GameSettings {
 }
 
 export function saveSettings(settings: GameSettings): void {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Private mode and blocked storage should not break the settings UI.
+  }
 }

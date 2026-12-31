@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { dist2, resolveWorld, type AABB } from './Collision';
-import { animateWalk, createCharacter } from './Humanoid';
+import { animateWalk, createCharacter, disposeCharacter } from './Humanoid';
 import type { DealerTruth, NpcRole, WeaponId } from './types';
 
 export type NpcState = 'wander' | 'idle' | 'flee' | 'chase' | 'fight' | 'down' | 'follow' | 'work';
@@ -104,6 +104,7 @@ export class NPC {
   }
 
   restyle(scene: THREE.Scene): void {
+    disposeCharacter(this.mesh);
     scene.remove(this.mesh);
     this.mesh = createCharacter(this.role, this.role === 'cop_patrol' ? 1.05 : 1);
     scene.add(this.mesh);
@@ -115,7 +116,7 @@ export class NPC {
     this.mesh.rotation.y = this.yaw;
     this.mesh.visible = this.state !== 'down' || this.downTimer > 0;
     if (this.state === 'down') this.mesh.rotation.z = Math.PI / 2;
-    else if (this.role !== 'buyer') this.mesh.rotation.z = 0;
+    else this.mesh.rotation.z = this.role === 'buyer' ? 0.04 : 0;
   }
 
   pickWander(bounds: { min: number; max: number }): void {

@@ -47,6 +47,18 @@ function box(
   return m;
 }
 
+export function disposeCharacter(root: THREE.Object3D): void {
+  const materials = new Set<THREE.Material>();
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry?.dispose();
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of list) materials.add(material);
+  });
+  for (const material of materials) material.dispose();
+}
+
 export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   const g = new THREE.Group();
   const look = LOOKS[style];

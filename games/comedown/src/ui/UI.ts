@@ -59,6 +59,9 @@ export class UI {
   onShowSettings: (() => void) | null = null;
   onSettingsChange: ((settings: GameSettings) => void) | null = null;
   private tape: HTMLElement | null = null;
+  private tapeTimeEl: HTMLElement | null = null;
+  private lastTapeSec = -1;
+  private lastTapeVisible = false;
   private settingsFromPause = false;
   private settingsState: GameSettings = { gfx: 'full', profanity: true };
 
@@ -106,17 +109,20 @@ export class UI {
     this.xpVal = root.querySelector('#xp-val')!;
     this.meta = root.querySelector('#meta')!;
     this.tape = root.querySelector('#tape')!;
+    this.tapeTimeEl = root.querySelector('#tape-time');
   }
 
   setTapeTime(seconds: number, visible: boolean): void {
     if (!this.tape) return;
-    this.tape.classList.toggle('visible', visible);
     const s = Math.floor(seconds);
+    if (s === this.lastTapeSec && visible === this.lastTapeVisible) return;
+    this.lastTapeSec = s;
+    this.lastTapeVisible = visible;
+    this.tape.classList.toggle('visible', visible);
     const hh = String(Math.floor(s / 3600)).padStart(2, '0');
     const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
     const ss = String(s % 60).padStart(2, '0');
-    const el = this.tape.querySelector('#tape-time');
-    if (el) el.textContent = `${hh}:${mm}:${ss}`;
+    if (this.tapeTimeEl) this.tapeTimeEl.textContent = `${hh}:${mm}:${ss}`;
   }
 
   showHud(on: boolean): void {

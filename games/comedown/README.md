@@ -53,4 +53,4 @@ Progress autosaves to `localStorage`.
 
 Three.js + TypeScript + Vite. No install beyond Node for local dev.
 
-Voice clips in `public/voices/` were generated offline with Kokoro TTS (Apache-2.0). Runtime playback adds street slap, cop radio crackle, and a slight fiend pitch wobble. If a clip is missing, the game falls back to the Web Speech API.
+Voice clips in `public/voices/` were generated offline with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) v1.0 (Apache-2.0) through `kokoro-onnx`. Runtime playback adds street slap, cop radio crackle, and a slight fiend pitch wobble. If a clip is missing, the game falls back to the Web Speech API. Regenerate clips with `scripts/generate-voices.py`; set `KOKORO_MODEL` and `KOKORO_VOICES` if the model files are not in `/tmp/kokoro`.

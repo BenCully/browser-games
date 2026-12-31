@@ -29,6 +29,7 @@ export class World {
   stashMarker: THREE.Object3D | null = null;
   train: THREE.Group | null = null;
   private trainT = 0;
+  private steam: THREE.Mesh | null = null;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -583,9 +584,8 @@ export class World {
   }
 
   private dressStreet(): void {
-    const brick = this.mat(0x6e3c30, { roughness: 0.94 });
     // Mid-rise courtyard blocks, photo-2 style, north-east of the park.
-    this.addBuilding(34, -34, 8, 10, 14, 31);
+    this.addBuilding(48, -42, 8, 10, 14, 31);
     this.addBuilding(42, -28, 7, 8, 12, 32);
     this.addBox(38, 0.7, -22, 0.12, 1.4, 10, this.mat(0x1a1a1a, { metalness: 0.5 }), true);
 
@@ -600,9 +600,9 @@ export class World {
     this.addBox(30.5, 2.35, -20.5, 1.8, 0.2, 1.8, this.mat(0x22262c), false);
 
     // Ghost ads and shop signs on the west brick row.
-    this.wallSign(-14.05, 3.4, -22, 'SELL  BUY  LOANS', 0xf0e2b0, 0x3a2010, Math.PI / 2);
-    this.wallSign(-14.05, 2.2, -18.5, 'PAWN', 0xffe08a, 0x5a1010, Math.PI / 2);
-    this.wallSign(14.05, 3.6, -22, 'HOTEL', 0xfff2c8, 0x1a2840, -Math.PI / 2);
+    this.wallSign(-13.92, 3.4, -22, 'SELL  BUY  LOANS', 0xf0e2b0, 0x3a2010, Math.PI / 2);
+    this.wallSign(-13.92, 2.2, -18.5, 'PAWN', 0xffe08a, 0x5a1010, Math.PI / 2);
+    this.wallSign(13.92, 3.6, -22, 'HOTEL', 0xfff2c8, 0x1a2840, -Math.PI / 2);
     this.neonSign(10, 5.1, 5.7, 'PAYDAY', 0x39ff88);
 
     // Awnings, AC units, fire-escape clutter.
@@ -621,9 +621,9 @@ export class World {
     // Parked and busted cars.
     this.parkedCar(-8, 6.6, 0x2a3038, false);
     this.parkedCar(6, -6.5, 0x4a2020, false);
-    this.parkedCar(36, -30, 0x2a2a28, true);
-    this.parkedCar(40, -32, 0x3a3428, false);
-    this.parkedCar(-28, 30, 0x3a2820, true);
+    this.parkedCar(36, -22, 0x2a2a28, true);
+    this.parkedCar(46, -16, 0x3a3428, false);
+    this.parkedCar(-12, 32, 0x3a2820, true);
 
     // Dumpsters, carts, mattresses, bags, snow, carts.
     this.addBox(5.5, 0.7, 9.5, 1.6, 1.3, 1.1, this.mat(0x2a4a32), true);
@@ -642,8 +642,8 @@ export class World {
     this.bareTree(24, -26);
     this.bareTree(36, -22);
     this.bareTree(-18, 24);
-    this.wallSign(-21.9, 1.6, 10.05, 'TAG', 0xff4d8d, 0x1a1018, 0);
-    this.wallSign(8.05, 1.8, 14, 'OBK', 0x7dffb3, 0x101410, Math.PI / 2);
+    this.wallSign(-22, 1.6, 14.08, 'TAG', 0xff4d8d, 0x1a1018, 0);
+    this.wallSign(12.08, 1.8, 14, 'OBK', 0x7dffb3, 0x101410, Math.PI / 2);
     for (let i = 0; i < 16; i++) {
       const litter = new THREE.Mesh(
         new THREE.PlaneGeometry(0.25 + Math.random() * 0.3, 0.18),
@@ -683,16 +683,13 @@ export class World {
       bird.position.set(-2 + i * 0.35, 0.12, 3.2);
       this.scene.add(bird);
     }
-    const steam = new THREE.Mesh(
+    this.steam = new THREE.Mesh(
       new THREE.SphereGeometry(0.35, 8, 8),
       new THREE.MeshStandardMaterial({ color: 0xc8d0d8, transparent: true, opacity: 0.28, roughness: 1 }),
     );
-    steam.position.set(2.2, 0.5, -2);
-    steam.name = 'steam';
-    this.scene.add(steam);
-
-    // Brick courtyard fence posts already added; add a chain gap marker near alley.
-    void brick;
+    this.steam.position.set(2.2, 0.5, -2);
+    this.steam.name = 'steam';
+    this.scene.add(this.steam);
   }
 
   private textTexture(label: string, fg: string, bg: string): THREE.CanvasTexture {
@@ -783,10 +780,9 @@ export class World {
         it.mesh.position.y = 0.22 + Math.sin(time * 2.4 + it.x) * 0.05;
       }
     }
-    const steam = this.scene.getObjectByName('steam');
-    if (steam) {
-      steam.position.y = 0.45 + Math.sin(time * 1.6) * 0.15;
-      steam.scale.setScalar(1 + Math.sin(time * 2.1) * 0.15);
+    if (this.steam) {
+      this.steam.position.y = 0.45 + Math.sin(time * 1.6) * 0.15;
+      this.steam.scale.setScalar(1 + Math.sin(time * 2.1) * 0.15);
     }
   }
 }

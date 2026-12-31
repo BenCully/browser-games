@@ -7,6 +7,7 @@ import { levelFromXp, PERKS, type PerkId } from '../data/perks';
 import { UI } from '../ui/UI';
 import { dist2 } from './Collision';
 import { Input } from './Input';
+import { disposeCharacter } from './Humanoid';
 import { NPC, spawnRoster } from './NPC';
 import { Player } from './Player';
 import { clearSave, freshSave, loadSave, writeSave } from './Save';
@@ -155,7 +156,10 @@ export class Game {
   }
 
   private resetWorldActors(): void {
-    for (const n of this.npcs) this.scene.remove(n.mesh);
+    for (const n of this.npcs) {
+      disposeCharacter(n.mesh);
+      this.scene.remove(n.mesh);
+    }
     this.npcs = spawnRoster(this.scene);
     for (const it of this.world.interactables) {
       it.taken = false;
@@ -318,7 +322,10 @@ export class Game {
     if (id === 'stash') this.world.setStashVisible(true);
     if (id === 'scrap_sense') this.world.setScrapGlow(true);
     if (id === 'cop_tells') {
-      for (const n of this.npcs) n.applyTellVisual(this.perk('cop_tells'));
+      for (const n of this.npcs) {
+        n.applyTellVisual(this.perk('cop_tells'));
+        this.look.applyToon(n.mesh);
+      }
     }
     this.ui.toastMsg(`Unlocked: ${def.name}`);
     this.pendingLevel = this.save.perkPoints > 0;
@@ -461,6 +468,7 @@ export class Game {
   private giveWeapon(id: WeaponId): void {
     if (!this.save.ownedWeapons.includes(id)) this.save.ownedWeapons.push(id);
     this.player.setWeapon(id);
+    this.look.applyToon(this.player.mesh);
     this.save.weapon = id;
   }
 
@@ -899,7 +907,7 @@ export class Game {
     this.bumpCd = Math.max(0, this.bumpCd - dt);
     if (this.bumpCd > 0) return;
     for (const n of this.npcs) {
-      if (n.state === 'down') continue;
+      if (n.state === 'down' || n.state === 'fight' || n.state === 'chase' || n.recruited) continue;
       if (Math.hypot(n.x - this.player.x, n.z - this.player.z) < 0.95) {
         this.bumpCd = 2.4;
         this.say(n, 'bump_bark', n.voiceKey);
