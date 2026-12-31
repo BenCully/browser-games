@@ -27,7 +27,11 @@ npm run build
 npm run preview
 ```
 
-That writes `dist/` with the hub at `/` and the playable game at `/games/comedown/`. Asset paths are relative, so the same build works under any URL prefix.
+That writes `dist/` with the hub at `/` and every game under `/games/<slug>/`. Asset paths are relative, so the same build works under any URL prefix.
+
+## Deploy
+
+Pushes to `main` run [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). The workflow builds the hub and every game, syncs `dist/` to S3, and invalidates CloudFront. The live site is [https://games.bencully.com](https://games.bencully.com). You can also start the same workflow by hand with **workflow_dispatch**.
 
 ## Contributing
 

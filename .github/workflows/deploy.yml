@@ -1,0 +1,137 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Build hub and games
+        run: npm ci && npm run build
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: site
+          path: dist
+
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: arn:aws:iam::147630197635:role/browser-games-deploy
+          aws-region: us-east-1
+
+      - name: Sync site to S3
+        run: |
+          set -euo pipefail
+          bucket="browser-games-site-147630197635"
+
+          test -s dist/index.html
+          test -n "$(find dist/games -type f -print -quit)"
+
+          # New hashed bundles go up before HTML so a fresh page never points at a missing file.
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "*" \
+            --include "assets/*" \
+            --include "*/assets/*" \
+            --cache-control "public, max-age=31536000, immutable"
+
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "*" \
+            --include "*.mp3" \
+            --content-type "audio/mpeg" \
+            --cache-control "public, max-age=31536000, immutable"
+
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "*" \
+            --include "*.ogg" \
+            --content-type "audio/ogg" \
+            --cache-control "public, max-age=31536000, immutable"
+
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "*" \
+            --include "*.wasm" \
+            --content-type "application/wasm" \
+            --cache-control "public, max-age=31536000, immutable"
+
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "assets/*" \
+            --exclude "*/assets/*" \
+            --exclude "*.html" \
+            --exclude "manifest.json" \
+            --exclude "*/manifest.json" \
+            --exclude "*.mp3" \
+            --exclude "*.ogg" \
+            --exclude "*.wasm" \
+            --cache-control "public, max-age=86400"
+
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "*" \
+            --include "*.html" \
+            --content-type "text/html; charset=utf-8" \
+            --cache-control "no-cache"
+
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "*" \
+            --include "manifest.json" \
+            --include "*/manifest.json" \
+            --content-type "application/json; charset=utf-8" \
+            --cache-control "no-cache"
+
+          # Drop remote objects that are no longer in dist, after the new tree is uploaded.
+          # An empty bucket makes `aws s3 ls` exit 1 with no output.
+          listing="$(aws s3 ls "s3://${bucket}" --recursive || true)"
+          if [ -n "${listing}" ]; then
+            printf '%s\n' "${listing}" | while read -r _date _time _size key; do
+              if [ ! -e "dist/${key}" ]; then
+                aws s3 rm "s3://${bucket}/${key}"
+              fi
+            done
+          fi
+
+      - name: Invalidate CloudFront
+        env:
+          CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFRONT_DISTRIBUTION_ID}" ]; then
+            echo "::error::CLOUDFRONT_DISTRIBUTION_ID is unset"
+            exit 1
+          fi
+          aws cloudfront create-invalidation \
+            --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
+            --paths "/*"
