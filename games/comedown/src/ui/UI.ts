@@ -26,6 +26,8 @@ export interface HudState {
   heat: number;
   weapon: string;
   gang: number;
+  stamina: number;
+  maxStamina: number;
 }
 
 export class UI {
@@ -44,6 +46,8 @@ export class UI {
   private hpVal: HTMLElement;
   private armorVal: HTMLElement;
   private xpVal: HTMLElement;
+  private staFill: HTMLElement;
+  private staVal: HTMLElement;
   private meta: HTMLElement;
   overlayKind: OverlayKind = 'title';
 
@@ -81,6 +85,7 @@ export class UI {
             <div class="bar-row"><span>HP</span><div class="bar-track"><div class="bar-fill hp" id="hp-fill"></div></div><span id="hp-val">0</span></div>
             <div class="bar-row"><span>ARM</span><div class="bar-track"><div class="bar-fill armor" id="armor-fill"></div></div><span id="armor-val">0</span></div>
             <div class="bar-row"><span>XP</span><div class="bar-track"><div class="bar-fill xp" id="xp-fill"></div></div><span id="xp-val">1</span></div>
+            <div class="bar-row"><span>STA</span><div class="bar-track"><div class="bar-fill sta" id="sta-fill"></div></div><span id="sta-val">0</span></div>
           </div>
           <div class="meta-chip" id="meta"></div>
         </div>
@@ -107,6 +112,8 @@ export class UI {
     this.hpVal = root.querySelector('#hp-val')!;
     this.armorVal = root.querySelector('#armor-val')!;
     this.xpVal = root.querySelector('#xp-val')!;
+    this.staFill = root.querySelector('#sta-fill')!;
+    this.staVal = root.querySelector('#sta-val')!;
     this.meta = root.querySelector('#meta')!;
     this.tape = root.querySelector('#tape')!;
     this.tapeTimeEl = root.querySelector('#tape-time');
@@ -143,6 +150,8 @@ export class UI {
     this.hpVal.textContent = `${Math.ceil(s.hp)}`;
     this.armorVal.textContent = `${Math.ceil(s.armor)}`;
     this.xpVal.textContent = `L${s.level}`;
+    this.staFill.style.transform = `scaleX(${Math.max(0, s.stamina / s.maxStamina)})`;
+    this.staVal.textContent = `${Math.ceil(s.stamina)}`;
     this.meta.innerHTML = `
       CASH <strong>$${Math.floor(s.cash)}</strong><br/>
       PRODUCT <strong>${s.product}</strong> · SCRAP <strong>${s.scrap}</strong><br/>
@@ -224,13 +233,15 @@ export class UI {
       <ul class="controls-list">
         <li><span>Move</span><kbd>WASD</kbd></li>
         <li><span>Look</span><kbd>Mouse</kbd></li>
-        <li><span>Interact / talk / loot</span><kbd>E</kbd></li>
+        <li><span>Sprint</span><kbd>Shift</kbd></li>
+        <li><span>Jump</span><kbd>Space</kbd></li>
+        <li><span>Crouch</span><kbd>Alt / Option / Cmd / C / Ctrl</kbd></li>
+        <li><span>Lean left / right</span><kbd>Q / E</kbd></li>
+        <li><span>Interact / talk / loot / stash</span><kbd>F</kbd></li>
         <li><span>Attack</span><kbd>Click</kbd></li>
         <li><span>Pickpocket</span><kbd>G</kbd></li>
-        <li><span>Use product</span><kbd>Q</kbd></li>
-        <li><span>Stash (if unlocked)</span><kbd>F</kbd></li>
+        <li><span>Use product</span><kbd>X</kbd></li>
         <li><span>Recruit / crew orders</span><kbd>R</kbd></li>
-        <li><span>Sprint (if unlocked)</span><kbd>Shift</kbd></li>
         <li><span>Pause</span><kbd>Esc</kbd></li>
       </ul>
       <div class="btn-row">

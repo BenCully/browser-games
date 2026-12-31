@@ -86,6 +86,8 @@ export class World {
         maxX: x + w / 2,
         minZ: z - d / 2,
         maxZ: z + d / 2,
+        minY: y - h / 2,
+        maxY: y + h / 2,
       });
     }
     return mesh;
@@ -245,8 +247,8 @@ export class World {
       [-22, -22, 16, 16, 11, 1],
       [-22, -8, 16, 8, 8, 2],
       [-8, -22, 8, 16, 9, 3],
-      [22, -22, 16, 16, 12, 4],
-      [22, -8, 16, 8, 7, 5],
+      [26.2, -22, 10, 16, 12, 4],
+      [26.2, -8, 10, 8, 7, 5],
       [8, -22, 8, 16, 10, 6],
       [-22, 22, 16, 16, 9, 7],
       [-22, 10, 16, 8, 8, 8],
@@ -282,12 +284,12 @@ export class World {
     this.addBox(15.4, 2.15, 0, 0.06, 0.06, 38, fence, false);
     this.addBox(15.4, 0.4, 0, 0.06, 0.06, 38, fence, false);
     // Solid fence runs north and south of the street gap so the alley stays reachable.
-    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: -19, maxZ: -5.2 });
-    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: 5.2, maxZ: 19 });
+    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: -19, maxZ: -5.2, minY: 0, maxY: 2.2 });
+    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: 5.2, maxZ: 19, minY: 0, maxY: 2.2 });
 
-    this.addBox(20.6, 0.55, -8, 1.1, 1.1, 1.1, this.mat(0x2a4a32), false);
-    this.addBox(20.8, 0.4, -6.6, 0.8, 0.8, 0.8, this.mat(0x3a2a22), false);
-    this.addBox(20.4, 0.7, 9, 1.3, 1.4, 1.0, this.mat(0x33383c, { metalness: 0.4 }), false);
+    this.addBox(18.5, 0.55, -8, 1.1, 1.1, 1.1, this.mat(0x2a4a32), true);
+    this.addBox(18.7, 0.4, -6.6, 0.8, 0.8, 0.8, this.mat(0x3a2a22), true);
+    this.addBox(18.6, 0.7, 9, 1.3, 1.4, 1.0, this.mat(0x33383c, { metalness: 0.4 }), true);
   }
 
   private buildPark(): void {
@@ -304,7 +306,7 @@ export class World {
     this.scene.add(pad);
 
     const hoop = this.mat(0x888888, { metalness: 0.7, roughness: 0.3 });
-    this.addBox(28, 1.6, -36.2, 0.12, 3.2, 0.12, hoop, false);
+    this.addBox(28, 1.6, -36.2, 0.28, 3.2, 0.28, hoop, true);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.04, 8, 16), hoop);
     rim.position.set(28, 3.05, -35.7);
     rim.rotation.x = Math.PI / 2;
@@ -312,8 +314,8 @@ export class World {
     this.addBox(28, 3.4, -36.3, 1.4, 0.9, 0.08, this.mat(0xdddddd), false);
 
     const dead = this.mat(0x2a2218);
-    this.addBox(22, 1.4, -28, 0.3, 2.8, 0.3, dead, false);
-    this.addBox(34, 1.1, -26, 0.25, 2.2, 0.25, dead, false);
+    this.addBox(22, 1.4, -28, 0.3, 2.8, 0.3, dead, true);
+    this.addBox(34, 1.1, -26, 0.25, 2.2, 0.25, dead, true);
   }
 
   private buildScrapyard(): void {
@@ -362,7 +364,7 @@ export class World {
 
     const carBody = this.mat(0x3a2820, { metalness: 0.4, roughness: 0.65 });
     this.addBox(32, 0.55, 8, 3.6, 0.9, 1.6, carBody, true);
-    this.addBox(32, 1.15, 8, 2.2, 0.6, 1.5, this.mat(0x1a1c20, { metalness: 0.3 }), false);
+    this.addBox(32, 1.15, 8, 2.2, 0.6, 1.5, this.mat(0x1a1c20, { metalness: 0.3 }), true);
     this.addBox(30.4, 0.28, 8.7, 0.5, 0.5, 0.18, this.mat(0x111111), false);
     this.addBox(33.6, 0.28, 8.7, 0.5, 0.5, 0.18, this.mat(0x111111), false);
   }
@@ -438,18 +440,27 @@ export class World {
 
   private buildProps(): void {
     const hydrant = this.mat(0x8a1a1a, { metalness: 0.3, roughness: 0.5 });
-    this.addBox(-6.2, 0.4, 6.2, 0.4, 0.8, 0.4, hydrant, false);
+    this.addBox(-6.2, 0.4, 6.2, 0.4, 0.8, 0.4, hydrant, true);
 
     const bench = this.mat(0x3a2a1c);
-    this.addBox(6.5, 0.4, -6.4, 1.8, 0.15, 0.5, bench, false);
+    this.addBox(8.4, 0.4, -6.4, 1.8, 0.15, 0.5, bench, true);
 
     // Burned car on main street edge
     this.addBox(-12, 0.5, 6.4, 3.4, 0.85, 1.5, this.mat(0x2a221c, { metalness: 0.35 }), true);
 
     // Trash bags
     const bag = this.mat(0x1a1c18);
-    this.addBox(16.5, 0.35, 4, 0.7, 0.7, 0.7, bag, false);
-    this.addBox(17.2, 0.3, 4.5, 0.55, 0.55, 0.55, bag, false);
+    this.addBox(16.5, 0.35, 4, 0.7, 0.7, 0.7, bag, true);
+    this.addBox(17.2, 0.3, 4.5, 0.55, 0.55, 0.55, bag, true);
+
+    // Low curbs and a hoppable rail. Buildings stay taller than a jump.
+    const curb = this.mat(0x5a5e66, { roughness: 0.85 });
+    this.addBox(0, 0.09, 5.15, 16, 0.18, 0.32, curb, true);
+    this.addBox(0, 0.09, -5.15, 16, 0.18, 0.32, curb, true);
+    const rail = this.mat(0x6a7078, { metalness: 0.45, roughness: 0.4 });
+    this.addBox(4.2, 0.48, -2.4, 3.2, 0.96, 0.42, rail, true);
+    this.addBox(2.7, 0.55, -2.4, 0.08, 1.1, 0.08, rail, false);
+    this.addBox(5.7, 0.55, -2.4, 0.08, 1.1, 0.08, rail, false);
   }
 
   private pickupMesh(color: number, glow = false): THREE.Mesh {
@@ -557,7 +568,7 @@ export class World {
       [0, -28],
     ];
     for (const [x, z] of spots) {
-      this.addBox(x, 2.6, z, 0.14, 5.2, 0.14, poleMat, false);
+      this.addBox(x, 2.6, z, 0.14, 5.2, 0.14, poleMat, true);
       const bulb = new THREE.Mesh(
         new THREE.SphereGeometry(0.18, 8, 8),
         new THREE.MeshStandardMaterial({
@@ -594,7 +605,7 @@ export class World {
     // Mid-rise courtyard blocks, photo-2 style, north-east of the park.
     this.addBuilding(48, -42, 8, 10, 14, 31);
     this.addBuilding(42, -28, 7, 8, 12, 32);
-    this.addBox(38, 0.7, -22, 0.12, 1.4, 10, this.mat(0x1a1a1a, { metalness: 0.5 }), true);
+    this.addBox(38.2, 0.7, -22, 0.32, 1.4, 10, this.mat(0x1a1a1a, { metalness: 0.5 }), true);
 
     const courtLight = new THREE.PointLight(0xffc080, 24, 26, 1.45);
     courtLight.position.set(34, 4.5, -24);
@@ -639,8 +650,8 @@ export class World {
     this.shoppingCart(4.5, 8.2);
     this.shoppingCart(-11, 14);
     this.addBox(-6, 0.18, 16, 1.8, 0.28, 1.1, this.mat(0x6a5a48), false);
-    this.addBox(19.2, 0.35, 6, 0.7, 0.7, 0.7, this.mat(0x1a1c18), false);
-    this.addBox(19.8, 0.28, 6.5, 0.55, 0.5, 0.55, this.mat(0x22241c), false);
+    this.addBox(19.2, 0.35, 6, 0.7, 0.7, 0.7, this.mat(0x1a1c18), true);
+    this.addBox(19.8, 0.28, 6.5, 0.55, 0.5, 0.55, this.mat(0x22241c), true);
     this.addBox(-3, 0.12, -7, 1.4, 0.22, 0.9, this.mat(0xc8c4b8, { roughness: 1 }), false);
     this.addBox(12, 0.1, 18, 1.6, 0.18, 1.1, this.mat(0xb8b4aa, { roughness: 1 }), false);
     this.addBox(33, 0.1, -24, 2.2, 0.16, 1.4, this.mat(0xc4c0b4, { roughness: 1 }), false);
@@ -750,19 +761,19 @@ export class World {
 
   private parkedCar(x: number, z: number, color: number, busted: boolean): void {
     this.addBox(x, 0.45, z, 3.2, 0.7, 1.45, this.mat(color, { metalness: 0.35, roughness: 0.55 }), true);
-    this.addBox(x, 0.95, z, 1.8, 0.5, 1.35, this.mat(busted ? 0x1a1c20 : 0x243040, { metalness: 0.3 }), false);
+    this.addBox(x, 0.95, z, 1.8, 0.5, 1.35, this.mat(busted ? 0x1a1c20 : 0x243040, { metalness: 0.3 }), true);
     if (busted) this.addBox(x + 1.2, 0.7, z, 0.4, 0.2, 1.2, this.mat(0x1a120c), false);
   }
 
   private shoppingCart(x: number, z: number): void {
     const metal = this.mat(0x9aa0a6, { metalness: 0.7, roughness: 0.35 });
-    this.addBox(x, 0.45, z, 0.7, 0.45, 0.45, metal, false);
+    this.addBox(x, 0.45, z, 0.7, 0.45, 0.45, metal, true);
     this.addBox(x, 0.15, z + 0.2, 0.08, 0.3, 0.08, metal, false);
     this.addBox(x, 0.15, z - 0.2, 0.08, 0.3, 0.08, metal, false);
   }
 
   private bareTree(x: number, z: number): void {
-    this.addBox(x, 1.3, z, 0.22, 2.6, 0.22, this.mat(0x3a2a1c), false);
+    this.addBox(x, 1.3, z, 0.22, 2.6, 0.22, this.mat(0x3a2a1c), true);
     this.addBox(x + 0.4, 2.3, z, 0.9, 0.08, 0.08, this.mat(0x3a2a1c), false);
     this.addBox(x - 0.3, 2.6, z + 0.2, 0.08, 0.08, 0.8, this.mat(0x3a2a1c), false);
   }

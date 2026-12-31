@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dist2, resolveWorld, type AABB } from './Collision';
+import { PLAYER_STEP, dist2, resolveCapsule, supportHeight, type AABB } from './Collision';
 import { animateWalk, createCharacter, disposeCharacter } from './Humanoid';
 import type { DealerTruth, NpcRole, WeaponId } from './types';
 
@@ -21,6 +21,7 @@ export class NPC {
   state: NpcState = 'wander';
   walkT = Math.random() * 10;
   radius = 0.4;
+  y = 0;
   speed = 2.2;
   targetX: number;
   targetZ: number;
@@ -76,18 +77,22 @@ export class NPC {
   }
 
   applyTellVisual(copTellRank: number): void {
-    const shirt = (this.mesh.userData.parts as { torso: THREE.Mesh }).torso.material as THREE.MeshStandardMaterial;
+    const shirt = (this.mesh.userData.parts as { torso: THREE.Mesh }).torso.material as THREE.MeshStandardMaterial & {
+      emissive: THREE.Color;
+      emissiveIntensity: number;
+    };
     if (this.role !== 'dealer_face' || !this.truth) return;
     // Subtle tells
     if (this.truth === 'cop') {
       shirt.color.setHex(copTellRank > 0 ? 0x243656 : 0x1c3328);
       if (copTellRank >= 1 && !this.mesh.getObjectByName('tell-badge')) {
         const badge = new THREE.Mesh(
-          new THREE.BoxGeometry(0.1, 0.12, 0.03),
+          new THREE.BoxGeometry(0.062, 0.076, 0.018),
           new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 }),
         );
         badge.name = 'tell-badge';
-        badge.position.set(0.16, 1.28, 0.2);
+        badge.castShadow = false;
+        badge.position.set(-0.11, 1.34, 0.155);
         this.mesh.add(badge);
       }
       if (copTellRank >= 2) {
@@ -112,7 +117,7 @@ export class NPC {
   }
 
   sync(): void {
-    this.mesh.position.set(this.x, 0, this.z);
+    this.mesh.position.set(this.x, this.y, this.z);
     this.mesh.rotation.y = this.yaw;
     this.mesh.visible = this.state !== 'down' || this.downTimer > 0;
     if (this.state === 'down') this.mesh.rotation.z = Math.PI / 2;
@@ -164,6 +169,7 @@ export class NPC {
     colliders: AABB[],
     bounds: { min: number; max: number },
     heat: number,
+    notice = 1,
   ): void {
     this.attackCd = Math.max(0, this.attackCd - dt);
     this.barkCd -= dt;
@@ -179,7 +185,7 @@ export class NPC {
     }
 
     const d2p = dist2(this.x, this.z, playerX, playerZ);
-    if (this.role === 'cop_patrol' && heat >= 35 && d2p < 28 * 28) this.state = 'chase';
+    if (this.role === 'cop_patrol' && heat >= 35 && d2p < 28 * 28 * notice * notice) this.state = 'chase';
     if (this.recruited && this.job === 'follow') this.state = 'follow';
 
     let tx = this.targetX;
@@ -209,14 +215,20 @@ export class NPC {
     const dist = Math.hypot(dx, dz);
     const moving = dist > 0.15;
     if (moving) {
-      this.x += (dx / dist) * spd * dt;
-      this.z += (dz / dist) * spd * dt;
+      const mx = (dx / dist) * spd * dt;
+      const mz = (dz / dist) * spd * dt;
+      const steps = Math.max(1, Math.ceil(Math.hypot(mx, mz) / (this.radius * 0.45)));
+      for (let i = 0; i < steps; i++) {
+        this.x += mx / steps;
+        this.z += mz / steps;
+        const resolved = resolveCapsule(this.x, this.z, this.y, this.radius, 1.6, colliders, bounds, 0.22);
+        this.x = resolved.x;
+        this.z = resolved.z;
+      }
       this.yaw = Math.atan2(dx, dz);
       this.walkT += dt;
     }
-    const resolved = resolveWorld(this.x, this.z, this.radius, colliders, bounds);
-    this.x = resolved.x;
-    this.z = resolved.z;
+    this.y = supportHeight(this.x, this.z, this.radius, colliders, this.y, PLAYER_STEP);
     animateWalk(this.mesh, this.walkT, moving);
     this.sync();
   }
@@ -243,7 +255,7 @@ export function spawnRoster(scene: THREE.Scene): NPC[] {
   add('dealer_face', -14, 8, 'Alley Face');
   add('dealer_face', 20, 4, 'Fence Face');
   add('dealer_face', -6, 26, 'South Face');
-  add('dealer_face', 26, -28, 'Court Face');
+  add('dealer_face', 18.2, -16, 'Court Face');
   add('dealer_face', -28, -6, 'West Face');
 
   add('buyer', 4, 12, 'Tuesday');

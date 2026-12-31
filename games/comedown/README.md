@@ -27,20 +27,22 @@ npm run preview
 |-------|--------|
 | WASD | Move |
 | Mouse | Look (click the canvas to lock pointer) |
-| E | Interact / talk / loot |
+| Shift | Sprint |
+| Space | Jump |
+| Alt (Option), Cmd, C, or Ctrl | Crouch |
+| Q / E | Lean left / right |
+| F | Interact / talk / loot / stash |
 | Click | Attack |
 | G | Pickpocket nearby civilians |
-| Q | Use product (restores HP) |
-| F | Stash spot (after unlocking the perk) |
+| X | Use product (restores HP) |
 | R | Recruit / cycle crew orders |
-| Shift | Sprint (after unlocking the perk) |
 | Esc | Pause |
 
 Settings on the title screen and pause menu control graphics (Full / Low / Off) and **PROFANITY ON/OFF**. Off swaps in cleaner recorded lines.
 
 ## How to survive
 
-- HP drains while you come down. Buy product from a real dealer and press **Q**.
+- HP drains while you come down. Buy product from a real dealer and press **X**. Sprint with Shift; crouch to stay quieter and lift pockets more easily.
 - Corner faces are a gamble: dealer, undercover cop, rival, or someone just trying to hook up. Watch the subtle tells.
 - Earn cash by selling product, pickpocketing, robbing the corner store, grabbing street cash, and selling scrap at the yard.
 - You start with fists. Bats, pipes, knives, and a Saturday Special are hidden around the block — or take one off someone you beat.

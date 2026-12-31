@@ -112,6 +112,8 @@ void main() {
 
 export class TapeLook {
   mode: GfxMode = 'full';
+  sceneCalls = 0;
+  sceneTriangles = 0;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -227,6 +229,8 @@ export class TapeLook {
     if (this.mode === 'off') {
       this.renderer.setRenderTarget(null);
       this.renderer.render(this.scene, this.camera);
+      this.sceneCalls = this.renderer.info.render.calls;
+      this.sceneTriangles = this.renderer.info.render.triangles;
       return;
     }
     this.material.uniforms.uTime.value = time % 1000;
@@ -234,6 +238,8 @@ export class TapeLook {
     this.material.uniforms.tDepth.value = this.target.depthTexture;
     this.renderer.setRenderTarget(this.target);
     this.renderer.render(this.scene, this.camera);
+    this.sceneCalls = this.renderer.info.render.calls;
+    this.sceneTriangles = this.renderer.info.render.triangles;
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCam);
   }
