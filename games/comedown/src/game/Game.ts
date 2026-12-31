@@ -13,6 +13,7 @@ import { Player } from './Player';
 import { clearSave, freshSave, loadSave, writeSave } from './Save';
 import { BODEGA_ITEMS, ITEMS, type ItemId } from '../data/items';
 import { AMMO_PACKS, SHOP_GUNS, WEAPONS, type SaveData, type WeaponId } from './types';
+import { validatePlacement } from './placement';
 import { World, type Interactable } from './World';
 import { TouchControls, wantsTouch } from '../ui/Touch';
 
@@ -233,7 +234,7 @@ export class Game {
     this.portrait = null;
     this.camBoom = 5.8;
     this.crouchDrop = 0;
-    this.camYaw = 0;
+    this.camYaw = Math.PI;
     this.camPitch = 0.32;
     this.player.setBoard(false);
     this.speedLeft = 0;
@@ -254,6 +255,7 @@ export class Game {
     this.player.scrap = s.scrap;
     this.player.setWeapon(s.weapon);
     this.player.setBoard(!!this.save.hasBoard, this.scene);
+    this.toonBoard();
     this.player.x = s.x;
     this.player.z = s.z;
     this.playTime = s.playTime;
@@ -335,8 +337,8 @@ export class Game {
     npc.state = down ? 'down' : job === 'follow' ? 'follow' : 'work';
     npc.voiceKey = 'gang';
     if (job === 'sell') {
-      npc.targetX = 4;
-      npc.targetZ = 12;
+      npc.targetX = 17.0;
+      npc.targetZ = 14.6;
     }
     if (job === 'scrap') {
       npc.targetX = -32;
@@ -704,6 +706,7 @@ export class Game {
       it.taken = true;
       it.mesh.visible = false;
       this.player.setBoard(true, this.scene);
+      this.toonBoard();
       this.save.hasBoard = true;
       this.audio.sfxPickup();
       this.ui.toastMsg(this.touch.armed ? 'Board acquired. Tap SK8 to ride.' : 'Board acquired. Press B to ride.');
@@ -743,6 +746,10 @@ export class Game {
   private ensureAmmo(id: WeaponId): void {
     if (!WEAPONS[id].isRanged) return;
     if ((this.save.ammo[id] ?? 0) <= 0) this.save.ammo[id] = 6;
+  }
+
+  private toonBoard(): void {
+    if (this.player.boardMesh) this.look.applyToon(this.player.boardMesh);
   }
 
   private giveWeapon(id: WeaponId): void {
@@ -1574,8 +1581,8 @@ export class Game {
     this.player.product = 0;
     this.save.heat = 8;
     this.player.hp = Math.max(18, this.player.hp - 12);
-    this.player.x = 0;
-    this.player.z = 6;
+    this.player.x = -8.8;
+    this.player.z = 10.6;
     this.player.resetMotion();
     this.leanAmt = 0;
     for (const n of this.npcs) {
@@ -1808,7 +1815,7 @@ export class Game {
     }
     this.syncWorldAudio();
     this.time += dt;
-    this.world.update(dt, this.time);
+    this.world.update(dt, this.time, this.player.x, this.player.z, this.player.sprinting);
     this.world.life.updateWind(this.time);
     if (this.mode === 'play') {
       this.world.life.update(dt, this.time, this.player.x, this.player.z, this.player.sprinting, () => this.audio.sfxRat());
@@ -2019,6 +2026,11 @@ export class Game {
         stamina: this.player.stamina,
         skating: this.player.skating,
         hasBoard: this.player.hasBoard,
+        boardToon: !!this.player.boardMesh && this.player.boardMesh.children.every((child) => {
+          const mesh = child as THREE.Mesh;
+          const mat = mesh.material as THREE.MeshToonMaterial;
+          return !!mat?.isMeshToonMaterial;
+        }),
         ammo: this.save.ammo[this.player.weapon] ?? 0,
         prompt: this.promptText(),
         lean: this.leanAmt,
@@ -2028,6 +2040,7 @@ export class Game {
         items: { ...this.save.items },
         quest: this.save.quest,
         fadeNight: this.save.fadeNight,
+        trainX: this.world.train?.position.x ?? null,
         rats: this.world.life.visibleRats(),
         ratSpots: this.world.life.rats
           .filter((r) => r.mesh.visible)
@@ -2043,9 +2056,18 @@ export class Game {
           revealed: n.revealed,
           x: n.x,
           z: n.z,
+          homeX: n.homeX,
+          homeZ: n.homeZ,
           state: n.state,
         })),
       }),
+      placement: () => {
+        const snapshot = this.world.placementSnapshot(
+          { x: this.player.x, z: this.player.z },
+          this.npcs.map((n) => ({ name: n.name, role: n.role, homeX: n.homeX, homeZ: n.homeZ })),
+        );
+        return { snapshot, errors: validatePlacement(snapshot) };
+      },
       teleport: (x: number, z: number) => {
         this.player.x = x;
         this.player.z = z;
@@ -2131,7 +2153,10 @@ export class Game {
       giveAmmo: (id: WeaponId, n: number) => {
         this.save.ammo[id] = (this.save.ammo[id] ?? 0) + n;
       },
-      giveBoard: () => this.player.setBoard(true, this.scene),
+      giveBoard: () => {
+        this.player.setBoard(true, this.scene);
+        this.toonBoard();
+      },
       setLevel: (n: number) => {
         this.save.level = n;
       },

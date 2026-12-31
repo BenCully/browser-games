@@ -6,15 +6,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/hash-voices.mjs",
+    "build": "npm run validate-placement-data && tsc --noEmit && vite build && node scripts/hash-voices.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "validate-placement": "node scripts/validate-placement.mjs",
+    "validate-placement-data": "node scripts/validate-placement-data.mjs"
   },
   "dependencies": {
     "three": "^0.172.0"
   },
   "devDependencies": {
     "@types/three": "^0.172.0",
+    "playwright": "^1.66.1",
     "typescript": "^5.7.2",
     "vite": "^6.0.6"
   }

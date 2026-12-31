@@ -207,6 +207,7 @@ export class TapeLook {
       gradientMap: this.gradient,
       transparent: src.transparent,
       opacity: src.opacity,
+      side: src.side,
     });
     toon.polygonOffset = src.polygonOffset;
     toon.polygonOffsetFactor = src.polygonOffsetFactor;

@@ -1,6 +1,17 @@
 import * as THREE from 'three';
 import { CityLife } from './CityLife';
 import { resolveWorld, type AABB } from './Collision';
+import {
+  BUILDING_BLOCKS,
+  CASH_SPOTS,
+  PIGEON_HOMES,
+  PLAYER_SPAWN,
+  SCRAP_SPOTS,
+  SKATE_SPOTS,
+  STASH_SPOT,
+  WEAPON_SPOTS,
+} from './layout';
+import { ROADS, type PlacementPoint, type PlacementSnapshot } from './placement';
 import type { WeaponId } from './types';
 
 export interface Interactable {
@@ -41,15 +52,32 @@ export class World {
   readonly occluders: THREE.Mesh[] = [];
   readonly bounds = { min: -48, max: 48 };
   readonly interiors: Array<{ minX: number; maxX: number; minZ: number; maxZ: number }> = [
-    { minX: 12.7, maxX: 20.3, minZ: 20.4, maxZ: 26.6 },
+    // Full Clip Joint floor (8.4 × 7.2 at 16.5, 23.5), including the back-wall weed line at z≈26.6.
+    { minX: 12.2, maxX: 20.8, minZ: 19.8, maxZ: 27.2 },
   ];
   readonly doors: Array<{ x: number; z: number; r: number }> = [{ x: 16.5, z: 20.0, r: 1.6 }];
+  readonly buildings: AABB[] = [];
   readonly life: CityLife;
   private dropSeq = 0;
   stashMarker: THREE.Object3D | null = null;
   train: THREE.Group | null = null;
   private trainT = 0;
   private steam: THREE.Mesh | null = null;
+  private pigeons: Array<{
+    x: number;
+    z: number;
+    homeX: number;
+    homeZ: number;
+    yaw: number;
+    phase: number;
+    scatter: number;
+    vx: number;
+    vz: number;
+    returning: boolean;
+  }> = [];
+  private pigeonBodies: THREE.InstancedMesh | null = null;
+  private pigeonHeads: THREE.InstancedMesh | null = null;
+  private pigeonDummy = new THREE.Object3D();
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -72,6 +100,75 @@ export class World {
     this.buildWalkIns();
     this.life = new CityLife(this);
     this.life.build();
+  }
+
+  placementSnapshot(player: { x: number; z: number }, npcs: Array<{ name: string; role: string; homeX: number; homeZ: number }>): PlacementSnapshot {
+    const indoorRoles = new Set(['gun_clerk', 'bodega_clerk', 'trap_dealer', 'barber']);
+    const points: PlacementPoint[] = [
+      { id: 'player', kind: 'spawn', x: player.x, z: player.z, r: 0.38 },
+    ];
+    for (const npc of npcs) {
+      points.push({
+        id: npc.name,
+        kind: 'npc-home',
+        x: npc.homeX,
+        z: npc.homeZ,
+        r: 0.4,
+        indoor: indoorRoles.has(npc.role),
+      });
+    }
+    for (const it of this.interactables) {
+      if (it.kind === 'drop') continue;
+      const doorway =
+        it.kind === 'store' ||
+        it.kind === 'gunshop' ||
+        it.kind === 'bodega' ||
+        it.kind === 'traphouse' ||
+        it.kind === 'barber' ||
+        it.kind === 'scrapyard';
+      const indoor = it.kind === 'gunshop' || it.kind === 'bodega' || it.kind === 'traphouse' || it.kind === 'barber';
+      points.push({
+        id: it.id,
+        kind: `prop-${it.kind}`,
+        x: it.x,
+        z: it.z,
+        r: it.kind === 'skate' || it.kind === 'stash' ? 0.45 : 0.28,
+        indoor,
+        doorway,
+      });
+    }
+    for (const prop of this.life.placedProps) {
+      points.push(prop);
+    }
+    for (let i = 0; i < this.pigeons.length; i++) {
+      const bird = this.pigeons[i]!;
+      points.push({ id: `pigeon-${i}`, kind: 'prop-pigeon', x: bird.homeX, z: bird.homeZ, r: 0.16 });
+    }
+    return {
+      buildings: this.buildings,
+      roads: ROADS,
+      doors: this.doors,
+      interiors: this.interiors,
+      colliders: this.colliders,
+      points,
+      alleyVines: this.life.alleyVineCount,
+      alleyVineGap: this.life.alleyVineGap,
+      foliageFrontOnly: this.foliageFrontOnly(),
+    };
+  }
+
+  private foliageFrontOnly(): number {
+    let bad = 0;
+    this.scene.traverse((obj) => {
+      const mesh = obj as THREE.InstancedMesh;
+      if (!mesh.isInstancedMesh) return;
+      if (mesh.geometry?.type !== 'PlaneGeometry') return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of mats) {
+        if ((mat as THREE.Material).side !== THREE.DoubleSide) bad += 1;
+      }
+    });
+    return bad;
   }
 
   private unitBox = new THREE.BoxGeometry(1, 1, 1);
@@ -256,6 +353,7 @@ export class World {
   }
 
   private addBuilding(x: number, z: number, w: number, d: number, h: number, seed: number): void {
+    this.buildings.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h });
     const shell = this.addBox(x, h / 2, z, w, h, d, this.buildingMat(seed));
     this.occluders.push(shell);
     this.addWindows(x, z, w, d, h, seed);
@@ -275,25 +373,7 @@ export class World {
   }
 
   private buildBuildings(): void {
-    const blocks: Array<[number, number, number, number, number, number]> = [
-      [-22, -22, 16, 16, 11, 1],
-      [-22, -8, 16, 8, 8, 2],
-      [-8, -22, 8, 16, 9, 3],
-      [26.2, -22, 10, 16, 12, 4],
-      [26.2, -8, 10, 8, 7, 5],
-      [8, -22, 8, 16, 10, 6],
-      [-22, 22, 16, 16, 9, 7],
-      [-22, 10, 16, 8, 8, 8],
-      [-8, 22, 8, 16, 11, 9],
-      [8, 14, 8, 10, 6, 10],
-      [-36, -22, 10, 18, 8, 11],
-      [-36, 8, 10, 14, 7, 12],
-      [36, -8, 10, 18, 9, 13],
-      [36, 18, 10, 14, 8, 14],
-      [-8, 36, 10, 10, 7, 15],
-      [14, 36, 12, 10, 8, 16],
-    ];
-    for (const [x, z, w, d, h, seed] of blocks) this.addBuilding(x, z, w, d, h, seed);
+    for (const [x, z, w, d, h, seed] of BUILDING_BLOCKS) this.addBuilding(x, z, w, d, h, seed);
 
     // Fire escape on one two-flat
     const esc = this.mat(0x3a3a3a, { metalness: 0.6, roughness: 0.4 });
@@ -463,8 +543,13 @@ export class World {
         emissiveIntensity: 0.8,
       });
       const win = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.7), winMat);
-      win.position.set(i * 6.6, 0.2, 1.22);
+      // Sit the pane on the city-facing car wall so it reads as a window, not a floating slab.
+      win.position.set(i * 6.6, 0.2, 1.205);
       train.add(win);
+      const farWin = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.7), winMat);
+      farWin.position.set(i * 6.6, 0.2, -1.205);
+      farWin.rotation.y = Math.PI;
+      train.add(farWin);
     }
     train.position.set(-50, 9.6, -40);
     this.scene.add(train);
@@ -512,36 +597,14 @@ export class World {
   }
 
   private buildPickups(): void {
-    const scraps: Array<[number, number]> = [
-      [-30, 30],
-      [-34, 34],
-      [-28, 35],
-      [31, 6],
-      [33, 10],
-      [19, -10],
-      [19.5, 12],
-      [-18, 6],
-      [6, -18],
-      [26, -30],
-      [-8, 30],
-      [12, 28],
-      [-36, 12],
-      [4, -8],
-    ];
-    scraps.forEach(([x, z], i) => {
+    SCRAP_SPOTS.forEach(([x, z], i) => {
       const mesh = this.pickupMesh(0x8a6a3a, false);
       mesh.position.set(x, 0.2, z);
       this.scene.add(mesh);
       this.interactables.push({ id: `scrap-${i}`, kind: 'scrap', mesh, x, z });
     });
 
-    const weapons: Array<[WeaponId, number, number, number]> = [
-      ['bat', 19.2, 0.35, -14],
-      ['pipe', -33, 0.35, 31],
-      ['knife', 30, 0.35, 4],
-      ['pistol', 27, 0.4, -28],
-    ];
-    for (const [id, x, y, z] of weapons) {
+    for (const [id, x, y, z] of WEAPON_SPOTS) {
       const colors: Record<WeaponId, number> = {
         fists: 0xffffff,
         bat: 0x6a4a28,
@@ -557,12 +620,7 @@ export class World {
       this.interactables.push({ id: `wep-${id}`, kind: 'weapon', mesh, x, z, weapon: id });
     }
 
-    const cashSpots: Array<[number, number, number]> = [
-      [7, -6, 8],
-      [-7, 18, 12],
-      [22, -6, 6],
-    ];
-    cashSpots.forEach(([x, z, cash], i) => {
+    CASH_SPOTS.forEach(([x, z, cash], i) => {
       const mesh = this.pickupMesh(0x3d8a4a, true);
       mesh.position.set(x, 0.18, z);
       this.scene.add(mesh);
@@ -573,7 +631,7 @@ export class World {
       new THREE.CylinderGeometry(0.45, 0.5, 0.35, 10),
       new THREE.MeshStandardMaterial({ color: 0x2a2218, roughness: 0.9 }),
     );
-    stash.position.set(19.4, 0.18, 16);
+    stash.position.set(STASH_SPOT.x, 0.18, STASH_SPOT.z);
     stash.visible = false;
     this.scene.add(stash);
     this.stashMarker = stash;
@@ -581,8 +639,8 @@ export class World {
       id: 'stash',
       kind: 'stash',
       mesh: stash,
-      x: 19.4,
-      z: 16,
+      x: STASH_SPOT.x,
+      z: STASH_SPOT.z,
     });
   }
 
@@ -729,12 +787,8 @@ export class World {
     this.addBox(0.2, 4.6, 8, 0.12, 0.18, 0.28, this.mat(0xf2f2f2), false);
     this.addBox(-0.1, 4.5, 8.1, 0.12, 0.18, 0.28, this.mat(0x222222), false);
 
-    // Pigeons and a grate with steam puffs.
-    for (let i = 0; i < 6; i++) {
-      const bird = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), this.mat(0x6a6e74));
-      bird.position.set(-2 + i * 0.35, 0.12, 3.2);
-      this.scene.add(bird);
-    }
+    // Pigeons cluster on the north sidewalk, peck, and scatter when sprinted through.
+    this.buildPigeons();
     this.steam = new THREE.Mesh(
       new THREE.SphereGeometry(0.35, 8, 8),
       new THREE.MeshStandardMaterial({ color: 0xc8d0d8, transparent: true, opacity: 0.28, roughness: 1 }),
@@ -742,6 +796,117 @@ export class World {
     this.steam.position.set(2.2, 0.5, -2);
     this.steam.name = 'steam';
     this.scene.add(this.steam);
+  }
+
+  private buildPigeons(): void {
+    const homes = PIGEON_HOMES;
+    const bodyGeo = new THREE.SphereGeometry(0.09, 6, 5);
+    const headGeo = new THREE.SphereGeometry(0.045, 5, 4);
+    const bodyMat = this.mat(0x6a6e74, { roughness: 0.9 });
+    const headMat = this.mat(0x4a4e56, { roughness: 0.85 });
+    this.pigeonBodies = new THREE.InstancedMesh(bodyGeo, bodyMat, homes.length);
+    this.pigeonHeads = new THREE.InstancedMesh(headGeo, headMat, homes.length);
+    this.pigeonBodies.castShadow = false;
+    this.pigeonHeads.castShadow = false;
+    this.scene.add(this.pigeonBodies);
+    this.scene.add(this.pigeonHeads);
+    homes.forEach(([x, z], i) => {
+      this.pigeons.push({
+        x,
+        z,
+        homeX: x,
+        homeZ: z,
+        yaw: Math.random() * Math.PI * 2,
+        phase: Math.random() * 8,
+        scatter: 0,
+        vx: 0,
+        vz: 0,
+        returning: false,
+      });
+      this.writePigeon(i, 0);
+    });
+    this.pigeonBodies.instanceMatrix.needsUpdate = true;
+    this.pigeonHeads.instanceMatrix.needsUpdate = true;
+    this.pigeonBodies.computeBoundingSphere();
+    this.pigeonHeads.computeBoundingSphere();
+  }
+
+  private writePigeon(i: number, time: number): void {
+    const bird = this.pigeons[i]!;
+    const peck = bird.scatter > 0 ? 0.08 : Math.max(0, Math.sin(time * 7 + bird.phase)) * 0.035;
+    const hop = bird.scatter > 0 ? 0.18 + Math.abs(Math.sin(time * 16 + bird.phase)) * 0.12 : 0;
+    this.pigeonDummy.position.set(bird.x, 0.11 + hop - peck * 0.4, bird.z);
+    this.pigeonDummy.rotation.set(peck, bird.yaw, 0);
+    this.pigeonDummy.scale.set(1.15, 0.78, 1.35);
+    this.pigeonDummy.updateMatrix();
+    this.pigeonBodies!.setMatrixAt(i, this.pigeonDummy.matrix);
+    this.pigeonDummy.position.set(
+      bird.x + Math.sin(bird.yaw) * 0.1,
+      0.18 + hop - peck,
+      bird.z + Math.cos(bird.yaw) * 0.1,
+    );
+    this.pigeonDummy.scale.set(1, 1, 1);
+    this.pigeonDummy.updateMatrix();
+    this.pigeonHeads!.setMatrixAt(i, this.pigeonDummy.matrix);
+  }
+
+  private stepPigeons(dt: number, time: number, playerX: number, playerZ: number, sprinting: boolean): void {
+    if (!this.pigeonBodies || !this.pigeonHeads) return;
+    for (let i = 0; i < this.pigeons.length; i++) {
+      const bird = this.pigeons[i]!;
+      const dist = Math.hypot(playerX - bird.x, playerZ - bird.z);
+      if (bird.scatter <= 0 && dist < (sprinting ? 4.6 : 1.7)) {
+        const awayX = bird.x - playerX;
+        const awayZ = bird.z - playerZ;
+        const len = Math.hypot(awayX, awayZ) || 1;
+        bird.vx = (awayX / len) * (sprinting ? 5.4 : 3.2) + (Math.random() - 0.5) * 1.4;
+        bird.vz = (awayZ / len) * (sprinting ? 5.4 : 3.2) + (Math.random() - 0.5) * 1.4;
+        bird.scatter = 1.4 + Math.random() * 0.6;
+        bird.yaw = Math.atan2(bird.vx, bird.vz);
+      }
+      if (bird.scatter > 0) {
+        bird.scatter -= dt;
+        bird.returning = false;
+        const nextX = bird.x + bird.vx * dt;
+        const nextZ = bird.z + bird.vz * dt;
+        const resolved = resolveWorld(nextX, nextZ, 0.12, this.colliders, this.bounds);
+        if (Math.hypot(resolved.x - nextX, resolved.z - nextZ) > 0.001) {
+          bird.vx *= -0.4;
+          bird.vz *= -0.4;
+        }
+        bird.x = resolved.x;
+        bird.z = resolved.z;
+        bird.vx *= 0.98;
+        bird.vz *= 0.98;
+        if (bird.scatter <= 0) bird.returning = true;
+      } else if (bird.returning) {
+        const dx = bird.homeX - bird.x;
+        const dz = bird.homeZ - bird.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.08) {
+          bird.x = bird.homeX;
+          bird.z = bird.homeZ;
+          bird.vx = 0;
+          bird.vz = 0;
+          bird.returning = false;
+        } else {
+          const step = Math.min(dist, 3.4 * dt);
+          const nextX = bird.x + (dx / dist) * step;
+          const nextZ = bird.z + (dz / dist) * step;
+          const resolved = resolveWorld(nextX, nextZ, 0.12, this.colliders, this.bounds);
+          bird.x = resolved.x;
+          bird.z = resolved.z;
+          bird.yaw = Math.atan2(dx, dz);
+        }
+      } else {
+        bird.yaw += Math.sin(time * 1.4 + bird.phase) * dt * 0.8;
+      }
+      this.writePigeon(i, time);
+    }
+    this.pigeonBodies.instanceMatrix.needsUpdate = true;
+    this.pigeonHeads.instanceMatrix.needsUpdate = true;
+    this.pigeonBodies.computeBoundingSphere();
+    this.pigeonHeads.computeBoundingSphere();
   }
 
   private textTexture(label: string, fg: string, bg: string): THREE.CanvasTexture {
@@ -914,6 +1079,7 @@ export class World {
     lamp.position.set(cx, 2.8, cz);
     this.scene.add(lamp);
     this.interactables.push({ id: 'gunshop', kind: 'gunshop', mesh: sign, x: cx, z: cz + 0.6 });
+    this.buildings.push({ minX: 12.2, maxX: 20.8, minZ: 19.8, maxZ: 27.2, minY: 0, maxY: 3.6 });
   }
 
   private buildWalkIns(): void {
@@ -1041,7 +1207,8 @@ export class World {
     lamp.position.set(cx, 2.7, cz);
     this.scene.add(lamp);
 
-    this.interiors.push({ minX: cx - 3.3, maxX: cx + 3.3, minZ: cz - 3.7, maxZ: cz + 3.7 });
+    this.interiors.push({ minX: cx - 3.7, maxX: cx + 3.7, minZ: cz - 4.2, maxZ: cz + 4.2 });
+    this.buildings.push({ minX: cx - 3.7, maxX: cx + 3.7, minZ: cz - 4.2, maxZ: cz + 4.2, minY: 0, maxY: 3.6 });
     this.doors.push({ x: doorX, z: cz, r: 1.7 });
     // Customer-side edge so a crouch ray clears the counter collider.
     const promptX = east ? counterX + 0.7 : counterX - 0.7;
@@ -1049,11 +1216,7 @@ export class World {
   }
 
   private buildSkateboards(): void {
-    const spots: Array<[number, number, string]> = [
-      [28, -30.2, 'skate-court'],
-      [18.5, 1.4, 'skate-alley'],
-    ];
-    for (const [x, z, id] of spots) {
+    for (const [x, z, id] of SKATE_SPOTS) {
       const board = new THREE.Group();
       const deck = new THREE.Mesh(
         new THREE.BoxGeometry(0.28, 0.05, 0.82),
@@ -1075,7 +1238,7 @@ export class World {
     }
   }
 
-  update(dt: number, time: number): void {
+  update(dt: number, time: number, playerX = PLAYER_SPAWN.x, playerZ = PLAYER_SPAWN.z, sprinting = false): void {
     for (const sl of this.lights) {
       const n = Math.sin(time * 7 + sl.flicker) * Math.sin(time * 13.7 + sl.flicker * 2);
       const dip = n > 0.82 ? 0.25 : 1;
@@ -1095,6 +1258,7 @@ export class World {
         it.mesh.position.y = 0.22 + Math.sin(time * 2.4 + it.x) * 0.05;
       }
     }
+    this.stepPigeons(dt, time, playerX, playerZ, sprinting);
     this.fadeOccluders();
     if (this.steam) {
       this.steam.position.y = 0.45 + Math.sin(time * 1.6) * 0.15;

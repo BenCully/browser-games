@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { resolveCapsule, type AABB } from './Collision';
+import { ALLEY_FENCE_X, ALLEY_VINE_X, DUMPSTERS, PLANTERS, TREES } from './layout';
+import { inInterior, ROADS, type InteriorSpot, type PlacementPoint } from './placement';
 
 const RAT_CAP = 8;
 
@@ -23,11 +25,15 @@ export interface LifeHost {
   scene: THREE.Scene;
   colliders: AABB[];
   doors: Array<{ x: number; z: number; r: number }>;
+  interiors: InteriorSpot[];
   bounds: { min: number; max: number };
 }
 
 export class CityLife {
   readonly rats: Rat[] = [];
+  readonly placedProps: PlacementPoint[] = [];
+  alleyVineCount = 0;
+  alleyVineGap = 0;
   private windTime = { value: 0 };
   private windMeshes: THREE.Mesh[] = [];
   private squeakCd = 0;
@@ -36,6 +42,9 @@ export class CityLife {
   constructor(private host: LifeHost) {}
 
   build(): void {
+    this.placedProps.length = 0;
+    this.alleyVineCount = 0;
+    this.alleyVineGap = 0;
     this.buildPlants();
     this.buildGrime();
     this.buildRats();
@@ -45,14 +54,10 @@ export class CityLife {
     this.windTime.value = time;
   }
 
-  /** Reject a scatter point that sits in a road, a solid collider, or a shop doorway. */
+  /** Reject a scatter point that sits in a road, a solid collider, a shop doorway, or an interior. */
   clearSpot(x: number, z: number, radius = 0.45): boolean {
-    const roads = [
-      { minX: -50, maxX: 50, minZ: -5.15, maxZ: 5.15 },
-      { minX: -5.15, maxX: 5.15, minZ: -50, maxZ: 50 },
-      { minX: -50, maxX: 50, minZ: 27.85, maxZ: 36.15 },
-    ];
-    for (const road of roads) {
+    if (inInterior(x, z, this.host.interiors, radius)) return false;
+    for (const road of ROADS) {
       if (x + radius > road.minX && x - radius < road.maxX && z + radius > road.minZ && z - radius < road.maxZ) {
         return false;
       }
@@ -70,6 +75,29 @@ export class CityLife {
     return true;
   }
 
+  /** Fence vines hang on the chain-link, so the fence collider itself is allowed. */
+  clearVineSpot(x: number, z: number, radius = 0.18): boolean {
+    if (inInterior(x, z, this.host.interiors, radius)) return false;
+    for (const road of ROADS) {
+      if (x + radius > road.minX && x - radius < road.maxX && z + radius > road.minZ && z - radius < road.maxZ) {
+        return false;
+      }
+    }
+    for (const door of this.host.doors) {
+      if (Math.hypot(x - door.x, z - door.z) < door.r + radius) return false;
+    }
+    for (const box of this.host.colliders) {
+      const fence = box.minX > 15.1 && box.maxX < 15.7 && (box.maxY ?? 0) <= 2.3;
+      if (fence) continue;
+      const cx = Math.max(box.minX, Math.min(x, box.maxX));
+      const cz = Math.max(box.minZ, Math.min(z, box.maxZ));
+      const dx = x - cx;
+      const dz = z - cz;
+      if (dx * dx + dz * dz < radius * radius) return false;
+    }
+    return true;
+  }
+
   /** Reject a ground patch that overlaps a road, collider, or doorway. */
   clearRect(minX: number, maxX: number, minZ: number, maxZ: number, radius = 0.2): boolean {
     const pad = radius;
@@ -77,12 +105,14 @@ export class CityLife {
     const aMaxX = maxX + pad;
     const aMinZ = minZ - pad;
     const aMaxZ = maxZ + pad;
-    const roads = [
-      { minX: -50, maxX: 50, minZ: -5.15, maxZ: 5.15 },
-      { minX: -5.15, maxX: 5.15, minZ: -50, maxZ: 50 },
-      { minX: -50, maxX: 50, minZ: 27.85, maxZ: 36.15 },
-    ];
-    for (const road of roads) {
+    if (
+      this.host.interiors.some(
+        (room) => aMinX < room.maxX && aMaxX > room.minX && aMinZ < room.maxZ && aMaxZ > room.minZ,
+      )
+    ) {
+      return false;
+    }
+    for (const road of ROADS) {
       if (aMinX < road.maxX && aMaxX > road.minX && aMinZ < road.maxZ && aMaxZ > road.minZ) return false;
     }
     for (const box of this.host.colliders) {
@@ -200,7 +230,7 @@ export class CityLife {
           sz: 1,
           ry: Math.random() * Math.PI,
         };
-        if (!this.clearSpot(spot.x, spot.z, 0.2)) continue;
+        if (!this.clearSpot(spot.x, spot.z, 0.34)) continue;
         (Math.random() < 0.35 ? dry : weeds).push(spot);
       }
     };
@@ -231,20 +261,14 @@ export class CityLife {
     this.instances(blade, weedMat, weeds, true);
     this.instances(tuft, dryMat, dry, true);
 
-    const planters: Array<[number, number]> = [
-      [-16.8, 6.6],
-      [12.2, -6.5],
-      [-6.4, 6.6],
-      [6.6, -6.6],
-      [-12.8, -6.6],
-      [22.5, 6.4],
-    ];
+    const planters = PLANTERS;
     const planterSpots: Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number }> = [];
     const soilSpots: typeof planterSpots = [];
     const overflow: typeof weeds = [];
     for (const [x, z] of planters) {
       if (!this.clearSpot(x, z, 0.8)) continue;
       planterSpots.push({ x, y: 0.2, z, sx: 1, sy: 1, sz: 1, ry: 0 });
+      this.placedProps.push({ id: `planter-${planterSpots.length}`, kind: 'prop-planter', x, z, r: 0.7 });
       soilSpots.push({ x, y: 0.4, z, sx: 1, sy: 1, sz: 1, ry: 0 });
       for (let i = 0; i < 8; i++) {
         const ox = x + (Math.random() - 0.5) * 1.1;
@@ -281,18 +305,7 @@ export class CityLife {
       this.host.scene.add(grassPatch);
     }
 
-    const trees: Array<[number, number, number]> = [
-      [-16.8, -6.6, 1],
-      [11.2, -6.7, 0.85],
-      [-6.6, -6.6, 1.1],
-      [24, 20, 0.9],
-      [-34, 22, 1],
-      [33, -22, 0.8],
-      [22.4, 9.55, 1.05],
-      [-34, -8, 0.95],
-      [8.2, 26.2, 0.9],
-      [-14, 26.4, 1],
-    ];
+    const trees = TREES;
     const trunkMat = this.mat(0x3a2a1c);
     const leafMat = this.mat(0x2a3a1c, { roughness: 1 });
     const canopy: typeof weeds = [];
@@ -301,6 +314,7 @@ export class CityLife {
     for (const [x, z, s] of trees) {
       if (!this.clearSpot(x, z, 0.45)) continue;
       trunks.push({ x, y: 1.2 * s, z, sx: s, sy: s, sz: s, ry: 0 });
+      this.placedProps.push({ id: `tree-${trunks.length}`, kind: 'prop-tree', x, z, r: 0.35 });
       this.host.colliders.push({
         minX: x - 0.22,
         maxX: x + 0.22,
@@ -331,8 +345,19 @@ export class CityLife {
     const vines: typeof weeds = [];
     for (let z = -17; z <= 17; z += 1.6) {
       if (Math.abs(z) < 5) continue;
-      if (!this.clearSpot(15.55, z, 0.2)) continue;
-      vines.push({ x: 15.55, y: 0.3, z, sx: 1, sy: 1.4 + Math.random(), sz: 1, ry: Math.PI / 2 });
+      const x = ALLEY_VINE_X;
+      if (!this.clearVineSpot(x, z, 0.12)) continue;
+      vines.push({
+        x,
+        y: 0.18,
+        z: z + (Math.random() - 0.5) * 0.28,
+        sx: 0.72,
+        sy: 1.05 + Math.random() * 0.45,
+        sz: 1,
+        ry: Math.PI / 2 + (Math.random() - 0.5) * 0.4,
+      });
+      this.alleyVineCount += 1;
+      this.alleyVineGap = Math.max(this.alleyVineGap, Math.abs(x - ALLEY_FENCE_X));
     }
     for (const [x, z] of [
       [-14.2, -8],
@@ -346,20 +371,13 @@ export class CityLife {
         vines.push({ x: vx, y: 0.2, z, sx: 1, sy: 1.6 + Math.random(), sz: 1, ry: 0 });
       }
     }
-    const vineGeo = new THREE.PlaneGeometry(0.18, 1.1);
+    const vineGeo = new THREE.PlaneGeometry(0.09, 1.2);
     vineGeo.translate(0, 0.55, 0);
     this.instances(vineGeo, vineMat, vines, true);
   }
 
   private buildGrime(): void {
-    const dumpsters: Array<{ x: number; z: number; open: boolean; spill: boolean }> = [
-      { x: 19.3, z: -12.2, open: true, spill: true },
-      { x: 19.1, z: 13.4, open: false, spill: true },
-      { x: 18.8, z: 16.2, open: true, spill: false },
-      { x: -12.6, z: 6.8, open: false, spill: true },
-      { x: 28.6, z: 9.45, open: true, spill: true },
-      { x: -34.2, z: 26.2, open: false, spill: false },
-    ];
+    const dumpsters = DUMPSTERS;
     const bodyMat = this.mat(0x2c4a34, { metalness: 0.35, roughness: 0.55 });
     const lidMat = this.mat(0x24382a, { metalness: 0.3, roughness: 0.5 });
     const rustMat = this.mat(0x6a3a22, { metalness: 0.3, roughness: 0.7 });
@@ -371,6 +389,7 @@ export class CityLife {
     for (const d of dumpsters) {
       if (!this.clearSpot(d.x, d.z, 1.05)) continue;
       (d.spill ? rustBodies : greenBodies).push({ x: d.x, y: 0.58, z: d.z, sx: 1, sy: 1, sz: 1, ry: 0 });
+      this.placedProps.push({ id: `dumpster-${this.placedProps.filter((p) => p.kind === 'prop-dumpster').length + 1}`, kind: 'prop-dumpster', x: d.x, z: d.z, r: 0.95 });
       lids.push({
         x: d.x,
         y: d.open ? 1.28 : 1.18,
@@ -526,7 +545,7 @@ export class CityLife {
     const glass = this.mat(0x8ec4c8, { roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.72 });
     const foil = this.mat(0x8a8e86, { metalness: 0.7, roughness: 0.35 });
     const spoon = this.mat(0xb0b4b8, { metalness: 0.75, roughness: 0.3 });
-    const plastic = this.mat(0xd8e4ea, { transparent: true, opacity: 0.45, roughness: 0.4 });
+    const plastic = this.mat(0xd8e4ea, { transparent: true, opacity: 0.45, roughness: 0.4, side: THREE.DoubleSide });
     const lighter = this.mat(0xc45a2a, { roughness: 0.5 });
     const bulb = this.mat(0xd8d2c4, { roughness: 0.25, metalness: 0.1 });
 

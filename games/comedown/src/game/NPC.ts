@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { PLAYER_STEP, dist2, resolveCapsule, supportHeight, type AABB } from './Collision';
+import { PLAYER_STEP, circleHitsAabb, dist2, resolveCapsule, supportHeight, type AABB } from './Collision';
 import { animateWalk, createCharacter, disposeCharacter } from './Humanoid';
+import { NPC_SPAWNS } from './layout';
 import type { DealerTruth, NpcRole, WeaponId } from './types';
 
 export type NpcState = 'wander' | 'idle' | 'flee' | 'chase' | 'fight' | 'down' | 'follow' | 'work';
@@ -256,6 +257,16 @@ export class NPC {
       spd = 3.2;
     } else {
       if (dist2(this.x, this.z, this.targetX, this.targetZ) < 1.2) this.pickWander(bounds);
+      if (this.staysNearPost()) {
+        for (const box of colliders) {
+          if ((box.maxY ?? 8) < 0.5) continue;
+          if (circleHitsAabb(this.targetX, this.targetZ, this.radius, box)) {
+            this.targetX = this.homeX;
+            this.targetZ = this.homeZ;
+            break;
+          }
+        }
+      }
     }
 
     const dx = tx - this.x;
@@ -310,39 +321,7 @@ export function spawnRoster(scene: THREE.Scene): NPC[] {
     list.push(new NPC(scene, role, x, z, name));
   };
 
-  add('dealer_face', 6, -10, 'Corner Face');
-  add('dealer_face', -14, 8, 'Alley Face');
-  add('dealer_face', 20, 4, 'Fence Face');
-  add('dealer_face', -6, 26, 'South Face');
-  add('dealer_face', 18.2, -16, 'Court Face');
-  add('dealer_face', -28, -6, 'West Face');
-
-  add('buyer', 4, 12, 'Tuesday');
-  add('buyer', -10, -4, 'Needles');
-  add('buyer', 14, -16, 'Softserve');
-  add('buyer', -20, 20, 'Coupon');
-
-  add('cop_patrol', 0, -20, 'Officer Maybe');
-  add('cop_patrol', 12, 20, 'Officer Cardio');
-
-  add('rival', -16, -14, 'Brick');
-  add('rival', 24, 14, 'Loose Screw');
-
-  add('worker', 18, -2, 'Velvet');
-  add('worker', -4, 16, 'Night Shift');
-
-  add('wanderer', 2, 2, 'Bus Misser');
-  add('wanderer', -8, 14, 'Cousin');
-  add('wanderer', 10, -6, 'Sidewalk Phil');
-  add('wanderer', -24, 4, 'L Train Larry');
-  add('wanderer', 8, 30, 'Hot Cheeto');
-  add('wanderer', -30, 26, 'Scrap Neighbor');
-
-  add('clerk', 10, 4.6, 'Register Reggie');
-  add('gun_clerk', 16.5, 25.85, 'Clip Joint Carl');
-  add('bodega_clerk', -44.8, 22.4, 'Owl Mart Odie');
-  add('trap_dealer', 44.8, -28.2, 'Back Room Bo');
-  add('barber', 44.8, 42.0, 'Clipper Cass');
+  for (const spawn of NPC_SPAWNS) add(spawn.role, spawn.x, spawn.z, spawn.name);
   for (const npc of list) {
     if (npc.role === 'bodega_clerk') npc.yaw = Math.PI / 2;
     if (npc.role === 'trap_dealer' || npc.role === 'barber') npc.yaw = -Math.PI / 2;
