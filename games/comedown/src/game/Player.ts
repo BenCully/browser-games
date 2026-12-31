@@ -36,6 +36,8 @@ export class Player {
   bailTimer = 0;
   hasBoard = false;
   boardMesh: THREE.Group | null = null;
+  speedMul = 1;
+  regenLeft = 0;
 
   constructor(scene: THREE.Scene) {
     this.mesh = createCharacter('player', 1);
@@ -72,6 +74,8 @@ export class Player {
     this.boardVx = 0;
     this.boardVz = 0;
     this.bailTimer = 0;
+    this.speedMul = 1;
+    this.regenLeft = 0;
   }
 
   takeDamage(amount: number): number {
@@ -98,6 +102,10 @@ export class Player {
     this.attackCd = Math.max(0, this.attackCd - dt);
     this.invuln = Math.max(0, this.invuln - dt);
     this.bailTimer = Math.max(0, this.bailTimer - dt);
+    if (this.regenLeft > 0) {
+      this.regenLeft = Math.max(0, this.regenLeft - dt);
+      this.hp = Math.min(this.maxHp, this.hp + 3.2 * dt);
+    }
     this.crouching = opts.crouch && this.vy <= 0.05 && !this.skating;
     this.maxStamina = 100 + opts.sprintRank * 25;
     if (this.stamina <= 0) this.exhausted = true;
@@ -122,7 +130,7 @@ export class Player {
       this.stamina = Math.min(this.maxStamina, this.stamina + 16 * dt);
     }
 
-    let speed = this.speed;
+    let speed = this.speed * this.speedMul;
     if (this.crouching) speed *= 0.48;
     else if (wantsSprint) speed *= 1.45 + opts.sprintRank * 0.18;
     if (this.bailTimer > 0) speed *= 0.35;

@@ -17,6 +17,9 @@ export function loadSave(): SaveData | null {
       stashAmmo: { ...DEFAULT_SAVE.stashAmmo, ...(data.stashAmmo ?? {}) },
       stashWeapon: data.stashWeapon ?? null,
       hasBoard: !!data.hasBoard,
+      items: { ...DEFAULT_SAVE.items, ...(data.items ?? {}) },
+      quest: data.quest === 'carry' || data.quest === 'done' ? data.quest : 'none',
+      fadeNight: !!data.fadeNight,
     };
   } catch {
     return null;

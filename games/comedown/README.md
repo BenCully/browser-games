@@ -50,6 +50,8 @@ Settings on the title screen and pause menu control graphics (Full / Low / Off) 
 - Corner faces are a gamble: dealer, undercover cop, rival, or someone just trying to hook up. Watch the subtle tells.
 - Earn cash by selling product, pickpocketing, robbing the corner store, grabbing street cash, and selling scrap at the yard.
 - You start with fists. Bats, pipes, knives, and a Saturday Special are hidden around the block — or take one off someone you beat. Clip Joint, south of the block, sells a pistol, shotgun, and SMG plus ammo. Guns need rounds.
+- Owl Mart on the west edge sells chips, soda, smokes, and scratchers. Use them from pockets (I). The back room on the east side sells a heavier bag cheaper, with the same undercover risk, and may ask you to drop a sealed bag at Owl Mart. Fade Or Die, southeast, sells a $25 fade that sweetens prices for the night.
+- Weeds, rats, and alley junk dress the block. Rats scatter if you get close or sprint. Dumpsters block you. Litter does not.
 - Skateboards sit by the court and the alley. Press B to ride. Crash at speed and you bail.
 - People you drop stay down for a while, drop cash, raise heat, and the block reacts. They come back so the street does not empty.
 - Cops patrol. Heat rises when you steal or swing on the wrong people. Get caught and they take cash and product.

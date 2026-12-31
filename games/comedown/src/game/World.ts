@@ -1,10 +1,23 @@
 import * as THREE from 'three';
+import { CityLife } from './CityLife';
 import { resolveWorld, type AABB } from './Collision';
 import type { WeaponId } from './types';
 
 export interface Interactable {
   id: string;
-  kind: 'scrap' | 'weapon' | 'store' | 'scrapyard' | 'stash' | 'cash' | 'skate' | 'gunshop' | 'drop';
+  kind:
+    | 'scrap'
+    | 'weapon'
+    | 'store'
+    | 'scrapyard'
+    | 'stash'
+    | 'cash'
+    | 'skate'
+    | 'gunshop'
+    | 'drop'
+    | 'bodega'
+    | 'traphouse'
+    | 'barber';
   mesh: THREE.Object3D;
   x: number;
   z: number;
@@ -27,6 +40,10 @@ export class World {
   readonly lights: StreetLight[] = [];
   readonly occluders: THREE.Mesh[] = [];
   readonly bounds = { min: -48, max: 48 };
+  readonly interiors: Array<{ minX: number; maxX: number; minZ: number; maxZ: number }> = [
+    { minX: 12.7, maxX: 20.3, minZ: 20.4, maxZ: 26.6 },
+  ];
+  readonly life: CityLife;
   private dropSeq = 0;
   stashMarker: THREE.Object3D | null = null;
   train: THREE.Group | null = null;
@@ -51,6 +68,9 @@ export class World {
     this.buildPickups();
     this.buildLights();
     this.dressStreet();
+    this.buildWalkIns();
+    this.life = new CityLife(this);
+    this.life.build();
   }
 
   private unitBox = new THREE.BoxGeometry(1, 1, 1);
@@ -617,8 +637,7 @@ export class World {
   private dressStreet(): void {
     // Mid-rise courtyard blocks, photo-2 style, north-east of the park.
     this.addBuilding(48, -42, 8, 10, 14, 31);
-    this.addBuilding(42, -28, 7, 8, 12, 32);
-    this.addBox(38.2, 0.7, -22, 0.32, 1.4, 10, this.mat(0x1a1a1a, { metalness: 0.5 }), true);
+    this.addBox(38.2, 0.7, -20.2, 0.32, 1.4, 6.2, this.mat(0x1a1a1a, { metalness: 0.5 }), true);
 
     const courtLight = new THREE.PointLight(0xffc080, 24, 26, 1.45);
     courtLight.position.set(34, 4.5, -24);
@@ -893,6 +912,123 @@ export class World {
     lamp.position.set(cx, 2.8, cz);
     this.scene.add(lamp);
     this.interactables.push({ id: 'gunshop', kind: 'gunshop', mesh: sign, x: cx, z: cz + 0.6 });
+  }
+
+  private buildWalkIns(): void {
+    this.buildWalkIn({
+      id: 'bodega',
+      kind: 'bodega',
+      cx: -42.1,
+      cz: -9.4,
+      door: 'east',
+      wall: 0x3a342c,
+      floor: 0x2a2822,
+      sign: 'OWL MART',
+      fg: 0xffd27a,
+      accent: 0xffb347,
+    });
+    this.buildWalkIn({
+      id: 'traphouse',
+      kind: 'traphouse',
+      cx: 42.1,
+      cz: -28.2,
+      door: 'west',
+      wall: 0x2c2824,
+      floor: 0x1c1a18,
+      sign: 'BACK ROOM',
+      fg: 0xff6a4a,
+      accent: 0xff3b2a,
+    });
+    this.buildWalkIn({
+      id: 'barber',
+      kind: 'barber',
+      cx: 42.1,
+      cz: 32.2,
+      door: 'west',
+      wall: 0x2a3034,
+      floor: 0x24282c,
+      sign: 'FADE OR DIE',
+      fg: 0x9ad7ff,
+      accent: 0x4aa0d8,
+    });
+  }
+
+  private buildWalkIn(spec: {
+    id: string;
+    kind: 'bodega' | 'traphouse' | 'barber';
+    cx: number;
+    cz: number;
+    door: 'east' | 'west';
+    wall: number;
+    floor: number;
+    sign: string;
+    fg: number;
+    accent: number;
+  }): void {
+    const { cx, cz } = spec;
+    const wall = this.mat(spec.wall, { roughness: 0.92 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 8.2), this.mat(spec.floor, { roughness: 0.84 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(cx, 0.06, cz);
+    this.scene.add(floor);
+
+    const east = spec.door === 'east';
+    const doorX = east ? cx + 3.5 : cx - 3.5;
+    const backX = east ? cx - 3.5 : cx + 3.5;
+    this.addBox(cx, 1.7, cz - 4.0, 7.2, 3.4, 0.28, wall);
+    this.addBox(cx, 1.7, cz + 4.0, 7.2, 3.4, 0.28, wall);
+    this.addBox(backX, 1.7, cz, 0.28, 3.4, 8.2, wall);
+    this.addBox(doorX, 1.7, cz - 2.45, 0.28, 3.4, 3.1, wall);
+    this.addBox(doorX, 1.7, cz + 2.45, 0.28, 3.4, 3.1, wall);
+    this.addBox(doorX, 3.15, cz, 0.28, 0.5, 1.8, wall);
+    const roof = this.addBox(cx, 3.55, cz, 7.6, 0.22, 8.6, this.mat(0x1a1c20), false);
+    roof.userData.fadeX = cx;
+    roof.userData.fadeZ = cz;
+    roof.userData.fadeR = 5.2;
+    this.occluders.push(roof);
+
+    const counterX = east ? cx - 1.5 : cx + 1.5;
+    this.addBox(counterX, 0.55, cz, 0.7, 1.1, 3.2, this.mat(0x5a4030));
+    this.addBox(backX + (east ? 0.2 : -0.2), 1.7, cz, 0.12, 1.6, 4.6, this.mat(0x2c3338), false);
+
+    if (spec.kind === 'bodega') {
+      for (const [sz, color] of [
+        [-1.4, 0xc45a2a],
+        [0, 0x3d8a4a],
+        [1.4, 0xd8c070],
+      ] as Array<[number, number]>) {
+        this.addBox(backX + (east ? 0.35 : -0.35), 1.15, cz + sz, 0.28, 0.7, 0.7, this.mat(color), false);
+      }
+    } else if (spec.kind === 'traphouse') {
+      this.addBox(cx, 0.28, cz + 2.2, 1.6, 0.5, 0.7, this.mat(0x3a2a22), false);
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 8, 6),
+        new THREE.MeshStandardMaterial({ color: 0xffc090, emissive: 0xff8040, emissiveIntensity: 1.1 }),
+      );
+      bulb.position.set(cx, 2.9, cz);
+      this.scene.add(bulb);
+    } else {
+      this.addBox(cx + (east ? 0.4 : -0.4), 0.45, cz - 1.6, 0.7, 0.9, 0.7, this.mat(0x3a3030));
+      this.addBox(cx + (east ? 0.4 : -0.4), 1.15, cz - 1.6, 0.55, 0.5, 0.55, this.mat(0x2a2420), false);
+    }
+
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 0.55),
+      new THREE.MeshStandardMaterial({
+        map: this.textTexture(spec.sign, `#${spec.fg.toString(16).padStart(6, '0')}`, '#120c0a'),
+        emissive: spec.accent,
+        emissiveIntensity: 0.4,
+      }),
+    );
+    sign.position.set(doorX + (east ? 0.18 : -0.18), 2.85, cz);
+    sign.rotation.y = east ? Math.PI / 2 : -Math.PI / 2;
+    this.scene.add(sign);
+    const lamp = new THREE.PointLight(spec.accent, 4.5, 9, 2);
+    lamp.position.set(cx, 2.7, cz);
+    this.scene.add(lamp);
+
+    this.interiors.push({ minX: cx - 3.3, maxX: cx + 3.3, minZ: cz - 3.7, maxZ: cz + 3.7 });
+    this.interactables.push({ id: spec.id, kind: spec.kind, mesh: sign, x: counterX, z: cz });
   }
 
   private buildSkateboards(): void {

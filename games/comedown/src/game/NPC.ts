@@ -58,6 +58,10 @@ export class NPC {
     scene.add(this.mesh);
     this.sync();
     if (role === 'dealer_face') this.assignTruth();
+    if (role === 'trap_dealer') {
+      this.truth = Math.random() < 0.22 ? 'cop' : 'dealer';
+      this.tell = this.truth === 'cop' ? 'cop' : 'dealer';
+    }
     if (role === 'rival') this.weaponDrop = Math.random() < 0.45 ? 'knife' : 'bat';
     if (role === 'cop_patrol') this.weaponDrop = Math.random() < 0.35 ? 'pistol' : 'pipe';
   }
@@ -133,7 +137,14 @@ export class NPC {
 
   pickWander(bounds: { min: number; max: number }): void {
     if (this.staysNearPost()) {
-      const radius = this.role === 'clerk' || this.role === 'gun_clerk' ? 1.1 : 3.2;
+      const radius =
+        this.role === 'clerk' ||
+        this.role === 'gun_clerk' ||
+        this.role === 'bodega_clerk' ||
+        this.role === 'trap_dealer' ||
+        this.role === 'barber'
+          ? 1.1
+          : 3.2;
       this.targetX = this.homeX + (Math.random() - 0.5) * radius * 2;
       this.targetZ = this.homeZ + (Math.random() - 0.5) * radius * 2;
     } else {
@@ -147,6 +158,9 @@ export class NPC {
     return (
       this.role === 'clerk' ||
       this.role === 'gun_clerk' ||
+      this.role === 'bodega_clerk' ||
+      this.role === 'trap_dealer' ||
+      this.role === 'barber' ||
       this.role === 'dealer_face' ||
       this.role === 'buyer' ||
       this.role === 'worker'
@@ -263,6 +277,9 @@ function voiceFor(role: NpcRole): string {
   if (role === 'buyer') return 'buyer';
   if (role === 'clerk') return 'clerk';
   if (role === 'gun_clerk') return 'gun_clerk';
+  if (role === 'bodega_clerk') return 'bodega';
+  if (role === 'trap_dealer') return 'trap';
+  if (role === 'barber') return 'barber';
   if (role === 'gang') return 'gang';
   return 'civilian';
 }
@@ -303,6 +320,9 @@ export function spawnRoster(scene: THREE.Scene): NPC[] {
 
   add('clerk', 10, 4.6, 'Register Reggie');
   add('gun_clerk', 16.5, 25.85, 'Clip Joint Carl');
+  add('bodega_clerk', -43.4, -9.4, 'Owl Mart Odie');
+  add('trap_dealer', 43.4, -28.2, 'Back Room Bo');
+  add('barber', 43.4, 32.2, 'Clipper Cass');
 
   return list;
 }

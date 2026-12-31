@@ -162,6 +162,16 @@ export class AudioEngine {
     this.tone(300, 0.05, 'sine', 0.03);
   }
 
+  sfxRat(): void {
+    this.tone(1400, 0.05, 'square', 0.03);
+    this.tone(1800, 0.04, 'square', 0.02, 0.04);
+  }
+
+  sfxItem(): void {
+    this.tone(360, 0.07, 'triangle', 0.04);
+    this.tone(540, 0.08, 'sine', 0.03, 0.05);
+  }
+
   sfxWheels(speed: number): void {
     if (speed < 1.2) return;
     this.tone(70 + speed * 8, 0.08, 'sawtooth', 0.018);

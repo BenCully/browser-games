@@ -67,6 +67,9 @@ TYPE_VOICE = {
     "gun": ("bm_lewis", 1.02, "gun_clerk"),
     "cop": ("am_onyx", 1.12, "cop"),
     "crew": ("am_echo", 1.12, "gang"),
+    "bodega": ("am_puck", 1.08, "bodega"),
+    "trap": ("am_fenrir", 0.98, "trap"),
+    "barber": ("af_nicole", 1.06, "barber"),
     "civilian": ("am_eric", 1.1, "civilian"),
     "player": ("am_adam", 1.08, "player"),
 }

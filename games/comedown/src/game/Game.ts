@@ -11,6 +11,7 @@ import { animateWalk, disposeCharacter } from './Humanoid';
 import { BARK_RANGE, INTERACT_RANGE, NPC, spawnRoster } from './NPC';
 import { Player } from './Player';
 import { clearSave, freshSave, loadSave, writeSave } from './Save';
+import { BODEGA_ITEMS, ITEMS, type ItemId } from '../data/items';
 import { AMMO_PACKS, SHOP_GUNS, WEAPONS, type SaveData, type WeaponId } from './types';
 import { World, type Interactable } from './World';
 import { TouchControls, wantsTouch } from '../ui/Touch';
@@ -63,6 +64,8 @@ export class Game {
   private wheelCd = 0;
   private mobile = wantsTouch();
   private wasCrouch = false;
+  private speedLeft = 0;
+  private luckLeft = 0;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.canvas = canvas;
@@ -142,6 +145,9 @@ export class Game {
     this.ui.onEncounterChoice = (c) => void this.resolveEncounter(c);
     this.ui.onStashAction = (a) => this.resolveStash(a);
     this.ui.onGunShop = (c) => this.resolveGunShop(c);
+    this.ui.onBodega = (c) => this.resolveBodega(c);
+    this.ui.onTrap = (c) => this.resolveTrap(c);
+    this.ui.onBarber = (c) => this.resolveBarber(c);
     this.ui.onInventory = (c) => this.resolveInventory(c);
     this.ui.onShowSettings = () => {
       this.input.exitLock();
@@ -210,7 +216,11 @@ export class Game {
     this.camYaw = 0;
     this.camPitch = 0.32;
     this.player.setBoard(false);
+    this.speedLeft = 0;
+    this.luckLeft = 0;
+    this.world.life.reset();
     this.look.applyToon(this.scene);
+    this.world.life.rebindWind();
   }
 
   private applySaveToPlayer(): void {
@@ -300,6 +310,10 @@ export class Game {
 
   private perk(id: PerkId): number {
     return this.save.perks[id] ?? 0;
+  }
+
+  private charmRank(): number {
+    return this.perk('charm') + (this.save.fadeNight ? 1 : 0) + (this.luckLeft > 0 ? 1 : 0);
   }
 
   private addXp(amount: number): void {
@@ -401,7 +415,15 @@ export class Game {
   private sayNpc(npc: NPC, ctx: string): void {
     const kind = lineType(npc.role, npc.truth, npc.revealed, npc.recruited);
     const profile =
-      kind === 'undercover' ? 'undercover' : kind === 'hookup' ? 'worker' : kind === 'crew' ? 'gang' : kind === 'gun' ? 'gun_clerk' : kind;
+      kind === 'undercover'
+        ? 'undercover'
+        : kind === 'hookup'
+          ? 'worker'
+          : kind === 'crew'
+            ? 'gang'
+            : kind === 'gun'
+              ? 'gun_clerk'
+              : kind;
     this.say(npc, `${kind}_${ctx}`, profile);
   }
 
@@ -469,6 +491,9 @@ export class Game {
       if (it.kind === 'stash') return 'F  Stash spot';
       if (it.kind === 'skate') return 'F  Pick up skateboard';
       if (it.kind === 'gunshop') return 'F  Talk to Clip Joint';
+      if (it.kind === 'bodega') return 'F  Shop Owl Mart';
+      if (it.kind === 'traphouse') return 'F  Talk in the back room';
+      if (it.kind === 'barber') return 'F  Sit for a fade';
       if (it.kind === 'drop') return 'F  Grab dropped cash';
     }
     const npc = this.nearestNpc();
@@ -571,6 +596,18 @@ export class Game {
         return;
       }
       this.openGunShop();
+      return;
+    }
+    if (it.kind === 'bodega') {
+      this.openBodega();
+      return;
+    }
+    if (it.kind === 'traphouse') {
+      this.openTrap();
+      return;
+    }
+    if (it.kind === 'barber') {
+      this.openBarber();
     }
   }
 
@@ -625,6 +662,18 @@ export class Game {
       this.openGunShop();
       return;
     }
+    if (npc.role === 'bodega_clerk') {
+      this.openBodega();
+      return;
+    }
+    if (npc.role === 'trap_dealer') {
+      this.openTrap();
+      return;
+    }
+    if (npc.role === 'barber') {
+      this.openBarber();
+      return;
+    }
     if (npc.role === 'cop_patrol' || npc.truth === 'cop') {
       this.sayNpc(npc, 'greet');
       npc.state = 'chase';
@@ -675,7 +724,7 @@ export class Game {
     this.encounterNpc = npc;
     this.mode = 'overlay';
     this.input.exitLock();
-    const price = Math.max(16, PRODUCT_PRICE - this.perk('charm') * 4);
+    const price = Math.max(16, PRODUCT_PRICE - this.charmRank() * 4);
     this.ui.showEncounter(npc.name, `Product on deck. $${price} a bag. HP is a subscription.`, [
       { id: 'buy', label: `Buy ($${price})` },
       { id: 'leave', label: 'Walk' },
@@ -687,7 +736,7 @@ export class Game {
     this.mode = 'overlay';
     this.input.exitLock();
     this.sayNpc(npc, 'greet');
-    const price = SELL_PRICE + this.perk('charm') * 6;
+    const price = SELL_PRICE + this.charmRank() * 6;
     this.ui.showEncounter(npc.name, `They want what you're holding. Offer: $${price}.`, [
       { id: 'sell', label: `Sell 1 ($${price})` },
       { id: 'leave', label: 'Nah' },
@@ -713,7 +762,7 @@ export class Game {
       return;
     }
     if (choice === 'buy') {
-      const price = Math.max(16, PRODUCT_PRICE - this.perk('charm') * 4);
+      const price = Math.max(16, PRODUCT_PRICE - this.charmRank() * 4);
       if (this.player.cash < price) {
         this.sayNpc(npc, 'deal');
         this.ui.toastMsg('Not enough cash');
@@ -736,7 +785,7 @@ export class Game {
         this.resume();
         return;
       }
-      const price = SELL_PRICE + this.perk('charm') * 6;
+      const price = SELL_PRICE + this.charmRank() * 6;
       this.player.product -= 1;
       this.player.cash += price;
       this.audio.sfxBuy();
@@ -910,6 +959,198 @@ export class Game {
     }
   }
 
+  private shopNpc(role: 'bodega_clerk' | 'trap_dealer' | 'barber', closed: string): NPC | null {
+    const npc = this.npcs.find((n) => n.role === role) ?? null;
+    if (!npc || npc.state === 'down') {
+      this.ui.toastMsg(closed);
+      this.resume();
+      return null;
+    }
+    return npc;
+  }
+
+  private openBodega(greet = true): void {
+    const clerk = this.shopNpc('bodega_clerk', 'Owl Mart is closed. Odie is face-down.');
+    if (!clerk) return;
+    if (this.save.quest === 'carry') {
+      this.save.quest = 'done';
+      this.player.cash += 40;
+      this.save.items.housebag = (this.save.items.housebag ?? 0) + 1;
+      this.sayNpc(clerk, 'deal');
+      this.ui.toastMsg('Bag dropped. +$40 and a back-room bag.');
+      this.addXp(12);
+      this.persist();
+    } else if (greet) this.sayNpc(clerk, 'greet');
+    this.mode = 'overlay';
+    this.input.exitLock();
+    this.ui.showBodega(
+      this.player.cash,
+      BODEGA_ITEMS.map((item) => ({
+        id: item.id,
+        label: `${item.name} $${item.price} · ${item.blurb}`,
+      })),
+    );
+  }
+
+  private resolveBodega(choice: string): void {
+    if (choice === 'leave') {
+      this.resume();
+      return;
+    }
+    const item = BODEGA_ITEMS.find((i) => i.id === choice);
+    const clerk = this.npcs.find((n) => n.role === 'bodega_clerk') ?? null;
+    if (!item) {
+      this.openBodega(false);
+      return;
+    }
+    if (this.player.cash < item.price) {
+      if (clerk) this.sayNpc(clerk, 'broke');
+      this.ui.toastMsg('Not enough cash.');
+      this.openBodega(false);
+      return;
+    }
+    this.player.cash -= item.price;
+    this.save.items[item.id] = (this.save.items[item.id] ?? 0) + 1;
+    this.audio.sfxBuy();
+    if (clerk) this.sayNpc(clerk, 'deal');
+    this.ui.toastMsg(`Bought ${item.name}. Use it from pockets.`);
+    this.persist();
+    this.openBodega(false);
+  }
+
+  private openTrap(greet = true): void {
+    const dealer = this.shopNpc('trap_dealer', 'Back room is empty. Bo is face-down.');
+    if (!dealer) return;
+    if (!dealer.revealed) {
+      dealer.revealed = true;
+      if (dealer.truth === 'cop') {
+        this.say(dealer, 'trap_sting', 'undercover');
+        dealer.role = 'cop_patrol';
+        dealer.voiceKey = 'cop';
+        dealer.state = 'chase';
+        this.save.heat = Math.min(100, this.save.heat + 36);
+        this.audio.playSirenWhoop();
+        this.addXp(6);
+        this.resume();
+        return;
+      }
+    }
+    if (greet) this.sayNpc(dealer, 'greet');
+    this.mode = 'overlay';
+    this.input.exitLock();
+    const price = Math.max(14, 22 - this.charmRank() * 2);
+    const rows = [{ id: 'buy', label: `Back-room bag $${price} · heavier HP` }];
+    if (this.save.quest === 'none') rows.push({ id: 'quest', label: 'Take the sealed drop to Owl Mart' });
+    if (this.save.quest === 'carry') rows.push({ id: 'quest', label: 'Drop is in your pocket. Take it to Owl Mart.' });
+    this.ui.showTrap(this.player.cash, rows);
+  }
+
+  private resolveTrap(choice: string): void {
+    const dealer = this.npcs.find((n) => n.role === 'trap_dealer') ?? null;
+    if (choice === 'leave') {
+      this.resume();
+      return;
+    }
+    if (choice === 'quest') {
+      if (this.save.quest === 'none') {
+        this.save.quest = 'carry';
+        if (dealer) this.sayNpc(dealer, 'ambient');
+        this.ui.toastMsg('Sealed bag. Owl Mart. Do not open it.');
+        this.persist();
+      }
+      this.openTrap(false);
+      return;
+    }
+    if (choice === 'buy') {
+      const price = Math.max(14, 22 - this.charmRank() * 2);
+      if (this.player.cash < price) {
+        if (dealer) this.sayNpc(dealer, 'broke');
+        this.ui.toastMsg('Not enough cash.');
+        this.openTrap(false);
+        return;
+      }
+      this.player.cash -= price;
+      this.save.items.housebag = (this.save.items.housebag ?? 0) + 1;
+      this.audio.sfxBuy();
+      if (dealer) this.sayNpc(dealer, 'deal');
+      this.ui.toastMsg('Back-room bag pocketed.');
+      this.addXp(8);
+      this.persist();
+      this.openTrap(false);
+    }
+  }
+
+  private openBarber(greet = true): void {
+    const barber = this.shopNpc('barber', 'Fade Or Die is closed. Cass is face-down.');
+    if (!barber) return;
+    if (greet) this.sayNpc(barber, 'greet');
+    this.mode = 'overlay';
+    this.input.exitLock();
+    this.ui.showBarber(this.player.cash, this.save.fadeNight);
+  }
+
+  private resolveBarber(choice: string): void {
+    const barber = this.npcs.find((n) => n.role === 'barber') ?? null;
+    if (choice === 'leave') {
+      this.resume();
+      return;
+    }
+    if (choice === 'fade') {
+      if (this.save.fadeNight) {
+        this.ui.toastMsg('Already faded tonight.');
+        this.openBarber(false);
+        return;
+      }
+      if (this.player.cash < 25) {
+        if (barber) this.sayNpc(barber, 'broke');
+        this.ui.toastMsg('Not enough cash.');
+        this.openBarber(false);
+        return;
+      }
+      this.player.cash -= 25;
+      this.save.fadeNight = true;
+      this.audio.sfxBuy();
+      if (barber) this.sayNpc(barber, 'deal');
+      this.ui.toastMsg('Fresh fade. Prices like you better tonight.');
+      this.persist();
+      this.openBarber(false);
+    }
+  }
+
+  private useItem(id: ItemId): void {
+    const count = this.save.items[id] ?? 0;
+    if (count <= 0) {
+      this.ui.toastMsg('Pockets are empty of that.');
+      return;
+    }
+    this.save.items[id] = count - 1;
+    this.audio.sfxItem();
+    if (id === 'chips') {
+      this.player.regenLeft = Math.max(this.player.regenLeft, 8);
+      this.ui.toastMsg('Chips in. HP crawls back.');
+    } else if (id === 'soda') {
+      this.player.stamina = this.player.maxStamina;
+      this.ui.toastMsg('Soda down. Stamina back.');
+    } else if (id === 'smokes') {
+      this.speedLeft = 22;
+      this.ui.toastMsg('Short speed kick.');
+    } else if (id === 'scratcher') {
+      this.luckLeft = 40;
+      const win = Math.random() < 0.28 + (this.save.fadeNight ? 0.08 : 0);
+      if (win) {
+        const prize = 8 + Math.floor(Math.random() * 18);
+        this.player.cash += prize;
+        this.ui.toastMsg(`Scratcher hit. +$${prize}. Luck sticks.`);
+      } else {
+        this.ui.toastMsg('Scratcher lost. Luck still sticks for a bit.');
+      }
+    } else if (id === 'housebag') {
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 52);
+      this.ui.toastMsg('Back-room bag. HP jumps.');
+    }
+    this.persist();
+  }
+
   private openInventory(): void {
     if (this.mode !== 'play') return;
     this.mode = 'overlay';
@@ -918,18 +1159,29 @@ export class Game {
       id,
       label: `${WEAPONS[id].name}${WEAPONS[id].isRanged ? ` (${this.save.ammo[id] ?? 0})` : ''}`,
     }));
+    const items = (Object.keys(ITEMS) as ItemId[])
+      .filter((id) => (this.save.items[id] ?? 0) > 0)
+      .map((id) => ({ id, label: `Use ${ITEMS[id].name} x${this.save.items[id]}` }));
     this.ui.showInventory(
       [
         `Cash $${Math.floor(this.player.cash)}`,
         `Product ${this.player.product} · Scrap ${this.player.scrap}`,
         `Board ${this.player.hasBoard ? 'yes' : 'no'}`,
         `Stash gun ${this.save.stashWeapon ? WEAPONS[this.save.stashWeapon].name : 'empty'}`,
+        this.save.quest === 'carry' ? 'Quest: sealed bag for Owl Mart' : this.save.fadeNight ? 'Fade: prices like you tonight' : 'No errand',
       ],
       weapons,
+      items,
     );
   }
 
   private resolveInventory(choice: string): void {
+    if (choice.startsWith('item-')) {
+      this.useItem(choice.slice(5) as ItemId);
+      this.openInventory();
+      this.mode = 'overlay';
+      return;
+    }
     if (choice !== 'leave' && this.save.ownedWeapons.includes(choice as WeaponId)) {
       this.giveWeapon(choice as WeaponId);
     }
@@ -1166,6 +1418,9 @@ export class Game {
   }
 
   private updatePassive(dt: number): void {
+    this.speedLeft = Math.max(0, this.speedLeft - dt);
+    this.luckLeft = Math.max(0, this.luckLeft - dt);
+    this.player.speedMul = this.speedLeft > 0 ? 1.18 : 1;
     const drain = 0.85 * (1 - this.perk('slow_drain') * 0.18);
     this.player.hp -= drain * dt;
     this.save.heat = Math.max(0, this.save.heat - dt * 2.4);
@@ -1311,9 +1566,11 @@ export class Game {
       cx = this.player.x - Math.sin(this.camYaw) * this.camBoom + sideX * leanSide;
       cz = this.player.z - Math.cos(this.camYaw) * this.camBoom + sideZ * leanSide;
     }
-    if (this.player.x > 12.7 && this.player.x < 20.3 && this.player.z > 20.4 && this.player.z < 26.6) {
-      cx = Math.max(12.9, Math.min(20.1, cx));
-      cz = Math.max(20.6, Math.min(26.4, cz));
+    for (const room of this.world.interiors) {
+      if (this.player.x > room.minX && this.player.x < room.maxX && this.player.z > room.minZ && this.player.z < room.maxZ) {
+        cx = Math.max(room.minX + 0.2, Math.min(room.maxX - 0.2, cx));
+        cz = Math.max(room.minZ + 0.2, Math.min(room.maxZ - 0.2, cz));
+      }
     }
     const follow = 1 - Math.exp(-14 * this.frameDt);
     this.camX += (cx - this.camX) * follow;
@@ -1361,15 +1618,27 @@ export class Game {
     this.touch.sync(this.mode === 'play');
     this.time += dt;
     this.world.update(dt, this.time);
+    if (this.mode === 'play' || this.mode === 'pause') {
+      this.world.life.update(dt, this.time, this.player.x, this.player.z, this.player.sprinting, () => this.audio.sfxRat());
+    }
 
     if (this.input.pausePressed) {
       if (this.mode === 'play') this.pause();
       else if (this.mode === 'pause') this.resume();
-      else if (this.mode === 'overlay' && ['inventory', 'gunshop', 'stash', 'encounter'].includes(this.ui.overlayKind)) {
+      else if (
+        this.mode === 'overlay' &&
+        ['inventory', 'gunshop', 'bodega', 'trap', 'barber', 'stash', 'encounter'].includes(this.ui.overlayKind)
+      ) {
         this.resume();
       }
     }
-    if (this.input.inventoryPressed && this.mode === 'overlay' && this.ui.overlayKind === 'inventory') this.resume();
+    if (
+      this.input.inventoryPressed &&
+      this.mode === 'overlay' &&
+      ['inventory', 'bodega', 'trap', 'barber', 'gunshop'].includes(this.ui.overlayKind)
+    ) {
+      this.resume();
+    }
 
     if (this.mode === 'play') {
       if (this.pendingLevel) {
@@ -1560,6 +1829,10 @@ export class Game {
         drawCalls: this.look.sceneCalls,
         triangles: this.look.sceneTriangles,
         heat: this.save.heat,
+        items: { ...this.save.items },
+        quest: this.save.quest,
+        fadeNight: this.save.fadeNight,
+        rats: this.world.life.visibleRats(),
         xp: this.save.xp,
         level: this.save.level,
         perks: { ...this.save.perks },
@@ -1660,6 +1933,10 @@ export class Game {
         this.save.level = n;
       },
       shop: () => this.openGunShop(),
+      bodega: () => this.openBodega(),
+      trap: () => this.openTrap(),
+      barber: () => this.openBarber(),
+      useItem: (id: ItemId) => this.useItem(id),
       drawCalls: () => this.look.sceneCalls,
       hurtNpc: (name: string, dmg: number) => {
         const n = this.npcs.find((npc) => npc.name === name);

@@ -1,3 +1,4 @@
+import type { ItemId } from '../data/items';
 import type { PerkId } from '../data/perks';
 
 export type WeaponId = 'fists' | 'bat' | 'pipe' | 'knife' | 'pistol' | 'shotgun' | 'smg';
@@ -42,6 +43,9 @@ export type NpcRole =
   | 'rival'
   | 'clerk'
   | 'gun_clerk'
+  | 'bodega_clerk'
+  | 'trap_dealer'
+  | 'barber'
   | 'gang';
 
 /** What a "dealer_face" actually is once revealed */
@@ -73,6 +77,9 @@ export interface SaveData {
   x: number;
   z: number;
   takenIds: string[];
+  items: Partial<Record<ItemId, number>>;
+  quest: 'none' | 'carry' | 'done';
+  fadeNight: boolean;
 }
 
 export const DEFAULT_SAVE: SaveData = {
@@ -101,6 +108,9 @@ export const DEFAULT_SAVE: SaveData = {
   x: 0,
   z: 6,
   takenIds: [],
+  items: {},
+  quest: 'none',
+  fadeNight: false,
 };
 
 export interface Vec2 {
