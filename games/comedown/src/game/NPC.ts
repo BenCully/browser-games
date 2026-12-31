@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PLAYER_STEP, dist2, resolveCapsule, supportHeight, type AABB } from './Collision';
+import { PLAYER_STEP, circleHitsAabb, dist2, resolveCapsule, supportHeight, type AABB } from './Collision';
 import { animateWalk, createCharacter, disposeCharacter } from './Humanoid';
 import type { DealerTruth, NpcRole, WeaponId } from './types';
 
@@ -256,6 +256,16 @@ export class NPC {
       spd = 3.2;
     } else {
       if (dist2(this.x, this.z, this.targetX, this.targetZ) < 1.2) this.pickWander(bounds);
+      if (this.staysNearPost()) {
+        for (const box of colliders) {
+          if ((box.maxY ?? 8) < 0.5) continue;
+          if (circleHitsAabb(this.targetX, this.targetZ, this.radius, box)) {
+            this.targetX = this.homeX;
+            this.targetZ = this.homeZ;
+            break;
+          }
+        }
+      }
     }
 
     const dx = tx - this.x;
@@ -310,35 +320,35 @@ export function spawnRoster(scene: THREE.Scene): NPC[] {
     list.push(new NPC(scene, role, x, z, name));
   };
 
-  add('dealer_face', 6, -10, 'Corner Face');
-  add('dealer_face', -14, 8, 'Alley Face');
-  add('dealer_face', 20, 4, 'Fence Face');
-  add('dealer_face', -6, 26, 'South Face');
+  add('dealer_face', 13.4, -18, 'Corner Face');
+  add('dealer_face', -12.6, 9.2, 'Alley Face');
+  add('dealer_face', 18.6, 7.4, 'Fence Face');
+  add('dealer_face', -13.2, 24, 'South Face');
   add('dealer_face', 18.2, -16, 'Court Face');
-  add('dealer_face', -28, -6, 'West Face');
+  add('dealer_face', -22, -13.2, 'West Face');
 
-  add('buyer', 4, 12, 'Tuesday');
-  add('buyer', -10, -4, 'Needles');
+  add('buyer', 13.6, 16.4, 'Tuesday');
+  add('buyer', -10, -6.6, 'Needles');
   add('buyer', 14, -16, 'Softserve');
-  add('buyer', -20, 20, 'Coupon');
+  add('buyer', -12.6, 20, 'Coupon');
 
-  add('cop_patrol', 0, -20, 'Officer Maybe');
-  add('cop_patrol', 12, 20, 'Officer Cardio');
+  add('cop_patrol', 13.4, -20, 'Officer Maybe');
+  add('cop_patrol', 13.6, 18.6, 'Officer Cardio');
 
-  add('rival', -16, -14, 'Brick');
+  add('rival', -12.6, -18, 'Brick');
   add('rival', 24, 14, 'Loose Screw');
 
-  add('worker', 18, -2, 'Velvet');
-  add('worker', -4, 16, 'Night Shift');
+  add('worker', 18.4, -6.8, 'Velvet');
+  add('worker', -13.0, 16.5, 'Night Shift');
 
-  add('wanderer', 2, 2, 'Bus Misser');
-  add('wanderer', -8, 14, 'Cousin');
-  add('wanderer', 10, -6, 'Sidewalk Phil');
-  add('wanderer', -24, 4, 'L Train Larry');
-  add('wanderer', 8, 30, 'Hot Cheeto');
-  add('wanderer', -30, 26, 'Scrap Neighbor');
+  add('wanderer', -10.4, 9.8, 'Bus Misser');
+  add('wanderer', -8, 12.4, 'Cousin');
+  add('wanderer', 10, -6.6, 'Sidewalk Phil');
+  add('wanderer', -32.4, -6.6, 'L Train Larry');
+  add('wanderer', 8, 26.4, 'Hot Cheeto');
+  add('wanderer', -31.6, 26, 'Scrap Neighbor');
 
-  add('clerk', 10, 4.6, 'Register Reggie');
+  add('clerk', 14.8, 7.4, 'Register Reggie');
   add('gun_clerk', 16.5, 25.85, 'Clip Joint Carl');
   add('bodega_clerk', -44.8, 22.4, 'Owl Mart Odie');
   add('trap_dealer', 44.8, -28.2, 'Back Room Bo');

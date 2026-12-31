@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/hash-voices.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "validate-placement": "node scripts/validate-placement.mjs"
   },
   "dependencies": {
     "three": "^0.172.0"
