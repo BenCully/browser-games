@@ -20,6 +20,7 @@ if (games.length === 0) {
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 cpSync(resolve(root, 'index.html'), resolve(outDir, 'index.html'));
+cpSync(resolve(root, '404.html'), resolve(outDir, '404.html'));
 
 const og = resolve(root, 'og.jpg');
 if (existsSync(og)) cpSync(og, resolve(outDir, 'og.jpg'));
