@@ -50,3 +50,5 @@ Progress autosaves to `localStorage`.
 ## Stack
 
 Three.js + TypeScript + Vite. No install beyond Node for local dev.
+
+Voice clips in `public/voices/` were generated offline with Kokoro TTS (Apache-2.0). Runtime playback adds street slap, cop radio crackle, and a slight fiend pitch wobble. If a clip is missing, the game falls back to the Web Speech API.

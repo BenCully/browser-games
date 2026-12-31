@@ -45,6 +45,7 @@ export class World {
     this.buildProps();
     this.buildPickups();
     this.buildLights();
+    this.dressStreet();
   }
 
   private mat(color: number, extras: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
@@ -176,8 +177,8 @@ export class World {
   }
 
   private buildingMat(seed: number): THREE.MeshStandardMaterial {
-    const palette = [0x5a4a40, 0x4a5058, 0x5c403c, 0x454c44, 0x524858, 0x4a504c];
-    return this.mat(palette[seed % palette.length]!, { roughness: 0.9 });
+    const palette = [0x7a4336, 0x6a3a30, 0x8a5240, 0x5c342c, 0x734838, 0x62382e];
+    return this.mat(palette[seed % palette.length]!, { roughness: 0.92 });
   }
 
   private addWindows(x: number, z: number, w: number, d: number, h: number, seed: number): void {
@@ -581,6 +582,187 @@ export class World {
     }
   }
 
+  private dressStreet(): void {
+    const brick = this.mat(0x6e3c30, { roughness: 0.94 });
+    // Mid-rise courtyard blocks, photo-2 style, north-east of the park.
+    this.addBuilding(34, -34, 8, 10, 14, 31);
+    this.addBuilding(42, -28, 7, 8, 12, 32);
+    this.addBox(38, 0.7, -22, 0.12, 1.4, 10, this.mat(0x1a1a1a, { metalness: 0.5 }), true);
+
+    const courtLight = new THREE.PointLight(0xffc080, 16, 22, 1.6);
+    courtLight.position.set(34, 4.5, -24);
+    this.scene.add(courtLight);
+
+    // Guard booth and gate arm at the courtyard mouth.
+    this.addBox(30.5, 1.1, -20.5, 1.6, 2.2, 1.6, this.mat(0x3a4048), true);
+    const arm = this.addBox(32.4, 1.15, -20.5, 3.2, 0.12, 0.12, this.mat(0xd8d0c0), false);
+    arm.rotation.z = -0.15;
+    this.addBox(30.5, 2.35, -20.5, 1.8, 0.2, 1.8, this.mat(0x22262c), false);
+
+    // Ghost ads and shop signs on the west brick row.
+    this.wallSign(-14.05, 3.4, -22, 'SELL  BUY  LOANS', 0xf0e2b0, 0x3a2010, Math.PI / 2);
+    this.wallSign(-14.05, 2.2, -18.5, 'PAWN', 0xffe08a, 0x5a1010, Math.PI / 2);
+    this.wallSign(14.05, 3.6, -22, 'HOTEL', 0xfff2c8, 0x1a2840, -Math.PI / 2);
+    this.neonSign(10, 5.1, 5.7, 'PAYDAY', 0x39ff88);
+
+    // Awnings, AC units, fire-escape clutter.
+    this.addBox(-14.4, 2.5, -8, 0.8, 0.08, 3.2, this.mat(0x6a2030), false);
+    this.addBox(14.4, 2.5, -8, 0.8, 0.08, 3.2, this.mat(0x204060), false);
+    for (const [x, z] of [
+      [-13.6, -20],
+      [-13.6, -16],
+      [13.6, -18],
+      [13.6, 12],
+      [-20, 13.6],
+    ] as Array<[number, number]>) {
+      this.addBox(x, 2.4, z, 0.7, 0.55, 0.45, this.mat(0x8a9098, { metalness: 0.4 }), false);
+    }
+
+    // Parked and busted cars.
+    this.parkedCar(-8, 6.6, 0x2a3038, false);
+    this.parkedCar(6, -6.5, 0x4a2020, false);
+    this.parkedCar(36, -30, 0x2a2a28, true);
+    this.parkedCar(40, -32, 0x3a3428, false);
+    this.parkedCar(-28, 30, 0x3a2820, true);
+
+    // Dumpsters, carts, mattresses, bags, snow, carts.
+    this.addBox(5.5, 0.7, 9.5, 1.6, 1.3, 1.1, this.mat(0x2a4a32), true);
+    this.addBox(16.8, 0.7, -4, 1.6, 1.3, 1.1, this.mat(0x2a4a32), true);
+    this.addBox(17.4, 1.45, -4, 1.2, 0.3, 0.8, this.mat(0x3a5a40), false);
+    this.shoppingCart(4.5, 8.2);
+    this.shoppingCart(-11, 14);
+    this.addBox(-6, 0.18, 16, 1.8, 0.28, 1.1, this.mat(0x6a5a48), false);
+    this.addBox(19.2, 0.35, 6, 0.7, 0.7, 0.7, this.mat(0x1a1c18), false);
+    this.addBox(19.8, 0.28, 6.5, 0.55, 0.5, 0.55, this.mat(0x22241c), false);
+    this.addBox(-3, 0.12, -7, 1.4, 0.22, 0.9, this.mat(0xc8c4b8, { roughness: 1 }), false);
+    this.addBox(12, 0.1, 18, 1.6, 0.18, 1.1, this.mat(0xb8b4aa, { roughness: 1 }), false);
+    this.addBox(33, 0.1, -24, 2.2, 0.16, 1.4, this.mat(0xc4c0b4, { roughness: 1 }), false);
+
+    // Bare trees, fences, posters, graffiti plates, potholes.
+    this.bareTree(24, -26);
+    this.bareTree(36, -22);
+    this.bareTree(-18, 24);
+    this.wallSign(-21.9, 1.6, 10.05, 'TAG', 0xff4d8d, 0x1a1018, 0);
+    this.wallSign(8.05, 1.8, 14, 'OBK', 0x7dffb3, 0x101410, Math.PI / 2);
+    for (let i = 0; i < 16; i++) {
+      const litter = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.25 + Math.random() * 0.3, 0.18),
+        this.mat(i % 2 ? 0xd8d0c0 : 0x3a3028, { roughness: 1 }),
+      );
+      litter.rotation.x = -Math.PI / 2;
+      litter.rotation.z = Math.random() * Math.PI;
+      litter.position.set((Math.random() - 0.5) * 60, 0.04, (Math.random() - 0.5) * 60);
+      this.scene.add(litter);
+    }
+    for (let i = 0; i < 8; i++) {
+      const hole = new THREE.Mesh(
+        new THREE.CircleGeometry(0.35 + Math.random() * 0.4, 8),
+        this.mat(0x0c0e12, { roughness: 0.4 }),
+      );
+      hole.rotation.x = -Math.PI / 2;
+      hole.position.set((Math.random() - 0.5) * 40, 0.035, (i % 2 === 0 ? 0 : 32) + (Math.random() - 0.5) * 2);
+      this.scene.add(hole);
+    }
+
+    // Overhead wires and sneakers.
+    const wireMat = new THREE.LineBasicMaterial({ color: 0x1a1a1a });
+    for (const z of [-8, 8, 32]) {
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-20, 5.4, z),
+        new THREE.Vector3(0, 4.8, z),
+        new THREE.Vector3(20, 5.4, z),
+      ]);
+      this.scene.add(new THREE.Line(geo, wireMat));
+    }
+    this.addBox(0.2, 4.6, 8, 0.12, 0.18, 0.28, this.mat(0xf2f2f2), false);
+    this.addBox(-0.1, 4.5, 8.1, 0.12, 0.18, 0.28, this.mat(0x222222), false);
+
+    // Pigeons and a grate with steam puffs.
+    for (let i = 0; i < 6; i++) {
+      const bird = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), this.mat(0x6a6e74));
+      bird.position.set(-2 + i * 0.35, 0.12, 3.2);
+      this.scene.add(bird);
+    }
+    const steam = new THREE.Mesh(
+      new THREE.SphereGeometry(0.35, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xc8d0d8, transparent: true, opacity: 0.28, roughness: 1 }),
+    );
+    steam.position.set(2.2, 0.5, -2);
+    steam.name = 'steam';
+    this.scene.add(steam);
+
+    // Brick courtyard fence posts already added; add a chain gap marker near alley.
+    void brick;
+  }
+
+  private textTexture(label: string, fg: string, bg: string): THREE.CanvasTexture {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = fg;
+    ctx.font = 'bold 54px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 256, 68);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  private wallSign(x: number, y: number, z: number, label: string, fg: number, bg: number, rotY: number): void {
+    const fgHex = `#${fg.toString(16).padStart(6, '0')}`;
+    const bgHex = `#${bg.toString(16).padStart(6, '0')}`;
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.6, 1.0),
+      new THREE.MeshStandardMaterial({
+        map: this.textTexture(label, fgHex, bgHex),
+        emissive: fg,
+        emissiveIntensity: 0.12,
+        roughness: 0.85,
+      }),
+    );
+    sign.position.set(x, y, z);
+    sign.rotation.y = rotY;
+    this.scene.add(sign);
+  }
+
+  private neonSign(x: number, y: number, z: number, label: string, color: number): void {
+    const hex = `#${color.toString(16).padStart(6, '0')}`;
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.4, 0.5),
+      new THREE.MeshStandardMaterial({
+        map: this.textTexture(label, hex, '#041008'),
+        emissive: color,
+        emissiveIntensity: 0.85,
+      }),
+    );
+    sign.position.set(x, y, z);
+    sign.rotation.y = Math.PI;
+    this.scene.add(sign);
+  }
+
+  private parkedCar(x: number, z: number, color: number, busted: boolean): void {
+    this.addBox(x, 0.45, z, 3.2, 0.7, 1.45, this.mat(color, { metalness: 0.35, roughness: 0.55 }), true);
+    this.addBox(x, 0.95, z, 1.8, 0.5, 1.35, this.mat(busted ? 0x1a1c20 : 0x243040, { metalness: 0.3 }), false);
+    if (busted) this.addBox(x + 1.2, 0.7, z, 0.4, 0.2, 1.2, this.mat(0x1a120c), false);
+  }
+
+  private shoppingCart(x: number, z: number): void {
+    const metal = this.mat(0x9aa0a6, { metalness: 0.7, roughness: 0.35 });
+    this.addBox(x, 0.45, z, 0.7, 0.45, 0.45, metal, false);
+    this.addBox(x, 0.15, z + 0.2, 0.08, 0.3, 0.08, metal, false);
+    this.addBox(x, 0.15, z - 0.2, 0.08, 0.3, 0.08, metal, false);
+  }
+
+  private bareTree(x: number, z: number): void {
+    this.addBox(x, 1.3, z, 0.22, 2.6, 0.22, this.mat(0x3a2a1c), false);
+    this.addBox(x + 0.4, 2.3, z, 0.9, 0.08, 0.08, this.mat(0x3a2a1c), false);
+    this.addBox(x - 0.3, 2.6, z + 0.2, 0.08, 0.08, 0.8, this.mat(0x3a2a1c), false);
+  }
+
   update(dt: number, time: number): void {
     for (const sl of this.lights) {
       const n = Math.sin(time * 7 + sl.flicker) * Math.sin(time * 13.7 + sl.flicker * 2);
@@ -600,6 +782,11 @@ export class World {
         it.mesh.rotation.y += dt * 1.4;
         it.mesh.position.y = 0.22 + Math.sin(time * 2.4 + it.x) * 0.05;
       }
+    }
+    const steam = this.scene.getObjectByName('steam');
+    if (steam) {
+      steam.position.y = 0.45 + Math.sin(time * 1.6) * 0.15;
+      steam.scale.setScalar(1 + Math.sin(time * 2.1) * 0.15);
     }
   }
 }

@@ -179,6 +179,7 @@ export class Game {
         n.job = 'follow';
         n.state = 'follow';
         n.voiceKey = 'gang';
+        n.restyle(this.scene);
         left--;
       }
     }
@@ -673,6 +674,7 @@ export class Game {
     npc.job = 'follow';
     npc.state = 'follow';
     npc.voiceKey = 'gang';
+    npc.restyle(this.scene);
     this.say(npc, 'gang_recruit', 'gang');
     this.addXp(14);
     this.ui.toastMsg(`${npc.name} joined the crew`);

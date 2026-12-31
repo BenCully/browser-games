@@ -1,0 +1,627 @@
+{
+  "Yo, you lookin' rough, fam. I got that wake-up special.": {
+    "file": "voices/dealer_greet_00.ogg",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "Cash talks. Your face looks like it forgot how.": {
+    "file": "voices/dealer_greet_01.ogg",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "Don't breathe on my product with that sick-dog energy.": {
+    "file": "voices/dealer_greet_02.ogg",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "I sell dreams by the baggie. Nightmares free with purchase.": {
+    "file": "voices/dealer_greet_03.ogg",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "You again? Bro your calendar is just fiend on repeat.": {
+    "file": "voices/dealer_greet_04.ogg",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "Step up. Step quick. Step like you got somewhere to be.": {
+    "file": "voices/dealer_greet_05.ogg",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "You got money or a speech? I only take one of those.": {
+    "file": "voices/dealer_greet_06.ogg",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "I don't do samples. This ain't Costco, it's a corner.": {
+    "file": "voices/dealer_greet_07.ogg",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "Smile less. Buy more. That's the whole relationship.": {
+    "file": "voices/dealer_greet_08.ogg",
+    "fx": "dealer",
+    "pool": "dealer_greet"
+  },
+  "Pleasure doin' business. Don't die on my block, bad for branding.": {
+    "file": "voices/dealer_sell_00.ogg",
+    "fx": "dealer",
+    "pool": "dealer_sell"
+  },
+  "That's premium sidewalk champagne. Sip responsibly. Nah.": {
+    "file": "voices/dealer_sell_01.ogg",
+    "fx": "dealer",
+    "pool": "dealer_sell"
+  },
+  "You bought the good stuff. Or the okay stuff. I forget which.": {
+    "file": "voices/dealer_sell_02.ogg",
+    "fx": "dealer",
+    "pool": "dealer_sell"
+  },
+  "Receipts? Naw. Memory problems? That's a you issue.": {
+    "file": "voices/dealer_sell_03.ogg",
+    "fx": "dealer",
+    "pool": "dealer_sell"
+  },
+  "Go on then. Try not to text your ex about destiny.": {
+    "file": "voices/dealer_sell_04.ogg",
+    "fx": "dealer",
+    "pool": "dealer_sell"
+  },
+  "Bag secured. Dignity not included, never was.": {
+    "file": "voices/dealer_sell_05.ogg",
+    "fx": "dealer",
+    "pool": "dealer_sell"
+  },
+  "Broke and fiending? That's a TED Talk waiting to happen.": {
+    "file": "voices/dealer_broke_00.ogg",
+    "fx": "dealer",
+    "pool": "dealer_broke"
+  },
+  "Come back when your pockets stop ghosting me.": {
+    "file": "voices/dealer_broke_01.ogg",
+    "fx": "dealer",
+    "pool": "dealer_broke"
+  },
+  "I don't take IOUs, vibes, or my-guy stories.": {
+    "file": "voices/dealer_broke_02.ogg",
+    "fx": "dealer",
+    "pool": "dealer_broke"
+  },
+  "Empty hands get empty stares. House rules.": {
+    "file": "voices/dealer_broke_03.ogg",
+    "fx": "dealer",
+    "pool": "dealer_broke"
+  },
+  "You want credit? This look like a bank to you?": {
+    "file": "voices/dealer_broke_04.ogg",
+    "fx": "dealer",
+    "pool": "dealer_broke"
+  },
+  "Surprise, sunshine. Hands where I can invent charges.": {
+    "file": "voices/cop_reveal_00.ogg",
+    "fx": "undercover",
+    "pool": "cop_reveal"
+  },
+  "Undercover? More like underpaid. Still gotcha though.": {
+    "file": "voices/cop_reveal_01.ogg",
+    "fx": "undercover",
+    "pool": "cop_reveal"
+  },
+  "You're under arrest for looking like a bad decision.": {
+    "file": "voices/cop_reveal_02.ogg",
+    "fx": "undercover",
+    "pool": "cop_reveal"
+  },
+  "Badge says gotcha. Face says overtime please.": {
+    "file": "voices/cop_reveal_03.ogg",
+    "fx": "undercover",
+    "pool": "cop_reveal"
+  },
+  "Freeze! Or jog casually while I radio for backup.": {
+    "file": "voices/cop_reveal_04.ogg",
+    "fx": "undercover",
+    "pool": "cop_reveal"
+  },
+  "I been sayin' bro all night and you still ain't clock me? Wild.": {
+    "file": "voices/cop_reveal_05.ogg",
+    "fx": "undercover",
+    "pool": "cop_reveal"
+  },
+  "Street voice off. Cop voice on. You are cooked, my guy.": {
+    "file": "voices/cop_reveal_06.ogg",
+    "fx": "undercover",
+    "pool": "cop_reveal"
+  },
+  "Stop resisting my cardio goals!": {
+    "file": "voices/cop_chase_00.ogg",
+    "fx": "cop",
+    "pool": "cop_chase"
+  },
+  "I ran track in oh-nine and I will romanticize that!": {
+    "file": "voices/cop_chase_01.ogg",
+    "fx": "cop",
+    "pool": "cop_chase"
+  },
+  "Dispatch, suspect is fleeing on purpose!": {
+    "file": "voices/cop_chase_02.ogg",
+    "fx": "cop",
+    "pool": "cop_chase"
+  },
+  "Come back! I skipped lung day for this!": {
+    "file": "voices/cop_chase_03.ogg",
+    "fx": "cop",
+    "pool": "cop_chase"
+  },
+  "You can run but my radio already snitched!": {
+    "file": "voices/cop_chase_04.ogg",
+    "fx": "cop",
+    "pool": "cop_chase"
+  },
+  "You have the right to remain crispy. Anything you say can and will be memed.": {
+    "file": "voices/cop_arrest_00.ogg",
+    "fx": "cop",
+    "pool": "cop_arrest"
+  },
+  "Welcome to the van. Wi-Fi password is nope.": {
+    "file": "voices/cop_arrest_01.ogg",
+    "fx": "cop",
+    "pool": "cop_arrest"
+  },
+  "Watch your head. The van has opinions about tall people.": {
+    "file": "voices/cop_arrest_02.ogg",
+    "fx": "cop",
+    "pool": "cop_arrest"
+  },
+  "Congratulations, you unlocked the free ride nobody wants.": {
+    "file": "voices/cop_arrest_03.ogg",
+    "fx": "cop",
+    "pool": "cop_arrest"
+  },
+  "Wrong block, wrong night, wrong face.": {
+    "file": "voices/rival_greet_00.ogg",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "This corner got a HOA and you ain't paid dues.": {
+    "file": "voices/rival_greet_01.ogg",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "I don't do introductions. I do introductions to concrete.": {
+    "file": "voices/rival_greet_02.ogg",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "You smell like competition and bad cologne.": {
+    "file": "voices/rival_greet_03.ogg",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "Keep walking or I start charging admission.": {
+    "file": "voices/rival_greet_04.ogg",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "Cute jacket. Shame if a fist happened to it.": {
+    "file": "voices/rival_greet_05.ogg",
+    "fx": "rival",
+    "pool": "rival_greet"
+  },
+  "Catch these hands! They're free-range!": {
+    "file": "voices/rival_fight_00.ogg",
+    "fx": "rival",
+    "pool": "rival_fight"
+  },
+  "I'm about to rearrange your facial zip code!": {
+    "file": "voices/rival_fight_01.ogg",
+    "fx": "rival",
+    "pool": "rival_fight"
+  },
+  "Swing soft and I'll mock soft!": {
+    "file": "voices/rival_fight_02.ogg",
+    "fx": "rival",
+    "pool": "rival_fight"
+  },
+  "Hold still, I'm bad at aiming and worse at mercy!": {
+    "file": "voices/rival_fight_03.ogg",
+    "fx": "rival",
+    "pool": "rival_fight"
+  },
+  "This fade is sponsored by poor decisions!": {
+    "file": "voices/rival_fight_04.ogg",
+    "fx": "rival",
+    "pool": "rival_fight"
+  },
+  "Okay okay, my ribs filed a complaint.": {
+    "file": "voices/rival_lose_00.ogg",
+    "fx": "rival",
+    "pool": "rival_lose"
+  },
+  "Tell my mom I died doing dumb stuff. She'll believe it.": {
+    "file": "voices/rival_lose_01.ogg",
+    "fx": "rival",
+    "pool": "rival_lose"
+  },
+  "Aight, you win. My ego needs a medic.": {
+    "file": "voices/rival_lose_02.ogg",
+    "fx": "rival",
+    "pool": "rival_lose"
+  },
+  "I slipped. On purpose. Shut up.": {
+    "file": "voices/rival_lose_03.ogg",
+    "fx": "rival",
+    "pool": "rival_lose"
+  },
+  "Hey sugar, you look like you need a fade-to-black.": {
+    "file": "voices/worker_greet_00.ogg",
+    "fx": "worker",
+    "pool": "worker_greet"
+  },
+  "Company? Or you just collecting weird life stories?": {
+    "file": "voices/worker_greet_01.ogg",
+    "fx": "worker",
+    "pool": "worker_greet"
+  },
+  "I don't sell product. I sell temporary plot armor.": {
+    "file": "voices/worker_greet_02.ogg",
+    "fx": "worker",
+    "pool": "worker_greet"
+  },
+  "My rates are reasonable. My patience is not.": {
+    "file": "voices/worker_greet_03.ogg",
+    "fx": "worker",
+    "pool": "worker_greet"
+  },
+  "You buying time or just practicing eye contact?": {
+    "file": "voices/worker_greet_04.ogg",
+    "fx": "worker",
+    "pool": "worker_greet"
+  },
+  "Cute. Broke-cute, but cute. Cash first, poet.": {
+    "file": "voices/worker_greet_05.ogg",
+    "fx": "worker",
+    "pool": "worker_greet"
+  },
+  "Alright. Lights down. Pretend this is cinema.": {
+    "file": "voices/worker_hookup_00.ogg",
+    "fx": "worker",
+    "pool": "worker_hookup"
+  },
+  "Fade to black in three, two, don't overthink it.": {
+    "file": "voices/worker_hookup_01.ogg",
+    "fx": "worker",
+    "pool": "worker_hookup"
+  },
+  "That'll be cash. Dignity not included.": {
+    "file": "voices/worker_hookup_02.ogg",
+    "fx": "worker",
+    "pool": "worker_hookup"
+  },
+  "No refunds, no sequels, no eye contact after.": {
+    "file": "voices/worker_hookup_03.ogg",
+    "fx": "worker",
+    "pool": "worker_hookup"
+  },
+  "Suit yourself. My calendar's full of people with money.": {
+    "file": "voices/worker_decline_00.ogg",
+    "fx": "worker",
+    "pool": "worker_decline"
+  },
+  "More for me to ignore later then.": {
+    "file": "voices/worker_decline_01.ogg",
+    "fx": "worker",
+    "pool": "worker_decline"
+  },
+  "Cool. I'll be over here not caring professionally.": {
+    "file": "voices/worker_decline_02.ogg",
+    "fx": "worker",
+    "pool": "worker_decline"
+  },
+  "You holding? My brain is buffering.": {
+    "file": "voices/buyer_greet_00.ogg",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "I got cash that wants to become a bad idea.": {
+    "file": "voices/buyer_greet_01.ogg",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "Sell me something that makes Tuesday make sense.": {
+    "file": "voices/buyer_greet_02.ogg",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "Bro my thoughts are doing laps. Hook me up.": {
+    "file": "voices/buyer_greet_03.ogg",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "I ain't even hungry, I'm just professionally restless.": {
+    "file": "voices/buyer_greet_04.ogg",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "If you got it, I got the shakes to prove I need it.": {
+    "file": "voices/buyer_greet_05.ogg",
+    "fx": "fiend",
+    "pool": "buyer_greet"
+  },
+  "Bless up. Or damn up. Whatever this is.": {
+    "file": "voices/buyer_buy_00.ogg",
+    "fx": "fiend",
+    "pool": "buyer_buy"
+  },
+  "If this is oregano I'm haunting your Netflix.": {
+    "file": "voices/buyer_buy_01.ogg",
+    "fx": "fiend",
+    "pool": "buyer_buy"
+  },
+  "Okay okay okay. Brain buffering complete. Maybe.": {
+    "file": "voices/buyer_buy_02.ogg",
+    "fx": "fiend",
+    "pool": "buyer_buy"
+  },
+  "You a real one. Or a real problem. I'll find out.": {
+    "file": "voices/buyer_buy_03.ogg",
+    "fx": "fiend",
+    "pool": "buyer_buy"
+  },
+  "You ain't holding? Then why we talking, philosopher?": {
+    "file": "voices/buyer_refuse_00.ogg",
+    "fx": "fiend",
+    "pool": "buyer_refuse"
+  },
+  "Empty pockets talking to empty hands. Tragic cinema.": {
+    "file": "voices/buyer_refuse_01.ogg",
+    "fx": "fiend",
+    "pool": "buyer_refuse"
+  },
+  "Don't waste my twitch. Come back holding.": {
+    "file": "voices/buyer_refuse_02.ogg",
+    "fx": "fiend",
+    "pool": "buyer_refuse"
+  },
+  "Don't look at me like that, I got a bus to miss.": {
+    "file": "voices/civilian_bark_00.ogg",
+    "fx": "civilian",
+    "pool": "civilian_bark"
+  },
+  "This city smells like hot garbage and ambition.": {
+    "file": "voices/civilian_bark_01.ogg",
+    "fx": "civilian",
+    "pool": "civilian_bark"
+  },
+  "My cousin said this block was up and coming. Liar.": {
+    "file": "voices/civilian_bark_02.ogg",
+    "fx": "civilian",
+    "pool": "civilian_bark"
+  },
+  "Sir this is a sidewalk, not your character arc.": {
+    "file": "voices/civilian_bark_03.ogg",
+    "fx": "civilian",
+    "pool": "civilian_bark"
+  },
+  "I seen three fights and a pigeon union meeting today.": {
+    "file": "voices/civilian_bark_04.ogg",
+    "fx": "civilian",
+    "pool": "civilian_bark"
+  },
+  "If the L is late again I'm becoming a rumor.": {
+    "file": "voices/civilian_bark_05.ogg",
+    "fx": "civilian",
+    "pool": "civilian_bark"
+  },
+  "Light fingers, heavy conscience. Perfect combo.": {
+    "file": "voices/steal_success_00.ogg",
+    "fx": "player",
+    "pool": "steal_success"
+  },
+  "Yoink. Capitalism is a contact sport.": {
+    "file": "voices/steal_success_01.ogg",
+    "fx": "player",
+    "pool": "steal_success"
+  },
+  "Their wallet wanted a new owner. I volunteered.": {
+    "file": "voices/steal_success_02.ogg",
+    "fx": "player",
+    "pool": "steal_success"
+  },
+  "He touched my pocket energy!": {
+    "file": "voices/steal_fail_00.ogg",
+    "fx": "civilian",
+    "pool": "steal_fail"
+  },
+  "Thief! Or aggressively curious stranger!": {
+    "file": "voices/steal_fail_01.ogg",
+    "fx": "civilian",
+    "pool": "steal_fail"
+  },
+  "Hands off the merchandise, raccoon!": {
+    "file": "voices/steal_fail_02.ogg",
+    "fx": "civilian",
+    "pool": "steal_fail"
+  },
+  "I felt that! My jeans felt that!": {
+    "file": "voices/steal_fail_03.ogg",
+    "fx": "civilian",
+    "pool": "steal_fail"
+  },
+  "Another chunk of somebody's dreams.": {
+    "file": "voices/scrap_pickup_00.ogg",
+    "fx": "player",
+    "pool": "scrap_pickup"
+  },
+  "Metal is metal. Dignity is optional.": {
+    "file": "voices/scrap_pickup_01.ogg",
+    "fx": "player",
+    "pool": "scrap_pickup"
+  },
+  "One man's trash is my extremely small income.": {
+    "file": "voices/scrap_pickup_02.ogg",
+    "fx": "player",
+    "pool": "scrap_pickup"
+  },
+  "Scrapyard pays in barely enough. Classic.": {
+    "file": "voices/scrap_sell_00.ogg",
+    "fx": "civilian",
+    "pool": "scrap_sell"
+  },
+  "Congratulations, you recycled crime into brunch money.": {
+    "file": "voices/scrap_sell_01.ogg",
+    "fx": "civilian",
+    "pool": "scrap_sell"
+  },
+  "They weighed it, sighed, and paid me in disappointment coins.": {
+    "file": "voices/scrap_sell_02.ogg",
+    "fx": "civilian",
+    "pool": "scrap_sell"
+  },
+  "Empty the register or I start quoting policy!": {
+    "file": "voices/store_rob_00.ogg",
+    "fx": "player",
+    "pool": "store_rob"
+  },
+  "This is a stickup. Tips are appreciated.": {
+    "file": "voices/store_rob_01.ogg",
+    "fx": "player",
+    "pool": "store_rob"
+  },
+  "Nobody panic. Panic is for people with better jobs.": {
+    "file": "voices/store_rob_02.ogg",
+    "fx": "player",
+    "pool": "store_rob"
+  },
+  "Cameras? Broken. Courage? Also broken. Take it.": {
+    "file": "voices/store_clerk_00.ogg",
+    "fx": "clerk",
+    "pool": "store_clerk"
+  },
+  "Bro I make eleven an hour. I'm not dying for Hot Cheetos.": {
+    "file": "voices/store_clerk_01.ogg",
+    "fx": "clerk",
+    "pool": "store_clerk"
+  },
+  "Register's yours. My will to live already left.": {
+    "file": "voices/store_clerk_02.ogg",
+    "fx": "clerk",
+    "pool": "store_clerk"
+  },
+  "Please don't monologue. Just take the sad twenties.": {
+    "file": "voices/store_clerk_03.ogg",
+    "fx": "clerk",
+    "pool": "store_clerk"
+  },
+  "Say less. I always wanted a toxic workplace with walking.": {
+    "file": "voices/gang_recruit_00.ogg",
+    "fx": "gang",
+    "pool": "gang_recruit"
+  },
+  "I'm in. Do we get jackets? Please say jackets.": {
+    "file": "voices/gang_recruit_01.ogg",
+    "fx": "gang",
+    "pool": "gang_recruit"
+  },
+  "Aight. But if we die, I haunt the group chat.": {
+    "file": "voices/gang_recruit_02.ogg",
+    "fx": "gang",
+    "pool": "gang_recruit"
+  },
+  "Finally, a job with no HR and worse hours.": {
+    "file": "voices/gang_recruit_03.ogg",
+    "fx": "gang",
+    "pool": "gang_recruit"
+  },
+  "Boss moving weird again.": {
+    "file": "voices/gang_bark_00.ogg",
+    "fx": "gang",
+    "pool": "gang_bark"
+  },
+  "I got your back. And your bad decisions.": {
+    "file": "voices/gang_bark_01.ogg",
+    "fx": "gang",
+    "pool": "gang_bark"
+  },
+  "We look like a LinkedIn for felonies.": {
+    "file": "voices/gang_bark_02.ogg",
+    "fx": "gang",
+    "pool": "gang_bark"
+  },
+  "Crew meeting is just us standing around looking employed.": {
+    "file": "voices/gang_bark_03.ogg",
+    "fx": "gang",
+    "pool": "gang_bark"
+  },
+  "Okay. Brain's back online. Barely.": {
+    "file": "voices/player_use_00.ogg",
+    "fx": "player",
+    "pool": "player_use"
+  },
+  "Ahh. Temporary immortality unlocked.": {
+    "file": "voices/player_use_01.ogg",
+    "fx": "player",
+    "pool": "player_use"
+  },
+  "There it is. The lights got louder.": {
+    "file": "voices/player_use_02.ogg",
+    "fx": "player",
+    "pool": "player_use"
+  },
+  "Don't talk to me. I'm negotiating with gravity.": {
+    "file": "voices/player_use_03.ogg",
+    "fx": "player",
+    "pool": "player_use"
+  },
+  "Ow, that one's going in the memoir.": {
+    "file": "voices/player_hurt_00.ogg",
+    "fx": "player",
+    "pool": "player_hurt"
+  },
+  "Rib check failed.": {
+    "file": "voices/player_hurt_01.ogg",
+    "fx": "player",
+    "pool": "player_hurt"
+  },
+  "Cool. Love that for my skeleton.": {
+    "file": "voices/player_hurt_02.ogg",
+    "fx": "player",
+    "pool": "player_hurt"
+  },
+  "I felt that in a past life too.": {
+    "file": "voices/player_hurt_03.ogg",
+    "fx": "player",
+    "pool": "player_hurt"
+  },
+  "L train late again. Personality trait at this point.": {
+    "file": "voices/ambient_npc_00.ogg",
+    "fx": "civilian",
+    "pool": "ambient_npc"
+  },
+  "Anybody seen my dignity? Last seen near 79th.": {
+    "file": "voices/ambient_npc_01.ogg",
+    "fx": "civilian",
+    "pool": "ambient_npc"
+  },
+  "Sodium lights hit different when you're broke.": {
+    "file": "voices/ambient_npc_02.ogg",
+    "fx": "civilian",
+    "pool": "ambient_npc"
+  },
+  "If the alley could talk it'd ask for rent.": {
+    "file": "voices/ambient_npc_03.ogg",
+    "fx": "civilian",
+    "pool": "ambient_npc"
+  },
+  "Somebody left a mattress out here like it's furniture now.": {
+    "file": "voices/ambient_npc_04.ogg",
+    "fx": "civilian",
+    "pool": "ambient_npc"
+  },
+  "Pigeons got more confidence than my landlord.": {
+    "file": "voices/ambient_npc_05.ogg",
+    "fx": "civilian",
+    "pool": "ambient_npc"
+  }
+}

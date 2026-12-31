@@ -1,26 +1,15 @@
 import * as THREE from 'three';
 import { dist2, resolveWorld, type AABB } from './Collision';
-import { animateWalk, createHumanoid, type HumanoidColors } from './Humanoid';
+import { animateWalk, createCharacter } from './Humanoid';
 import type { DealerTruth, NpcRole, WeaponId } from './types';
 
 export type NpcState = 'wander' | 'idle' | 'flee' | 'chase' | 'fight' | 'down' | 'follow' | 'work';
 
 let nextId = 1;
 
-const ROLE_COLORS: Record<NpcRole, HumanoidColors> = {
-  wanderer: { skin: 0x6a4a32, shirt: 0x3a3a48, pants: 0x22242a },
-  dealer_face: { skin: 0x5a3a28, shirt: 0x1a3a28, pants: 0x1a1a1a, hair: 0x0a0806 },
-  buyer: { skin: 0x8a6248, shirt: 0x4a3040, pants: 0x2a2420 },
-  cop_patrol: { skin: 0xc4a07a, shirt: 0x1a2a4a, pants: 0x121820, hair: 0x2a2018 },
-  worker: { skin: 0xb07a5a, shirt: 0x6a2040, pants: 0x2a1020, hair: 0x3a2010 },
-  rival: { skin: 0x4a3020, shirt: 0x4a1010, pants: 0x1a1010 },
-  clerk: { skin: 0xd0b090, shirt: 0x3a5a3a, pants: 0x2a2a2a },
-  gang: { skin: 0x6a4830, shirt: 0x2a4a3a, pants: 0x1a1c18 },
-};
-
 export class NPC {
   readonly id: number;
-  readonly mesh: THREE.Group;
+  mesh: THREE.Group;
   role: NpcRole;
   truth: DealerTruth | null = null;
   revealed = false;
@@ -61,7 +50,7 @@ export class NPC {
     this.voiceKey = voiceFor(role);
     this.maxHp = role === 'cop_patrol' || role === 'rival' ? 55 : 36;
     this.hp = this.maxHp;
-    this.mesh = createHumanoid(ROLE_COLORS[role], role === 'cop_patrol' ? 1.05 : 1);
+    this.mesh = createCharacter(role, role === 'cop_patrol' ? 1.05 : role === 'buyer' ? 0.94 : 1);
     scene.add(this.mesh);
     this.sync();
     if (role === 'dealer_face') this.assignTruth();
@@ -92,6 +81,15 @@ export class NPC {
     // Subtle tells
     if (this.truth === 'cop') {
       shirt.color.setHex(copTellRank > 0 ? 0x243656 : 0x1c3328);
+      if (copTellRank >= 1 && !this.mesh.getObjectByName('tell-badge')) {
+        const badge = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 0.12, 0.03),
+          new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 }),
+        );
+        badge.name = 'tell-badge';
+        badge.position.set(0.16, 1.28, 0.2);
+        this.mesh.add(badge);
+      }
       if (copTellRank >= 2) {
         shirt.emissive = new THREE.Color(0x2244aa);
         shirt.emissiveIntensity = 0.25;
@@ -105,12 +103,19 @@ export class NPC {
     }
   }
 
+  restyle(scene: THREE.Scene): void {
+    scene.remove(this.mesh);
+    this.mesh = createCharacter(this.role, this.role === 'cop_patrol' ? 1.05 : 1);
+    scene.add(this.mesh);
+    this.sync();
+  }
+
   sync(): void {
     this.mesh.position.set(this.x, 0, this.z);
     this.mesh.rotation.y = this.yaw;
     this.mesh.visible = this.state !== 'down' || this.downTimer > 0;
     if (this.state === 'down') this.mesh.rotation.z = Math.PI / 2;
-    else this.mesh.rotation.z = 0;
+    else if (this.role !== 'buyer') this.mesh.rotation.z = 0;
   }
 
   pickWander(bounds: { min: number; max: number }): void {
