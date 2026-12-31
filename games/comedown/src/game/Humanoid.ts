@@ -11,13 +11,6 @@ export type CharacterStyle =
   | 'clerk'
   | 'gang';
 
-export interface HumanoidColors {
-  skin: number;
-  shirt: number;
-  pants: number;
-  hair?: number;
-}
-
 interface Parts {
   armL: THREE.Object3D;
   armR: THREE.Object3D;
@@ -27,6 +20,9 @@ interface Parts {
   head: THREE.Mesh;
   extras: THREE.Object3D[];
 }
+
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+UNIT_BOX.userData.shared = true;
 
 function mat(color: number, extras: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0.06, ...extras });
@@ -41,9 +37,10 @@ function box(
   y: number,
   z: number,
 ): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  const m = new THREE.Mesh(UNIT_BOX, material);
+  m.scale.set(w, h, d);
   m.position.set(x, y, z);
-  m.castShadow = true;
+  m.castShadow = Math.min(w, h, d) >= 0.16;
   return m;
 }
 
@@ -52,7 +49,7 @@ export function disposeCharacter(root: THREE.Object3D): void {
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
-    mesh.geometry?.dispose();
+    if (!mesh.geometry?.userData.shared) mesh.geometry?.dispose();
     const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const material of list) materials.add(material);
   });
@@ -62,11 +59,20 @@ export function disposeCharacter(root: THREE.Object3D): void {
 export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   const g = new THREE.Group();
   const look = LOOKS[style];
-  const skin = mat(look.skin);
-  const shirt = mat(look.shirt);
-  const pants = mat(look.pants);
-  const hair = mat(look.hair);
-  const accent = mat(look.accent, { metalness: look.metal ? 0.55 : 0.08, roughness: 0.45 });
+  const cache = new Map<string, THREE.MeshStandardMaterial>();
+  const localMat = (color: number, extras: THREE.MeshStandardMaterialParameters = {}) => {
+    const key = JSON.stringify([color, extras]);
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const created = mat(color, extras);
+    cache.set(key, created);
+    return created;
+  };
+  const skin = localMat(look.skin);
+  const shirt = localMat(look.shirt);
+  const pants = localMat(look.pants);
+  const hair = localMat(look.hair);
+  const accent = localMat(look.accent, { metalness: look.metal ? 0.55 : 0.08, roughness: 0.45 });
 
   const torso = box(look.bulk, 0.72, 0.34, shirt, 0, 1.16, 0);
   g.add(torso);
@@ -112,32 +118,32 @@ export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   } else if (look.hat === 'beanie') {
     add(box(0.36, 0.16, 0.36, accent, 0, 1.96, 0));
   } else if (look.hat === 'cop') {
-    add(box(0.38, 0.1, 0.38, mat(0x121820), 0, 1.96, 0));
-    add(box(0.42, 0.04, 0.22, mat(0x121820), 0, 1.9, 0.16));
-    add(box(0.1, 0.06, 0.04, mat(0xd4af37, { metalness: 0.7 }), 0, 1.96, 0.18));
+    add(box(0.38, 0.1, 0.38, localMat(0x121820), 0, 1.96, 0));
+    add(box(0.42, 0.04, 0.22, localMat(0x121820), 0, 1.9, 0.16));
+    add(box(0.1, 0.06, 0.04, localMat(0xd4af37, { metalness: 0.7 }), 0, 1.96, 0.18));
   }
 
   if (look.chain) {
-    const chain = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.018, 6, 12), mat(0xe0c15a, { metalness: 0.85, roughness: 0.25 }));
+    const chain = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.018, 6, 12), localMat(0xe0c15a, { metalness: 0.85, roughness: 0.25 }));
     chain.position.set(0, 1.42, 0.16);
     chain.rotation.x = Math.PI / 2.4;
     add(chain);
   }
 
   if (look.badge) {
-    add(box(0.1, 0.12, 0.03, mat(0xd4af37, { metalness: 0.8, roughness: 0.3 }), 0.16, 1.28, 0.18));
+    add(box(0.1, 0.12, 0.03, localMat(0xd4af37, { metalness: 0.8, roughness: 0.3 }), 0.16, 1.28, 0.18));
   }
 
   if (look.fur) {
-    add(box(look.bulk + 0.12, 0.16, 0.4, mat(0xc8b8a0, { roughness: 0.95 }), 0, 1.48, 0));
+    add(box(look.bulk + 0.12, 0.16, 0.4, localMat(0xc8b8a0, { roughness: 0.95 }), 0, 1.48, 0));
   }
 
   if (look.heels) {
-    add(box(0.16, 0.08, 0.28, mat(0x1a1014), -0.14, 0.04, 0.04));
-    add(box(0.16, 0.08, 0.28, mat(0x1a1014), 0.14, 0.04, 0.04));
+    add(box(0.16, 0.08, 0.28, localMat(0x1a1014), -0.14, 0.04, 0.04));
+    add(box(0.16, 0.08, 0.28, localMat(0x1a1014), 0.14, 0.04, 0.04));
   } else {
-    add(box(0.18, 0.08, 0.28, mat(0x1a1a1a), -0.14, 0.04, 0.04));
-    add(box(0.18, 0.08, 0.28, mat(0x1a1a1a), 0.14, 0.04, 0.04));
+    add(box(0.18, 0.08, 0.28, localMat(0x1a1a1a), -0.14, 0.04, 0.04));
+    add(box(0.18, 0.08, 0.28, localMat(0x1a1a1a), 0.14, 0.04, 0.04));
   }
 
   if (look.puff) {
@@ -145,8 +151,8 @@ export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   }
 
   if (style === 'player') {
-    add(box(0.5, 0.18, 0.36, mat(0x243044), 0, 0.86, 0));
-    add(box(0.08, 0.22, 0.08, mat(0xc0c4c8, { metalness: 0.6 }), 0.22, 1.55, 0.12));
+    add(box(0.5, 0.18, 0.36, localMat(0x243044), 0, 0.86, 0));
+    add(box(0.08, 0.22, 0.08, localMat(0xc0c4c8, { metalness: 0.6 }), 0.22, 1.55, 0.12));
   }
 
   if (style === 'buyer') {
@@ -159,15 +165,6 @@ export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   g.userData.parts = parts;
   g.userData.style = style;
   g.userData.idle = Math.random() * 10;
-  return g;
-}
-
-/** @deprecated use createCharacter */
-export function createHumanoid(colors: HumanoidColors, scale = 1): THREE.Group {
-  const g = createCharacter('wanderer', scale);
-  const parts = g.userData.parts as Parts;
-  (parts.torso.material as THREE.MeshStandardMaterial).color.setHex(colors.shirt);
-  (parts.head.material as THREE.MeshStandardMaterial).color.setHex(colors.skin);
   return g;
 }
 

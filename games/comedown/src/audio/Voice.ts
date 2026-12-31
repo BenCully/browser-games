@@ -226,6 +226,8 @@ export function speak(text: string, profileKey = 'civilian'): void {
       const buf = await loadBuffer(clip.file);
       if (seq !== speakSeq) return;
       if (buf) {
+        if (ctx.state === 'suspended') await ctx.resume();
+        if (seq !== speakSeq) return;
         playClip(buf, clip.fx);
         return;
       }

@@ -49,6 +49,17 @@ export class World {
     this.dressStreet();
   }
 
+  private unitBox = new THREE.BoxGeometry(1, 1, 1);
+  private windowPlane = new THREE.PlaneGeometry(0.55, 0.85);
+  private windowLit = new THREE.MeshStandardMaterial({
+    color: 0xffc878,
+    emissive: 0xff9a3c,
+    emissiveIntensity: 0.55,
+    roughness: 0.4,
+  });
+  private windowDark = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.3, metalness: 0.4 });
+  private windowBoarded = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.95 });
+
   private mat(color: number, extras: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.08, ...extras });
   }
@@ -63,9 +74,10 @@ export class World {
     material: THREE.Material,
     collide = true,
   ): THREE.Mesh {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    const mesh = new THREE.Mesh(this.unitBox, material);
+    mesh.scale.set(w, h, d);
     mesh.position.set(x, y, z);
-    mesh.castShadow = true;
+    mesh.castShadow = Math.max(w, h, d) >= 0.7;
     mesh.receiveShadow = true;
     this.scene.add(mesh);
     if (collide) {
@@ -183,14 +195,9 @@ export class World {
   }
 
   private addWindows(x: number, z: number, w: number, d: number, h: number, seed: number): void {
-    const lit = new THREE.MeshStandardMaterial({
-      color: 0xffc878,
-      emissive: 0xff9a3c,
-      emissiveIntensity: 0.55,
-      roughness: 0.4,
-    });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.3, metalness: 0.4 });
-    const boarded = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.95 });
+    const lit = this.windowLit;
+    const dark = this.windowDark;
+    const boarded = this.windowBoarded;
     const faces: Array<{ nx: number; nz: number; span: number }> = [
       { nx: 0, nz: 1, span: w },
       { nx: 0, nz: -1, span: w },
@@ -206,7 +213,7 @@ export class World {
           n = (n * 1103515245 + 12345) >>> 0;
           const roll = n % 10;
           const mat = roll < 3 ? lit : roll < 7 ? dark : boarded;
-          const win = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.85), mat);
+          const win = new THREE.Mesh(this.windowPlane, mat);
           const along = -face.span / 2 + 1.1 + c * ((face.span - 1.6) / Math.max(1, cols - 1 || 1));
           const y = 1.6 + r * 2.2;
           if (y > h - 0.8) continue;
@@ -623,7 +630,7 @@ export class World {
     this.parkedCar(6, -6.5, 0x4a2020, false);
     this.parkedCar(36, -22, 0x2a2a28, true);
     this.parkedCar(46, -16, 0x3a3428, false);
-    this.parkedCar(-12, 32, 0x3a2820, true);
+    this.parkedCar(-2, -34, 0x3a2820, true);
 
     // Dumpsters, carts, mattresses, bags, snow, carts.
     this.addBox(5.5, 0.7, 9.5, 1.6, 1.3, 1.1, this.mat(0x2a4a32), true);
@@ -642,7 +649,7 @@ export class World {
     this.bareTree(24, -26);
     this.bareTree(36, -22);
     this.bareTree(-18, 24);
-    this.wallSign(-22, 1.6, 14.08, 'TAG', 0xff4d8d, 0x1a1018, 0);
+    this.wallSign(-22, 1.6, 5.92, 'TAG', 0xff4d8d, 0x1a1018, Math.PI);
     this.wallSign(12.08, 1.8, 14, 'OBK', 0x7dffb3, 0x101410, Math.PI / 2);
     for (let i = 0; i < 16; i++) {
       const litter = new THREE.Mesh(
