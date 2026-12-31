@@ -1,0 +1,311 @@
+import { PERKS, type PerkDef, type PerkId } from '../data/perks';
+import { xpForLevel } from '../data/perks';
+
+export type OverlayKind =
+  | 'title'
+  | 'controls'
+  | 'pause'
+  | 'gameover'
+  | 'levelup'
+  | 'encounter'
+  | 'stash'
+  | 'none';
+
+export interface HudState {
+  hp: number;
+  maxHp: number;
+  armor: number;
+  maxArmor: number;
+  xp: number;
+  level: number;
+  cash: number;
+  product: number;
+  scrap: number;
+  heat: number;
+  weapon: string;
+  gang: number;
+}
+
+export class UI {
+  readonly root: HTMLElement;
+  private hud: HTMLElement;
+  private overlay: HTMLElement;
+  private card: HTMLElement;
+  private prompt: HTMLElement;
+  private speech: HTMLElement;
+  private toast: HTMLElement;
+  private fade: HTMLElement;
+  private heatBanner: HTMLElement;
+  private hpFill: HTMLElement;
+  private armorFill: HTMLElement;
+  private xpFill: HTMLElement;
+  private hpVal: HTMLElement;
+  private armorVal: HTMLElement;
+  private xpVal: HTMLElement;
+  private meta: HTMLElement;
+  overlayKind: OverlayKind = 'title';
+
+  onNewGame: (() => void) | null = null;
+  onContinue: (() => void) | null = null;
+  onResume: (() => void) | null = null;
+  onRestart: (() => void) | null = null;
+  onShowControls: (() => void) | null = null;
+  onBackTitle: (() => void) | null = null;
+  onPerk: ((id: PerkId) => void) | null = null;
+  onEncounterChoice: ((choice: string) => void) | null = null;
+  onStashAction: ((action: string) => void) | null = null;
+
+  constructor(root: HTMLElement) {
+    this.root = root;
+    root.innerHTML = `
+      <div class="vignette"></div>
+      <div class="hud" id="hud">
+        <div class="hud-top">
+          <div class="bars">
+            <div class="bar-row"><span>HP</span><div class="bar-track"><div class="bar-fill hp" id="hp-fill"></div></div><span id="hp-val">0</span></div>
+            <div class="bar-row"><span>ARM</span><div class="bar-track"><div class="bar-fill armor" id="armor-fill"></div></div><span id="armor-val">0</span></div>
+            <div class="bar-row"><span>XP</span><div class="bar-track"><div class="bar-fill xp" id="xp-fill"></div></div><span id="xp-val">1</span></div>
+          </div>
+          <div class="meta-chip" id="meta"></div>
+        </div>
+        <div class="crosshair"></div>
+        <div class="prompt" id="prompt"></div>
+        <div class="speech" id="speech"><div class="who" id="speech-who"></div><div class="line" id="speech-line"></div></div>
+        <div class="heat-banner" id="heat">WANTED</div>
+        <div class="toast" id="toast"></div>
+      </div>
+      <div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+      <div class="fade-black" id="fade"></div>
+    `;
+    this.hud = root.querySelector('#hud')!;
+    this.overlay = root.querySelector('#overlay')!;
+    this.card = root.querySelector('#card')!;
+    this.prompt = root.querySelector('#prompt')!;
+    this.speech = root.querySelector('#speech')!;
+    this.toast = root.querySelector('#toast')!;
+    this.fade = root.querySelector('#fade')!;
+    this.heatBanner = root.querySelector('#heat')!;
+    this.hpFill = root.querySelector('#hp-fill')!;
+    this.armorFill = root.querySelector('#armor-fill')!;
+    this.xpFill = root.querySelector('#xp-fill')!;
+    this.hpVal = root.querySelector('#hp-val')!;
+    this.armorVal = root.querySelector('#armor-val')!;
+    this.xpVal = root.querySelector('#xp-val')!;
+    this.meta = root.querySelector('#meta')!;
+  }
+
+  showHud(on: boolean): void {
+    this.hud.classList.toggle('visible', on);
+  }
+
+  setLowHp(on: boolean): void {
+    this.root.classList.toggle('low-hp', on);
+  }
+
+  updateHud(s: HudState): void {
+    this.hpFill.style.transform = `scaleX(${Math.max(0, s.hp / s.maxHp)})`;
+    this.armorFill.style.transform = `scaleX(${s.maxArmor > 0 ? s.armor / s.maxArmor : 0})`;
+    const prev = xpForLevel(s.level);
+    const next = xpForLevel(s.level + 1);
+    const t = next > prev ? (s.xp - prev) / (next - prev) : 1;
+    this.xpFill.style.transform = `scaleX(${Math.max(0, Math.min(1, t))})`;
+    this.hpVal.textContent = `${Math.ceil(s.hp)}`;
+    this.armorVal.textContent = `${Math.ceil(s.armor)}`;
+    this.xpVal.textContent = `L${s.level}`;
+    this.meta.innerHTML = `
+      CASH <strong>$${Math.floor(s.cash)}</strong><br/>
+      PRODUCT <strong>${s.product}</strong> · SCRAP <strong>${s.scrap}</strong><br/>
+      WEAPON <strong>${s.weapon}</strong> · HEAT <strong>${Math.floor(s.heat)}</strong><br/>
+      CREW <strong>${s.gang}</strong>
+    `;
+    this.heatBanner.classList.toggle('visible', s.heat >= 35);
+    this.setLowHp(s.hp < 28);
+  }
+
+  setPrompt(text: string | null): void {
+    if (!text) {
+      this.prompt.classList.remove('visible');
+      return;
+    }
+    this.prompt.textContent = text;
+    this.prompt.classList.add('visible');
+  }
+
+  showSpeech(who: string, line: string, ms = 3200): void {
+    const whoEl = this.speech.querySelector('#speech-who')!;
+    const lineEl = this.speech.querySelector('#speech-line')!;
+    whoEl.textContent = who;
+    lineEl.textContent = line;
+    this.speech.classList.add('visible');
+    window.clearTimeout((this.speech as HTMLElement & { _t?: number })._t);
+    (this.speech as HTMLElement & { _t?: number })._t = window.setTimeout(() => {
+      this.speech.classList.remove('visible');
+    }, ms);
+  }
+
+  toastMsg(text: string): void {
+    const el = document.createElement('div');
+    el.className = 'toast-item';
+    el.textContent = text;
+    this.toast.appendChild(el);
+    window.setTimeout(() => el.remove(), 2800);
+  }
+
+  async fadeBlack(holdMs: number): Promise<void> {
+    this.fade.classList.add('on');
+    await wait(700);
+    await wait(holdMs);
+    this.fade.classList.remove('on');
+    await wait(700);
+  }
+
+  hideOverlay(): void {
+    this.overlay.classList.remove('visible');
+    this.overlayKind = 'none';
+  }
+
+  showTitle(hasSave: boolean): void {
+    this.overlayKind = 'title';
+    this.overlay.classList.add('visible');
+    this.card.innerHTML = `
+      <p class="logo">COMEDOWN</p>
+      <p class="subtitle">O Block After Dark</p>
+      <p class="blurb">Night on a run-down Chicago block. Your HP is the high — and it's leaving. Find a fix, scrape cash, and don't trust a smile on the corner.</p>
+      <div class="btn-row">
+        <button class="btn" id="btn-new">New Night</button>
+        <button class="btn ghost" id="btn-continue" ${hasSave ? '' : 'disabled'}>Continue</button>
+        <button class="btn ghost" id="btn-controls">Controls</button>
+      </div>
+    `;
+    this.card.querySelector('#btn-new')!.addEventListener('click', () => this.onNewGame?.());
+    this.card.querySelector('#btn-continue')!.addEventListener('click', () => this.onContinue?.());
+    this.card.querySelector('#btn-controls')!.addEventListener('click', () => this.onShowControls?.());
+  }
+
+  showControls(fromPause: boolean): void {
+    this.overlayKind = 'controls';
+    this.overlay.classList.add('visible');
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:2.6rem">CONTROLS</p>
+      <p class="subtitle">Don't get cute. Get moving.</p>
+      <ul class="controls-list">
+        <li><span>Move</span><kbd>WASD</kbd></li>
+        <li><span>Look</span><kbd>Mouse</kbd></li>
+        <li><span>Interact / talk / loot</span><kbd>E</kbd></li>
+        <li><span>Attack</span><kbd>Click</kbd></li>
+        <li><span>Pickpocket</span><kbd>G</kbd></li>
+        <li><span>Use product</span><kbd>Q</kbd></li>
+        <li><span>Stash (if unlocked)</span><kbd>F</kbd></li>
+        <li><span>Recruit / crew orders</span><kbd>R</kbd></li>
+        <li><span>Sprint (if unlocked)</span><kbd>Shift</kbd></li>
+        <li><span>Pause</span><kbd>Esc</kbd></li>
+      </ul>
+      <div class="btn-row">
+        <button class="btn" id="btn-back">${fromPause ? 'Back' : 'Back to Title'}</button>
+      </div>
+    `;
+    this.card.querySelector('#btn-back')!.addEventListener('click', () => this.onBackTitle?.());
+  }
+
+  showPause(): void {
+    this.overlayKind = 'pause';
+    this.overlay.classList.add('visible');
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:3rem">PAUSED</p>
+      <p class="subtitle">The block can wait. Your HP cannot.</p>
+      <div class="btn-row">
+        <button class="btn" id="btn-resume">Resume</button>
+        <button class="btn ghost" id="btn-controls">Controls</button>
+        <button class="btn ghost" id="btn-restart">Restart Night</button>
+      </div>
+    `;
+    this.card.querySelector('#btn-resume')!.addEventListener('click', () => this.onResume?.());
+    this.card.querySelector('#btn-controls')!.addEventListener('click', () => this.onShowControls?.());
+    this.card.querySelector('#btn-restart')!.addEventListener('click', () => this.onRestart?.());
+  }
+
+  showGameOver(reason: string): void {
+    this.overlayKind = 'gameover';
+    this.overlay.classList.add('visible');
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:3.2rem">FLATLINE</p>
+      <p class="subtitle">${reason}</p>
+      <p class="blurb">The come-down won this round. The block will still be here. Unfortunately.</p>
+      <div class="btn-row">
+        <button class="btn" id="btn-restart">Try Again</button>
+        <button class="btn ghost" id="btn-title">Title</button>
+      </div>
+    `;
+    this.card.querySelector('#btn-restart')!.addEventListener('click', () => this.onRestart?.());
+    this.card.querySelector('#btn-title')!.addEventListener('click', () => this.onBackTitle?.());
+  }
+
+  showLevelUp(level: number, choices: PerkDef[], ranks: Partial<Record<PerkId, number>>): void {
+    this.overlayKind = 'levelup';
+    this.overlay.classList.add('visible');
+    const items = choices
+      .map((p) => {
+        const rank = ranks[p.id] ?? 0;
+        return `<button class="perk-item" data-perk="${p.id}">
+          <h3>${p.name} ${p.maxRank > 1 ? `(${rank}/${p.maxRank})` : ''}</h3>
+          <p>${p.description}</p>
+        </button>`;
+      })
+      .join('');
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:3rem">LEVEL ${level}</p>
+      <p class="subtitle">Pick a bad habit upgrade</p>
+      <div>${items}</div>
+    `;
+    this.card.querySelectorAll('.perk-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = (btn as HTMLElement).dataset.perk as PerkId;
+        this.onPerk?.(id);
+      });
+    });
+  }
+
+  showEncounter(title: string, body: string, choices: Array<{ id: string; label: string }>): void {
+    this.overlayKind = 'encounter';
+    this.overlay.classList.add('visible');
+    const btns = choices
+      .map((c) => `<button class="btn ${c.id === 'leave' ? 'ghost' : ''}" data-choice="${c.id}">${c.label}</button>`)
+      .join('');
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:2.4rem">${title}</p>
+      <p class="blurb">${body}</p>
+      <div class="btn-row">${btns}</div>
+    `;
+    this.card.querySelectorAll('[data-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = (btn as HTMLElement).dataset.choice!;
+        this.onEncounterChoice?.(id);
+      });
+    });
+  }
+
+  showStash(cash: number, product: number, stashCash: number, stashProduct: number): void {
+    this.overlayKind = 'stash';
+    this.overlay.classList.add('visible');
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:2.4rem">STASH SPOT</p>
+      <p class="blurb">Pockets: $${Math.floor(cash)} · ${product} product<br/>Buried: $${Math.floor(stashCash)} · ${stashProduct} product</p>
+      <div class="btn-row">
+        <button class="btn" data-stash="deposit">Bury Half</button>
+        <button class="btn" data-stash="withdraw">Dig It Up</button>
+        <button class="btn ghost" data-stash="leave">Leave</button>
+      </div>
+    `;
+    this.card.querySelectorAll('[data-stash]').forEach((btn) => {
+      btn.addEventListener('click', () => this.onStashAction?.((btn as HTMLElement).dataset.stash!));
+    });
+  }
+
+  availablePerks(ranks: Partial<Record<PerkId, number>>): PerkDef[] {
+    return PERKS.filter((p) => (ranks[p.id] ?? 0) < p.maxRank);
+  }
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}

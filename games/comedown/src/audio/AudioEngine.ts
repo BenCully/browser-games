@@ -1,0 +1,160 @@
+export class AudioEngine {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private ambientNodes: AudioNode[] = [];
+  private started = false;
+
+  async unlock(): Promise<void> {
+    if (!this.ctx) {
+      this.ctx = new AudioContext();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.35;
+      this.master.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') await this.ctx.resume();
+    if (!this.started) {
+      this.started = true;
+      this.startAmbient();
+    }
+  }
+
+  private startAmbient(): void {
+    const ctx = this.ctx!;
+    const master = this.master!;
+
+    // City hum
+    const hum = ctx.createOscillator();
+    const humGain = ctx.createGain();
+    const humFilter = ctx.createBiquadFilter();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 55;
+    humFilter.type = 'lowpass';
+    humFilter.frequency.value = 180;
+    humGain.gain.value = 0.04;
+    hum.connect(humFilter);
+    humFilter.connect(humGain);
+    humGain.connect(master);
+    hum.start();
+    this.ambientNodes.push(hum, humGain, humFilter);
+
+    // Distant traffic noise via filtered noise
+    const bufferSize = 2 * ctx.sampleRate;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer;
+    noise.loop = true;
+    const noiseFilter = ctx.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.value = 400;
+    noiseFilter.Q.value = 0.5;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.value = 0.03;
+    noise.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
+    noiseGain.connect(master);
+    noise.start();
+    this.ambientNodes.push(noise, noiseFilter, noiseGain);
+
+    // Occasional siren / train loop via scheduled beeps
+    const scheduleWorld = () => {
+      if (!this.ctx || !this.master) return;
+      const roll = Math.random();
+      if (roll < 0.45) this.playSirenWhoop();
+      else if (roll < 0.75) this.playTrainRumble();
+      else this.playDistantHorn();
+      const next = 8000 + Math.random() * 14000;
+      window.setTimeout(scheduleWorld, next);
+    };
+    window.setTimeout(scheduleWorld, 4000);
+  }
+
+  private tone(
+    freq: number,
+    dur: number,
+    type: OscillatorType,
+    gainVal: number,
+    when = 0,
+  ): void {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime + when;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gainVal, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+
+  playSirenWhoop(): void {
+    if (!this.ctx || !this.master) return;
+    const t0 = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(600, t0);
+    osc.frequency.linearRampToValueAtTime(900, t0 + 0.7);
+    osc.frequency.linearRampToValueAtTime(600, t0 + 1.4);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.1);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.6);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + 1.7);
+  }
+
+  playTrainRumble(): void {
+    this.tone(80, 1.8, 'sawtooth', 0.04);
+    this.tone(120, 1.2, 'triangle', 0.02, 0.3);
+  }
+
+  playDistantHorn(): void {
+    this.tone(220, 0.4, 'square', 0.025);
+    this.tone(180, 0.5, 'square', 0.02, 0.35);
+  }
+
+  sfxHit(): void {
+    this.tone(90, 0.12, 'square', 0.08);
+    this.tone(180, 0.08, 'sawtooth', 0.05, 0.02);
+  }
+
+  sfxSwing(): void {
+    this.tone(320, 0.08, 'triangle', 0.04);
+  }
+
+  sfxGun(): void {
+    this.tone(140, 0.15, 'sawtooth', 0.1);
+    this.tone(60, 0.2, 'square', 0.08, 0.02);
+  }
+
+  sfxPickup(): void {
+    this.tone(520, 0.08, 'sine', 0.05);
+    this.tone(780, 0.1, 'sine', 0.04, 0.06);
+  }
+
+  sfxBuy(): void {
+    this.tone(440, 0.1, 'triangle', 0.05);
+    this.tone(660, 0.12, 'triangle', 0.04, 0.08);
+  }
+
+  sfxHurt(): void {
+    this.tone(110, 0.2, 'sawtooth', 0.07);
+  }
+
+  sfxLevel(): void {
+    this.tone(392, 0.12, 'sine', 0.06);
+    this.tone(523, 0.12, 'sine', 0.06, 0.12);
+    this.tone(659, 0.2, 'sine', 0.06, 0.24);
+  }
+
+  sfxUi(): void {
+    this.tone(300, 0.05, 'sine', 0.03);
+  }
+}

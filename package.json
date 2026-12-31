@@ -1,0 +1,10 @@
+{
+  "name": "browser-games",
+  "private": true,
+  "type": "module",
+  "description": "Static hub for browser games, including COMEDOWN.",
+  "scripts": {
+    "build": "node scripts/build-site.mjs",
+    "preview": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist"
+  }
+}

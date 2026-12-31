@@ -1,0 +1,52 @@
+# COMEDOWN
+
+Night falls on a fictional, run-down Chicago block. Your HP is the high — and it keeps leaving. Find a corner, scrape cash, and try not to flatline.
+
+Loosely inspired by the 1991 film *Rush*, played as dark satirical comedy. Original low-poly art, generated audio, and Web Speech voice lines.
+
+## Run
+
+```bash
+cd games/comedown
+npm install
+npm run dev
+```
+
+Open the URL Vite prints (usually `http://localhost:5173`).
+
+Production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Controls
+
+| Input | Action |
+|-------|--------|
+| WASD | Move |
+| Mouse | Look (click the canvas to lock pointer) |
+| E | Interact / talk / loot |
+| Click | Attack |
+| G | Pickpocket nearby civilians |
+| Q | Use product (restores HP) |
+| F | Stash spot (after unlocking the perk) |
+| R | Recruit / cycle crew orders |
+| Shift | Sprint (after unlocking the perk) |
+| Esc | Pause |
+
+## How to survive
+
+- HP drains while you come down. Buy product from a real dealer and press **Q**.
+- Corner faces are a gamble: dealer, undercover cop, rival, or someone just trying to hook up. Watch the subtle tells.
+- Earn cash by selling product, pickpocketing, robbing the corner store, grabbing street cash, and selling scrap at the yard.
+- You start with fists. Bats, pipes, knives, and a Saturday Special are hidden around the block — or take one off someone you beat.
+- Cops patrol. Heat rises when you steal or swing on the wrong people. Get caught and they take cash and product.
+- XP comes from deals, fights, scrapping, and staying alive. Level up to unlock weapon perks, a stash, armor, sprint, cop tells, and a crew.
+
+Progress autosaves to `localStorage`.
+
+## Stack
+
+Three.js + TypeScript + Vite. No install beyond Node for local dev.

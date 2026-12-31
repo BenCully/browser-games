@@ -1,0 +1,267 @@
+import * as THREE from 'three';
+import { dist2, resolveWorld, type AABB } from './Collision';
+import { animateWalk, createHumanoid, type HumanoidColors } from './Humanoid';
+import type { DealerTruth, NpcRole, WeaponId } from './types';
+
+export type NpcState = 'wander' | 'idle' | 'flee' | 'chase' | 'fight' | 'down' | 'follow' | 'work';
+
+let nextId = 1;
+
+const ROLE_COLORS: Record<NpcRole, HumanoidColors> = {
+  wanderer: { skin: 0x6a4a32, shirt: 0x3a3a48, pants: 0x22242a },
+  dealer_face: { skin: 0x5a3a28, shirt: 0x1a3a28, pants: 0x1a1a1a, hair: 0x0a0806 },
+  buyer: { skin: 0x8a6248, shirt: 0x4a3040, pants: 0x2a2420 },
+  cop_patrol: { skin: 0xc4a07a, shirt: 0x1a2a4a, pants: 0x121820, hair: 0x2a2018 },
+  worker: { skin: 0xb07a5a, shirt: 0x6a2040, pants: 0x2a1020, hair: 0x3a2010 },
+  rival: { skin: 0x4a3020, shirt: 0x4a1010, pants: 0x1a1010 },
+  clerk: { skin: 0xd0b090, shirt: 0x3a5a3a, pants: 0x2a2a2a },
+  gang: { skin: 0x6a4830, shirt: 0x2a4a3a, pants: 0x1a1c18 },
+};
+
+export class NPC {
+  readonly id: number;
+  readonly mesh: THREE.Group;
+  role: NpcRole;
+  truth: DealerTruth | null = null;
+  revealed = false;
+  x: number;
+  z: number;
+  yaw = 0;
+  hp: number;
+  maxHp: number;
+  state: NpcState = 'wander';
+  walkT = Math.random() * 10;
+  radius = 0.4;
+  speed = 2.2;
+  targetX: number;
+  targetZ: number;
+  attackCd = 0;
+  barkCd = 4 + Math.random() * 8;
+  downTimer = 0;
+  weaponDrop: WeaponId | null = null;
+  tell: 'none' | 'cop' | 'rival' | 'worker' | 'dealer' = 'none';
+  name: string;
+  recruited = false;
+  job: 'follow' | 'sell' | 'scrap' | null = null;
+  jobTimer = 0;
+  voiceKey: string;
+  homeX: number;
+  homeZ: number;
+
+  constructor(scene: THREE.Scene, role: NpcRole, x: number, z: number, name: string) {
+    this.id = nextId++;
+    this.role = role;
+    this.x = x;
+    this.z = z;
+    this.targetX = x;
+    this.targetZ = z;
+    this.homeX = x;
+    this.homeZ = z;
+    this.name = name;
+    this.voiceKey = voiceFor(role);
+    this.maxHp = role === 'cop_patrol' || role === 'rival' ? 55 : 36;
+    this.hp = this.maxHp;
+    this.mesh = createHumanoid(ROLE_COLORS[role], role === 'cop_patrol' ? 1.05 : 1);
+    scene.add(this.mesh);
+    this.sync();
+    if (role === 'dealer_face') this.assignTruth();
+    if (role === 'rival') this.weaponDrop = Math.random() < 0.45 ? 'knife' : 'bat';
+    if (role === 'cop_patrol') this.weaponDrop = Math.random() < 0.35 ? 'pistol' : 'pipe';
+  }
+
+  assignTruth(): void {
+    const r = Math.random();
+    if (r < 0.42) this.truth = 'dealer';
+    else if (r < 0.62) this.truth = 'cop';
+    else if (r < 0.82) this.truth = 'rival';
+    else this.truth = 'worker';
+    this.tell =
+      this.truth === 'cop'
+        ? 'cop'
+        : this.truth === 'rival'
+          ? 'rival'
+          : this.truth === 'worker'
+            ? 'worker'
+            : 'dealer';
+    this.applyTellVisual(0);
+  }
+
+  applyTellVisual(copTellRank: number): void {
+    const shirt = (this.mesh.userData.parts as { torso: THREE.Mesh }).torso.material as THREE.MeshStandardMaterial;
+    if (this.role !== 'dealer_face' || !this.truth) return;
+    // Subtle tells
+    if (this.truth === 'cop') {
+      shirt.color.setHex(copTellRank > 0 ? 0x243656 : 0x1c3328);
+      if (copTellRank >= 2) {
+        shirt.emissive = new THREE.Color(0x2244aa);
+        shirt.emissiveIntensity = 0.25;
+      }
+    } else if (this.truth === 'rival') {
+      shirt.color.setHex(0x3a2418);
+    } else if (this.truth === 'worker') {
+      shirt.color.setHex(0x4a2838);
+    } else {
+      shirt.color.setHex(0x1a3a28);
+    }
+  }
+
+  sync(): void {
+    this.mesh.position.set(this.x, 0, this.z);
+    this.mesh.rotation.y = this.yaw;
+    this.mesh.visible = this.state !== 'down' || this.downTimer > 0;
+    if (this.state === 'down') this.mesh.rotation.z = Math.PI / 2;
+    else this.mesh.rotation.z = 0;
+  }
+
+  pickWander(bounds: { min: number; max: number }): void {
+    if (this.staysNearPost()) {
+      const radius = this.role === 'clerk' ? 1.2 : 3.2;
+      this.targetX = this.homeX + (Math.random() - 0.5) * radius * 2;
+      this.targetZ = this.homeZ + (Math.random() - 0.5) * radius * 2;
+    } else {
+      this.targetX = bounds.min + 6 + Math.random() * (bounds.max - bounds.min - 12);
+      this.targetZ = bounds.min + 6 + Math.random() * (bounds.max - bounds.min - 12);
+    }
+    this.state = 'wander';
+  }
+
+  private staysNearPost(): boolean {
+    return (
+      this.role === 'clerk' ||
+      this.role === 'dealer_face' ||
+      this.role === 'buyer' ||
+      this.role === 'worker'
+    );
+  }
+
+  takeDamage(amount: number): boolean {
+    if (this.state === 'down') return false;
+    this.hp -= amount;
+    if (this.hp <= 0) {
+      this.state = 'down';
+      this.downTimer = 18;
+      this.hp = 0;
+      return true;
+    }
+    if (this.role === 'wanderer' || this.role === 'buyer' || this.role === 'worker') {
+      this.state = 'flee';
+    } else {
+      this.state = 'fight';
+    }
+    return false;
+  }
+
+  update(
+    dt: number,
+    playerX: number,
+    playerZ: number,
+    colliders: AABB[],
+    bounds: { min: number; max: number },
+    heat: number,
+  ): void {
+    this.attackCd = Math.max(0, this.attackCd - dt);
+    this.barkCd -= dt;
+    if (this.state === 'down') {
+      this.downTimer -= dt;
+      if (this.downTimer <= 0) {
+        this.hp = this.maxHp;
+        this.state = this.recruited ? 'follow' : 'wander';
+        this.pickWander(bounds);
+      }
+      this.sync();
+      return;
+    }
+
+    const d2p = dist2(this.x, this.z, playerX, playerZ);
+    if (this.role === 'cop_patrol' && heat >= 35 && d2p < 28 * 28) this.state = 'chase';
+    if (this.recruited && this.job === 'follow') this.state = 'follow';
+
+    let tx = this.targetX;
+    let tz = this.targetZ;
+    let spd = this.speed;
+
+    if (this.state === 'follow') {
+      tx = playerX - 1.4;
+      tz = playerZ + 1.2;
+      spd = 4.4;
+    } else if (this.state === 'chase' || this.state === 'fight') {
+      tx = playerX;
+      tz = playerZ;
+      spd = this.state === 'chase' ? 4.6 : 3.6;
+    } else if (this.state === 'flee') {
+      tx = this.x + (this.x - playerX);
+      tz = this.z + (this.z - playerZ);
+      spd = 4.2;
+    } else if (this.state === 'work') {
+      spd = 3.2;
+    } else {
+      if (dist2(this.x, this.z, this.targetX, this.targetZ) < 1.2) this.pickWander(bounds);
+    }
+
+    const dx = tx - this.x;
+    const dz = tz - this.z;
+    const dist = Math.hypot(dx, dz);
+    const moving = dist > 0.15;
+    if (moving) {
+      this.x += (dx / dist) * spd * dt;
+      this.z += (dz / dist) * spd * dt;
+      this.yaw = Math.atan2(dx, dz);
+      this.walkT += dt;
+    }
+    const resolved = resolveWorld(this.x, this.z, this.radius, colliders, bounds);
+    this.x = resolved.x;
+    this.z = resolved.z;
+    animateWalk(this.mesh, this.walkT, moving);
+    this.sync();
+  }
+}
+
+function voiceFor(role: NpcRole): string {
+  if (role === 'dealer_face') return 'dealer';
+  if (role === 'cop_patrol') return 'cop';
+  if (role === 'rival') return 'rival';
+  if (role === 'worker') return 'worker';
+  if (role === 'buyer') return 'buyer';
+  if (role === 'clerk') return 'clerk';
+  if (role === 'gang') return 'gang';
+  return 'civilian';
+}
+
+export function spawnRoster(scene: THREE.Scene): NPC[] {
+  const list: NPC[] = [];
+  const add = (role: NpcRole, x: number, z: number, name: string) => {
+    list.push(new NPC(scene, role, x, z, name));
+  };
+
+  add('dealer_face', 6, -10, 'Corner Face');
+  add('dealer_face', -14, 8, 'Alley Face');
+  add('dealer_face', 20, 4, 'Fence Face');
+  add('dealer_face', -6, 26, 'South Face');
+  add('dealer_face', 26, -28, 'Court Face');
+  add('dealer_face', -28, -6, 'West Face');
+
+  add('buyer', 4, 12, 'Tuesday');
+  add('buyer', -10, -4, 'Needles');
+  add('buyer', 14, -16, 'Softserve');
+  add('buyer', -20, 20, 'Coupon');
+
+  add('cop_patrol', 0, -20, 'Officer Maybe');
+  add('cop_patrol', 12, 20, 'Officer Cardio');
+
+  add('rival', -16, -14, 'Brick');
+  add('rival', 24, 14, 'Loose Screw');
+
+  add('worker', 18, -2, 'Velvet');
+  add('worker', -4, 16, 'Night Shift');
+
+  add('wanderer', 2, 2, 'Bus Misser');
+  add('wanderer', -8, 14, 'Cousin');
+  add('wanderer', 10, -6, 'Sidewalk Phil');
+  add('wanderer', -24, 4, 'L Train Larry');
+  add('wanderer', 8, 30, 'Hot Cheeto');
+  add('wanderer', -30, 26, 'Scrap Neighbor');
+
+  add('clerk', 10, 4.6, 'Register Reggie');
+
+  return list;
+}

@@ -1,0 +1,32 @@
+import { DEFAULT_SAVE, type SaveData } from './types';
+
+const KEY = 'comedown_save_v1';
+
+export function loadSave(): SaveData | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as SaveData;
+    if (data.version !== 1) return null;
+    return {
+      ...DEFAULT_SAVE,
+      ...data,
+      perks: { ...DEFAULT_SAVE.perks, ...data.perks },
+      takenIds: Array.isArray(data.takenIds) ? data.takenIds : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeSave(data: SaveData): void {
+  localStorage.setItem(KEY, JSON.stringify(data));
+}
+
+export function clearSave(): void {
+  localStorage.removeItem(KEY);
+}
+
+export function freshSave(): SaveData {
+  return structuredClone(DEFAULT_SAVE);
+}

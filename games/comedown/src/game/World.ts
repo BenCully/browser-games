@@ -1,0 +1,605 @@
+import * as THREE from 'three';
+import type { AABB } from './Collision';
+import type { WeaponId } from './types';
+
+export interface Interactable {
+  id: string;
+  kind: 'scrap' | 'weapon' | 'store' | 'scrapyard' | 'stash' | 'cash';
+  mesh: THREE.Object3D;
+  x: number;
+  z: number;
+  taken?: boolean;
+  weapon?: WeaponId;
+  cash?: number;
+}
+
+export interface StreetLight {
+  light: THREE.PointLight;
+  bulb: THREE.Mesh;
+  base: number;
+  flicker: number;
+}
+
+export class World {
+  readonly scene: THREE.Scene;
+  readonly colliders: AABB[] = [];
+  readonly interactables: Interactable[] = [];
+  readonly lights: StreetLight[] = [];
+  readonly bounds = { min: -48, max: 48 };
+  stashMarker: THREE.Object3D | null = null;
+  train: THREE.Group | null = null;
+  private trainT = 0;
+
+  constructor(scene: THREE.Scene) {
+    this.scene = scene;
+    this.buildSky();
+    this.buildGround();
+    this.buildStreets();
+    this.buildBuildings();
+    this.buildAlley();
+    this.buildPark();
+    this.buildScrapyard();
+    this.buildVacantLot();
+    this.buildCornerStore();
+    this.buildLTrack();
+    this.buildProps();
+    this.buildPickups();
+    this.buildLights();
+  }
+
+  private mat(color: number, extras: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
+    return new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.08, ...extras });
+  }
+
+  private addBox(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    material: THREE.Material,
+    collide = true,
+  ): THREE.Mesh {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.scene.add(mesh);
+    if (collide) {
+      this.colliders.push({
+        minX: x - w / 2,
+        maxX: x + w / 2,
+        minZ: z - d / 2,
+        maxZ: z + d / 2,
+      });
+    }
+    return mesh;
+  }
+
+  private buildSky(): void {
+    this.scene.background = new THREE.Color(0x0b1018);
+    this.scene.fog = new THREE.FogExp2(0x10141c, 0.012);
+
+    const hemi = new THREE.HemisphereLight(0x8aa0c4, 0x3a2818, 0.72);
+    this.scene.add(hemi);
+
+    const moon = new THREE.DirectionalLight(0xb8c8e8, 0.55);
+    moon.position.set(-20, 40, -10);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(1024, 1024);
+    moon.shadow.camera.near = 1;
+    moon.shadow.camera.far = 90;
+    moon.shadow.camera.left = -50;
+    moon.shadow.camera.right = 50;
+    moon.shadow.camera.top = 50;
+    moon.shadow.camera.bottom = -50;
+    this.scene.add(moon);
+
+    const stars = new THREE.BufferGeometry();
+    const count = 400;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 180;
+      pos[i * 3 + 1] = 30 + Math.random() * 40;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 180;
+    }
+    stars.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.scene.add(
+      new THREE.Points(
+        stars,
+        new THREE.PointsMaterial({ color: 0xcfd8ff, size: 0.18, transparent: true, opacity: 0.7 }),
+      ),
+    );
+  }
+
+  private buildGround(): void {
+    const asphalt = this.mat(0x2a2e34, { roughness: 0.38, metalness: 0.18 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), asphalt);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+
+    const sidewalk = this.mat(0x454850, { roughness: 0.7 });
+    const sw = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), sidewalk);
+    sw.rotation.x = -Math.PI / 2;
+    sw.position.y = 0.01;
+    sw.receiveShadow = true;
+    this.scene.add(sw);
+
+    for (let i = 0; i < 18; i++) {
+      const puddle = new THREE.Mesh(
+        new THREE.CircleGeometry(0.6 + Math.random() * 1.4, 12),
+        this.mat(0x0c1016, { roughness: 0.12, metalness: 0.55 }),
+      );
+      puddle.rotation.x = -Math.PI / 2;
+      puddle.position.set((Math.random() - 0.5) * 70, 0.03, (Math.random() - 0.5) * 70);
+      this.scene.add(puddle);
+    }
+  }
+
+  private buildStreets(): void {
+    const road = this.mat(0x1c2026, { roughness: 0.32, metalness: 0.22 });
+    const ew = new THREE.Mesh(new THREE.PlaneGeometry(96, 10), road);
+    ew.rotation.x = -Math.PI / 2;
+    ew.position.y = 0.02;
+    ew.receiveShadow = true;
+    this.scene.add(ew);
+
+    const ns = new THREE.Mesh(new THREE.PlaneGeometry(10, 96), road);
+    ns.rotation.x = -Math.PI / 2;
+    ns.position.y = 0.021;
+    ns.receiveShadow = true;
+    this.scene.add(ns);
+
+    const south = new THREE.Mesh(new THREE.PlaneGeometry(96, 8), road);
+    south.rotation.x = -Math.PI / 2;
+    south.position.set(0, 0.02, 32);
+    south.receiveShadow = true;
+    this.scene.add(south);
+
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xc9b56a });
+    for (let x = -44; x <= 44; x += 4) {
+      if (Math.abs(x) < 6) continue;
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.18), dashMat);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.set(x, 0.03, 0);
+      this.scene.add(dash);
+    }
+    for (let z = -44; z <= 44; z += 4) {
+      if (Math.abs(z) < 6) continue;
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 1.6), dashMat);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.set(0, 0.03, z);
+      this.scene.add(dash);
+    }
+  }
+
+  private buildingMat(seed: number): THREE.MeshStandardMaterial {
+    const palette = [0x5a4a40, 0x4a5058, 0x5c403c, 0x454c44, 0x524858, 0x4a504c];
+    return this.mat(palette[seed % palette.length]!, { roughness: 0.9 });
+  }
+
+  private addWindows(x: number, z: number, w: number, d: number, h: number, seed: number): void {
+    const lit = new THREE.MeshStandardMaterial({
+      color: 0xffc878,
+      emissive: 0xff9a3c,
+      emissiveIntensity: 0.55,
+      roughness: 0.4,
+    });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.3, metalness: 0.4 });
+    const boarded = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.95 });
+    const faces: Array<{ nx: number; nz: number; span: number }> = [
+      { nx: 0, nz: 1, span: w },
+      { nx: 0, nz: -1, span: w },
+      { nx: 1, nz: 0, span: d },
+      { nx: -1, nz: 0, span: d },
+    ];
+    let n = seed;
+    for (const face of faces) {
+      const cols = Math.max(2, Math.floor(face.span / 2.2));
+      const rows = Math.max(2, Math.floor(h / 2.4));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          n = (n * 1103515245 + 12345) >>> 0;
+          const roll = n % 10;
+          const mat = roll < 3 ? lit : roll < 7 ? dark : boarded;
+          const win = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.85), mat);
+          const along = -face.span / 2 + 1.1 + c * ((face.span - 1.6) / Math.max(1, cols - 1 || 1));
+          const y = 1.6 + r * 2.2;
+          if (y > h - 0.8) continue;
+          if (face.nz !== 0) {
+            win.position.set(x + along, y, z + face.nz * (d / 2 + 0.02));
+            if (face.nz < 0) win.rotation.y = Math.PI;
+          } else {
+            win.position.set(x + face.nx * (w / 2 + 0.02), y, z + along);
+            win.rotation.y = face.nx > 0 ? Math.PI / 2 : -Math.PI / 2;
+          }
+          this.scene.add(win);
+        }
+      }
+    }
+  }
+
+  private addBuilding(x: number, z: number, w: number, d: number, h: number, seed: number): void {
+    this.addBox(x, h / 2, z, w, h, d, this.buildingMat(seed));
+    this.addWindows(x, z, w, d, h, seed);
+    const roof = this.addBox(x, h + 0.12, z, w + 0.3, 0.24, d + 0.3, this.mat(0x1c1e22), false);
+    roof.castShadow = true;
+    if (seed % 3 === 0) {
+      this.addBox(x + w * 0.2, h + 1.1, z - d * 0.15, 1.2, 1.8, 1.2, this.mat(0x2a2c30), false);
+    }
+  }
+
+  private buildBuildings(): void {
+    const blocks: Array<[number, number, number, number, number, number]> = [
+      [-22, -22, 16, 16, 11, 1],
+      [-22, -8, 16, 8, 8, 2],
+      [-8, -22, 8, 16, 9, 3],
+      [22, -22, 16, 16, 12, 4],
+      [22, -8, 16, 8, 7, 5],
+      [8, -22, 8, 16, 10, 6],
+      [-22, 22, 16, 16, 9, 7],
+      [-22, 10, 16, 8, 8, 8],
+      [-8, 22, 8, 16, 11, 9],
+      [8, 14, 8, 10, 6, 10],
+      [-36, -22, 10, 18, 8, 11],
+      [-36, 8, 10, 14, 7, 12],
+      [36, -8, 10, 18, 9, 13],
+      [36, 18, 10, 14, 8, 14],
+      [-8, 36, 10, 10, 7, 15],
+      [14, 36, 12, 10, 8, 16],
+    ];
+    for (const [x, z, w, d, h, seed] of blocks) this.addBuilding(x, z, w, d, h, seed);
+
+    // Fire escape on one two-flat
+    const esc = this.mat(0x3a3a3a, { metalness: 0.6, roughness: 0.4 });
+    for (let i = 0; i < 5; i++) {
+      this.addBox(-14.2, 1.4 + i * 1.8, -13.6, 1.6, 0.12, 2.2, esc, false);
+    }
+  }
+
+  private buildAlley(): void {
+    const alley = this.mat(0x14161a, { roughness: 0.45, metalness: 0.12 });
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(5, 40), alley);
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(18, 0.025, 0);
+    this.scene.add(strip);
+
+    const fence = this.mat(0x4a4e52, { metalness: 0.55, roughness: 0.45 });
+    for (let z = -18; z <= 18; z += 1.4) {
+      this.addBox(15.4, 1.1, z, 0.08, 2.2, 0.08, fence, false);
+    }
+    this.addBox(15.4, 2.15, 0, 0.06, 0.06, 38, fence, false);
+    this.addBox(15.4, 0.4, 0, 0.06, 0.06, 38, fence, false);
+    // Solid fence runs north and south of the street gap so the alley stays reachable.
+    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: -19, maxZ: -5.2 });
+    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: 5.2, maxZ: 19 });
+
+    this.addBox(20.6, 0.55, -8, 1.1, 1.1, 1.1, this.mat(0x2a4a32), false);
+    this.addBox(20.8, 0.4, -6.6, 0.8, 0.8, 0.8, this.mat(0x3a2a22), false);
+    this.addBox(20.4, 0.7, 9, 1.3, 1.4, 1.0, this.mat(0x33383c, { metalness: 0.4 }), false);
+  }
+
+  private buildPark(): void {
+    const dirt = this.mat(0x2a2418, { roughness: 0.95 });
+    const lot = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), dirt);
+    lot.rotation.x = -Math.PI / 2;
+    lot.position.set(28, 0.03, -32);
+    this.scene.add(lot);
+
+    const court = this.mat(0x3a2a22, { roughness: 0.7 });
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), court);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(28, 0.04, -32);
+    this.scene.add(pad);
+
+    const hoop = this.mat(0x888888, { metalness: 0.7, roughness: 0.3 });
+    this.addBox(28, 1.6, -36.2, 0.12, 3.2, 0.12, hoop, false);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.04, 8, 16), hoop);
+    rim.position.set(28, 3.05, -35.7);
+    rim.rotation.x = Math.PI / 2;
+    this.scene.add(rim);
+    this.addBox(28, 3.4, -36.3, 1.4, 0.9, 0.08, this.mat(0xdddddd), false);
+
+    const dead = this.mat(0x2a2218);
+    this.addBox(22, 1.4, -28, 0.3, 2.8, 0.3, dead, false);
+    this.addBox(34, 1.1, -26, 0.25, 2.2, 0.25, dead, false);
+  }
+
+  private buildScrapyard(): void {
+    const yard = this.mat(0x2a241c, { roughness: 0.9 });
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), yard);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(-32, 0.03, 32);
+    this.scene.add(pad);
+
+    const rust = this.mat(0x6a3a22, { metalness: 0.35, roughness: 0.7 });
+    this.addBox(-36, 0.7, 36, 3.2, 1.4, 1.6, rust, true);
+    this.addBox(-28, 0.5, 36, 2.4, 1.0, 1.4, this.mat(0x3a4048, { metalness: 0.5 }), true);
+    this.addBox(-34, 0.9, 28, 1.8, 1.8, 1.8, rust, true);
+
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 1.2),
+      new THREE.MeshStandardMaterial({
+        color: 0x111111,
+        emissive: 0xff6a1a,
+        emissiveIntensity: 0.7,
+      }),
+    );
+    sign.position.set(-32, 2.6, 24.2);
+    sign.rotation.y = Math.PI;
+    this.scene.add(sign);
+
+    const post = this.mat(0x333333, { metalness: 0.5 });
+    this.addBox(-33.6, 1.3, 24.2, 0.12, 2.6, 0.12, post, false);
+    this.addBox(-30.4, 1.3, 24.2, 0.12, 2.6, 0.12, post, false);
+
+    this.interactables.push({
+      id: 'scrapyard',
+      kind: 'scrapyard',
+      mesh: sign,
+      x: -32,
+      z: 26,
+    });
+  }
+
+  private buildVacantLot(): void {
+    const weeds = this.mat(0x24301c, { roughness: 1 });
+    const lot = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), weeds);
+    lot.rotation.x = -Math.PI / 2;
+    lot.position.set(32, 0.03, 8);
+    this.scene.add(lot);
+
+    const carBody = this.mat(0x3a2820, { metalness: 0.4, roughness: 0.65 });
+    this.addBox(32, 0.55, 8, 3.6, 0.9, 1.6, carBody, true);
+    this.addBox(32, 1.15, 8, 2.2, 0.6, 1.5, this.mat(0x1a1c20, { metalness: 0.3 }), false);
+    this.addBox(30.4, 0.28, 8.7, 0.5, 0.5, 0.18, this.mat(0x111111), false);
+    this.addBox(33.6, 0.28, 8.7, 0.5, 0.5, 0.18, this.mat(0x111111), false);
+  }
+
+  private buildCornerStore(): void {
+    this.addBuilding(10, 10, 8, 8, 5.5, 21);
+    const neon = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.6, 0.7),
+      new THREE.MeshStandardMaterial({
+        color: 0x220008,
+        emissive: 0xff2d55,
+        emissiveIntensity: 1.4,
+      }),
+    );
+    neon.position.set(10, 4.4, 5.95);
+    neon.rotation.y = Math.PI;
+    this.scene.add(neon);
+
+    const liquor = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.8, 0.45),
+      new THREE.MeshStandardMaterial({
+        color: 0x001018,
+        emissive: 0x39d0ff,
+        emissiveIntensity: 1.1,
+      }),
+    );
+    liquor.position.set(10, 3.6, 5.95);
+    liquor.rotation.y = Math.PI;
+    this.scene.add(liquor);
+
+    const neonLight = new THREE.PointLight(0xff2d55, 6, 12, 2);
+    neonLight.position.set(10, 4.2, 5.2);
+    this.scene.add(neonLight);
+
+    this.interactables.push({
+      id: 'store',
+      kind: 'store',
+      mesh: neon,
+      x: 10,
+      z: 5.2,
+    });
+  }
+
+  private buildLTrack(): void {
+    const steel = this.mat(0x3a4048, { metalness: 0.65, roughness: 0.4 });
+    for (let x = -46; x <= 46; x += 8) {
+      this.addBox(x, 4.2, -40, 0.45, 8.4, 0.45, steel, true);
+    }
+    this.addBox(0, 8.3, -40, 96, 0.35, 3.2, steel, false);
+    this.addBox(0, 8.55, -41.3, 96, 0.12, 0.12, steel, false);
+    this.addBox(0, 8.55, -38.7, 96, 0.12, 0.12, steel, false);
+
+    const train = new THREE.Group();
+    const carMat = this.mat(0x6a7078, { metalness: 0.4, roughness: 0.45 });
+    for (let i = 0; i < 3; i++) {
+      const car = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.2, 2.4), carMat);
+      car.position.set(i * 6.6, 0, 0);
+      car.castShadow = true;
+      train.add(car);
+      const winMat = new THREE.MeshStandardMaterial({
+        color: 0xffe0a0,
+        emissive: 0xffc070,
+        emissiveIntensity: 0.8,
+      });
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.7), winMat);
+      win.position.set(i * 6.6, 0.2, 1.22);
+      train.add(win);
+    }
+    train.position.set(-50, 9.6, -40);
+    this.scene.add(train);
+    this.train = train;
+  }
+
+  private buildProps(): void {
+    const hydrant = this.mat(0x8a1a1a, { metalness: 0.3, roughness: 0.5 });
+    this.addBox(-6.2, 0.4, 6.2, 0.4, 0.8, 0.4, hydrant, false);
+
+    const bench = this.mat(0x3a2a1c);
+    this.addBox(6.5, 0.4, -6.4, 1.8, 0.15, 0.5, bench, false);
+
+    // Burned car on main street edge
+    this.addBox(-12, 0.5, 6.4, 3.4, 0.85, 1.5, this.mat(0x2a221c, { metalness: 0.35 }), true);
+
+    // Trash bags
+    const bag = this.mat(0x1a1c18);
+    this.addBox(16.5, 0.35, 4, 0.7, 0.7, 0.7, bag, false);
+    this.addBox(17.2, 0.3, 4.5, 0.55, 0.55, 0.55, bag, false);
+  }
+
+  private pickupMesh(color: number, glow = false): THREE.Mesh {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.28, 0.45),
+      new THREE.MeshStandardMaterial({
+        color,
+        emissive: glow ? color : 0x000000,
+        emissiveIntensity: glow ? 0.6 : 0,
+        metalness: 0.4,
+        roughness: 0.45,
+      }),
+    );
+    mesh.castShadow = true;
+    return mesh;
+  }
+
+  private buildPickups(): void {
+    const scraps: Array<[number, number]> = [
+      [-30, 30],
+      [-34, 34],
+      [-28, 35],
+      [31, 6],
+      [33, 10],
+      [19, -10],
+      [19.5, 12],
+      [-18, 6],
+      [6, -18],
+      [26, -30],
+      [-8, 30],
+      [12, 28],
+      [-36, 12],
+      [4, -8],
+    ];
+    scraps.forEach(([x, z], i) => {
+      const mesh = this.pickupMesh(0x8a6a3a, false);
+      mesh.position.set(x, 0.2, z);
+      this.scene.add(mesh);
+      this.interactables.push({ id: `scrap-${i}`, kind: 'scrap', mesh, x, z });
+    });
+
+    const weapons: Array<[WeaponId, number, number, number]> = [
+      ['bat', 19.2, 0.35, -14],
+      ['pipe', -33, 0.35, 31],
+      ['knife', 30, 0.35, 4],
+      ['pistol', 27, 0.4, -28],
+    ];
+    for (const [id, x, y, z] of weapons) {
+      const colors: Record<WeaponId, number> = {
+        fists: 0xffffff,
+        bat: 0x6a4a28,
+        pipe: 0x8a8a8a,
+        knife: 0xc0c4c8,
+        pistol: 0x2a2a2a,
+      };
+      const mesh = this.pickupMesh(colors[id], true);
+      mesh.position.set(x, y, z);
+      this.scene.add(mesh);
+      this.interactables.push({ id: `wep-${id}`, kind: 'weapon', mesh, x, z, weapon: id });
+    }
+
+    const cashSpots: Array<[number, number, number]> = [
+      [7, -6, 8],
+      [-7, 18, 12],
+      [22, -6, 6],
+    ];
+    cashSpots.forEach(([x, z, cash], i) => {
+      const mesh = this.pickupMesh(0x3d8a4a, true);
+      mesh.position.set(x, 0.18, z);
+      this.scene.add(mesh);
+      this.interactables.push({ id: `cash-${i}`, kind: 'cash', mesh, x, z, cash });
+    });
+
+    const stash = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.5, 0.35, 10),
+      new THREE.MeshStandardMaterial({ color: 0x2a2218, roughness: 0.9 }),
+    );
+    stash.position.set(19.4, 0.18, 16);
+    stash.visible = false;
+    this.scene.add(stash);
+    this.stashMarker = stash;
+    this.interactables.push({
+      id: 'stash',
+      kind: 'stash',
+      mesh: stash,
+      x: 19.4,
+      z: 16,
+    });
+  }
+
+  private buildLights(): void {
+    const poleMat = this.mat(0x2a2c30, { metalness: 0.5, roughness: 0.45 });
+    const spots: Array<[number, number]> = [
+      [-8, -8],
+      [8, -8],
+      [-8, 8],
+      [8, 8],
+      [-24, 6],
+      [24, -6],
+      [0, 28],
+      [-28, 28],
+      [28, 28],
+      [18, -18],
+      [-18, 18],
+      [0, -28],
+    ];
+    for (const [x, z] of spots) {
+      this.addBox(x, 2.6, z, 0.14, 5.2, 0.14, poleMat, false);
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 8, 8),
+        new THREE.MeshStandardMaterial({
+          color: 0xffd8a0,
+          emissive: 0xffb347,
+          emissiveIntensity: 1.6,
+        }),
+      );
+      bulb.position.set(x, 5.15, z);
+      this.scene.add(bulb);
+      const light = new THREE.PointLight(0xffb347, 28, 26, 1.6);
+      light.position.set(x, 5.0, z);
+      light.castShadow = false;
+      this.scene.add(light);
+      this.lights.push({ light, bulb, base: 28, flicker: Math.random() * Math.PI * 2 });
+    }
+  }
+
+  setStashVisible(on: boolean): void {
+    if (this.stashMarker) this.stashMarker.visible = on;
+  }
+
+  setScrapGlow(on: boolean): void {
+    for (const it of this.interactables) {
+      if (it.kind !== 'scrap' || it.taken) continue;
+      const mesh = it.mesh as THREE.Mesh;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      mat.emissive = new THREE.Color(on ? 0xffaa44 : 0x000000);
+      mat.emissiveIntensity = on ? 0.7 : 0;
+    }
+  }
+
+  update(dt: number, time: number): void {
+    for (const sl of this.lights) {
+      const n = Math.sin(time * 7 + sl.flicker) * Math.sin(time * 13.7 + sl.flicker * 2);
+      const dip = n > 0.82 ? 0.25 : 1;
+      sl.light.intensity = sl.base * dip * (0.92 + 0.08 * Math.sin(time * 3 + sl.flicker));
+      const mat = sl.bulb.material as THREE.MeshStandardMaterial;
+      mat.emissiveIntensity = 1.2 * dip;
+    }
+    if (this.train) {
+      this.trainT += dt * 9;
+      if (this.trainT > 120) this.trainT = -20;
+      this.train.position.x = -55 + this.trainT;
+    }
+    for (const it of this.interactables) {
+      if (it.taken) continue;
+      if (it.kind === 'scrap' || it.kind === 'weapon' || it.kind === 'cash') {
+        it.mesh.rotation.y += dt * 1.4;
+        it.mesh.position.y = 0.22 + Math.sin(time * 2.4 + it.x) * 0.05;
+      }
+    }
+  }
+}
