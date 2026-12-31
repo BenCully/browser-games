@@ -439,6 +439,11 @@ button.btn:disabled {
   margin: 0.8rem 0 1rem;
 }
 
+.settings-row input[type='range'] {
+  width: min(180px, 42vw);
+  accent-color: var(--sodium);
+}
+
 .vignette {
   position: absolute;
   inset: 0;
@@ -523,6 +528,10 @@ button.btn:disabled {
   inset: 0;
   pointer-events: none;
   z-index: 6;
+  --touch-top: calc(148px + env(safe-area-inset-top));
+  --touch-left: calc(128px + env(safe-area-inset-left));
+  --touch-right: calc(86px + env(safe-area-inset-right));
+  --touch-bottom: calc(10px + env(safe-area-inset-bottom));
 }
 
 .touch-ui.visible {
@@ -531,27 +540,29 @@ button.btn:disabled {
 
 .touch-stick,
 .touch-look,
-.touch-actions button {
+.touch-thumbs button,
+.touch-drawer button {
   pointer-events: auto;
 }
 
 .touch-stick {
   position: absolute;
-  left: calc(18px + env(safe-area-inset-left));
-  bottom: calc(22px + env(safe-area-inset-bottom));
-  width: 118px;
-  height: 118px;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  width: 108px;
+  height: 108px;
   border-radius: 50%;
   border: 2px solid rgba(255, 200, 120, 0.45);
   background: rgba(8, 10, 14, 0.35);
+  z-index: 3;
 }
 
 .touch-knob {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: rgba(255, 179, 71, 0.85);
   transform: translate(-50%, -50%);
@@ -559,118 +570,297 @@ button.btn:disabled {
 
 .touch-look {
   position: absolute;
-  right: 0;
-  top: 22%;
-  width: 42%;
-  height: 38%;
+  top: var(--touch-top);
+  left: var(--touch-left);
+  right: var(--touch-right);
+  bottom: var(--touch-bottom);
+  z-index: 1;
 }
 
-.touch-actions {
+.touch-thumbs {
   position: absolute;
-  right: calc(10px + env(safe-area-inset-right));
-  bottom: calc(28px + env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-columns: repeat(4, 46px);
-  gap: 6px;
+  right: calc(8px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 4;
   pointer-events: none;
 }
 
-.touch-actions button {
-  height: 38px;
-  border: 1px solid rgba(255, 200, 120, 0.4);
-  background: rgba(8, 10, 14, 0.72);
+.touch-thumbs button,
+.touch-drawer button {
+  width: 70px;
+  min-height: 52px;
+  border: 1px solid rgba(255, 200, 120, 0.45);
+  background: rgba(8, 10, 14, 0.78);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
 }
 
-body.touch-play .touch-hint {
+.touch-thumbs button.held,
+.touch-thumbs button.active,
+.touch-drawer button:active {
+  border-color: var(--sodium);
+  background: rgba(58, 36, 20, 0.92);
+}
+
+.touch-drawer {
+  position: absolute;
+  right: calc(86px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 6px;
+  z-index: 5;
+  padding: 8px;
+  background: rgba(8, 10, 14, 0.88);
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.touch-drawer[hidden] {
   display: none;
+}
+
+.touch-drawer button {
+  width: 64px;
+  min-height: 44px;
+  font-size: 0.64rem;
 }
 
 .touch-hint {
   position: absolute;
-  left: calc(12px + env(safe-area-inset-left));
-  bottom: calc(150px + env(safe-area-inset-bottom));
-  transform: none;
-  max-width: 42vw;
-  text-align: left;
+  left: calc(8px + env(safe-area-inset-left));
+  bottom: calc(168px + env(safe-area-inset-bottom));
   margin: 0;
-  max-width: 70vw;
-  text-align: center;
-  font-size: 0.68rem;
+  max-width: 112px;
+  text-align: left;
+  font-size: 0.62rem;
+  line-height: 1.25;
   color: var(--sodium);
   pointer-events: none;
+  z-index: 2;
+  text-shadow: 0 1px 2px #000;
 }
 
 body.touch-play .tape-hud {
-  top: calc(0.35rem + env(safe-area-inset-top));
-  font-size: 0.62rem;
+  top: calc(0.28rem + env(safe-area-inset-top));
+  font-size: 0.58rem;
   white-space: nowrap;
 }
 
+body.touch-play .hud {
+  padding: calc(1.35rem + env(safe-area-inset-top)) calc(0.55rem + env(safe-area-inset-right))
+    calc(0.4rem + env(safe-area-inset-bottom)) calc(0.55rem + env(safe-area-inset-left));
+}
+
+body.touch-play .hud-top {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+body.touch-play .bars {
+  min-width: 0;
+  flex: 1 1 52%;
+  padding: 0.32rem 0.45rem;
+}
+
+body.touch-play .bar-row {
+  grid-template-columns: 28px 1fr 28px;
+  gap: 0.28rem;
+  margin-bottom: 0.16rem;
+  font-size: 0.58rem;
+}
+
+body.touch-play .bar-track {
+  height: 6px;
+}
+
+body.touch-play .meta-chip {
+  flex: 0 1 46%;
+  width: auto;
+  max-width: 46%;
+  padding: 0.32rem 0.45rem;
+  font-size: 0.58rem;
+  line-height: 1.28;
+}
+
 body.touch-play .speech {
-  top: auto;
-  bottom: calc(248px + env(safe-area-inset-bottom));
-  max-width: min(420px, 78vw);
+  left: calc(8px + env(safe-area-inset-left));
+  right: calc(8px + env(safe-area-inset-right));
+  top: calc(102px + env(safe-area-inset-top));
+  bottom: auto;
+  transform: none;
+  max-width: none;
+  padding: 0.28rem 0.5rem;
+  text-align: left;
+  max-height: 2.28rem;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+body.touch-play .speech .who {
+  display: inline;
+  font-size: 0.72rem;
+  margin: 0 0.4rem 0 0;
+}
+
+body.touch-play .speech .line {
+  display: inline;
+  font-size: 0.7rem;
+  line-height: 1.22;
 }
 
 body.touch-play .toast {
-  top: calc(16.6rem + env(safe-area-inset-top));
+  top: calc(150px + env(safe-area-inset-top));
   bottom: auto;
-  left: 50%;
+  left: calc(8px + env(safe-area-inset-left));
   right: auto;
-  transform: translateX(-50%);
-  align-items: center;
+  transform: none;
+  align-items: flex-start;
+  max-width: 112px;
+}
+
+body.touch-play .toast-item {
+  font-size: 0.62rem;
+  padding: 0.28rem 0.4rem;
 }
 
 body.touch-play .prompt {
-  bottom: calc(176px + env(safe-area-inset-bottom));
+  left: calc(8px + env(safe-area-inset-left));
+  bottom: calc(128px + env(safe-area-inset-bottom));
+  transform: none;
+  max-width: 112px;
+  padding: 0.28rem 0.4rem;
+  font-size: 0.58rem;
+  line-height: 1.25;
 }
 
-body.touch-play .hud {
-  padding-top: calc(2.1rem + env(safe-area-inset-top));
+body.touch-play .heat-banner {
+  top: calc(108px + env(safe-area-inset-top));
+  font-size: 0.95rem;
 }
 
-@media (orientation: portrait) {
-  body.touch-play .hud-top {
-    flex-direction: column;
-  }
-  body.touch-play .bars,
-  body.touch-play .meta-chip {
-    width: min(100%, 340px);
-  }
-  body.touch-play .meta-chip {
-    font-size: 0.78rem;
-  }
+body.touch-play .overlay {
+  padding: calc(0.7rem + env(safe-area-inset-top)) calc(0.7rem + env(safe-area-inset-right))
+    calc(0.7rem + env(safe-area-inset-bottom)) calc(0.7rem + env(safe-area-inset-left));
 }
 
-@media (orientation: landscape) and (max-height: 480px) {
-  .touch-hint {
-    display: none;
+@media (orientation: landscape) {
+  .touch-ui {
+    --touch-top: calc(112px + env(safe-area-inset-top));
+    --touch-left: calc(108px + env(safe-area-inset-left));
+    --touch-right: calc(78px + env(safe-area-inset-right));
   }
-  .hud-top {
-    flex-direction: row;
+  .touch-stick {
+    width: 88px;
+    height: 88px;
+  }
+  .touch-thumbs {
+    gap: 5px;
+  }
+  .touch-thumbs button {
+    width: 62px;
+    min-height: 40px;
+    font-size: 0.64rem;
+  }
+  .touch-drawer {
+    right: calc(78px + env(safe-area-inset-right));
+    grid-template-columns: repeat(3, 58px);
+  }
+  .touch-drawer button {
+    width: 58px;
+    min-height: 36px;
   }
   body.touch-play .speech {
-    top: auto;
-    bottom: calc(112px + env(safe-area-inset-bottom));
-    max-width: min(340px, 42vw);
-    padding: 0.4rem 0.6rem;
+    top: calc(70px + env(safe-area-inset-top));
+    max-height: 2.05rem;
+  }
+  body.touch-play .hud {
+    padding-top: calc(1.15rem + env(safe-area-inset-top));
+  }
+  body.touch-play .bars {
+    flex-basis: 42%;
+  }
+  body.touch-play .meta-chip {
+    max-width: 56%;
+    flex-basis: 56%;
   }
   body.touch-play .toast {
-    top: calc(9.3rem + env(safe-area-inset-top));
-    left: calc(10px + env(safe-area-inset-left));
-    transform: none;
-    align-items: flex-start;
+    top: calc(112px + env(safe-area-inset-top));
+    bottom: auto;
+    max-width: 92px;
+  }
+  body.touch-play .prompt {
+    bottom: calc(108px + env(safe-area-inset-bottom));
+    max-width: 96px;
   }
   .touch-hint {
-    display: none;
+    bottom: calc(148px + env(safe-area-inset-bottom));
+    max-width: 96px;
   }
-  body.touch-play .speech .line {
-    font-size: 0.78rem;
+  body.touch-play .heat-banner {
+    top: calc(74px + env(safe-area-inset-top));
   }
-  body.touch-play .touch-actions {
-    grid-template-columns: repeat(5, 40px);
+}
+
+@media (max-width: 380px) {
+  .touch-thumbs button {
+    width: 64px;
+    min-height: 48px;
+  }
+  .touch-ui {
+    --touch-right: calc(78px + env(safe-area-inset-right));
+  }
+}
+
+@media (min-width: 760px) and (min-height: 521px) {
+  .touch-ui {
+    --touch-top: calc(154px + env(safe-area-inset-top));
+    --touch-left: calc(148px + env(safe-area-inset-left));
+    --touch-right: calc(98px + env(safe-area-inset-right));
+  }
+  .touch-stick {
+    width: 124px;
+    height: 124px;
+  }
+  .touch-thumbs button {
+    width: 82px;
+    min-height: 58px;
+    font-size: 0.8rem;
+  }
+  .touch-drawer {
+    right: calc(98px + env(safe-area-inset-right));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .touch-ui {
+    --touch-top: calc(108px + env(safe-area-inset-top));
+    --touch-left: calc(104px + env(safe-area-inset-left));
+    --touch-right: calc(156px + env(safe-area-inset-right));
+    --touch-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .touch-thumbs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 144px;
+    gap: 4px;
+  }
+  .touch-thumbs button {
+    width: 68px;
+    min-height: 36px;
+    font-size: 0.62rem;
+  }
+  .touch-drawer {
+    right: calc(156px + env(safe-area-inset-right));
+    bottom: calc(8px + env(safe-area-inset-bottom));
   }
 }

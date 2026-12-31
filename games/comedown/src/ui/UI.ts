@@ -78,7 +78,7 @@ export class UI {
   private lastTapeSec = -1;
   private lastTapeVisible = false;
   private settingsFromPause = false;
-  private settingsState: GameSettings = { gfx: 'full', profanity: true };
+  private settingsState: GameSettings = { gfx: 'full', profanity: true, touchSens: 1 };
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -256,7 +256,8 @@ export class UI {
         <li><span>Skateboard</span><kbd>B</kbd></li>
         <li><span>Inventory</span><kbd>I / Tab</kbd></li>
         <li><span>Pause</span><kbd>Esc</kbd></li>
-        <li><span>Mobile</span><kbd>Stick, look drag, on-screen buttons</kbd></li>
+        <li><span>Mobile</span><kbd>Stick, right-side look, ACTION / HIT / JUMP / RUN</kbd></li>
+        <li><span>Mobile extras</span><kbd>MORE: bag, use, crew, lift, crouch, lean, pause</kbd></li>
       </ul>
       <div class="btn-row">
         <button class="btn" id="btn-back">${fromPause ? 'Back' : 'Back to Title'}</button>
@@ -481,6 +482,10 @@ export class UI {
         <span>Profanity</span>
         <button class="btn" id="btn-profanity">PROFANITY ${settings.profanity ? 'ON' : 'OFF'}</button>
       </div>
+      <div class="settings-row">
+        <span>Touch look <strong id="touch-sens-val">${settings.touchSens.toFixed(1)}</strong></span>
+        <input id="touch-sens" type="range" min="0.5" max="2" step="0.1" value="${settings.touchSens}" />
+      </div>
       <div class="btn-row">
         <button class="btn" id="btn-back">Back</button>
       </div>
@@ -496,6 +501,13 @@ export class UI {
       this.settingsState.profanity = !this.settingsState.profanity;
       this.onSettingsChange?.(this.settingsState);
       this.showSettings(this.settingsState, this.settingsFromPause);
+    });
+    const sens = this.card.querySelector('#touch-sens') as HTMLInputElement;
+    const sensVal = this.card.querySelector('#touch-sens-val')!;
+    sens.addEventListener('input', () => {
+      this.settingsState.touchSens = Number(sens.value);
+      sensVal.textContent = this.settingsState.touchSens.toFixed(1);
+      this.onSettingsChange?.(this.settingsState);
     });
     this.card.querySelector('#btn-back')!.addEventListener('click', () => this.onBackTitle?.());
   }

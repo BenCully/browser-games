@@ -6,17 +6,40 @@ export function wantsTouch(): boolean {
   return window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 }
 
+export interface TouchPlayState {
+  prompt: string | null;
+  hasBoard: boolean;
+  skating: boolean;
+}
+
+const FULL_SWIPE_DEG = 150;
+const MOUSE_YAW = 0.0024;
+const MOUSE_PITCH = 0.002;
+const PITCH_RANGE = 0.62;
+
 export class TouchControls {
   readonly root: HTMLElement;
   private input: Input;
   private stick: HTMLElement;
   private knob: HTMLElement;
+  private look: HTMLElement;
+  private actionBtn: HTMLButtonElement;
+  private boostBtn: HTMLButtonElement;
+  private drawer: HTMLElement;
+  private hint: HTMLElement | null;
   private stickId: number | null = null;
   private lookId: number | null = null;
   private lookX = 0;
   private lookY = 0;
+  private sensitivity = 1;
+  private hasBoard = false;
+  private skating = false;
+  private boostHeld = false;
+  private hintTimer = 0;
+  private hintArmed = false;
   visible = false;
   private armed = false;
+  drawerOpen = false;
 
   constructor(parent: HTMLElement, input: Input) {
     this.input = input;
@@ -25,26 +48,34 @@ export class TouchControls {
     this.root.innerHTML = `
       <div class="touch-stick" id="touch-stick"><div class="touch-knob" id="touch-knob"></div></div>
       <div class="touch-look" id="touch-look"></div>
-      <div class="touch-actions">
-        <button type="button" data-act="pause">II</button>
+      <div class="touch-thumbs" id="touch-thumbs">
+        <button type="button" data-act="action" id="touch-action">ACTION</button>
+        <button type="button" data-act="attack">HIT</button>
+        <button type="button" data-act="jump">JUMP</button>
+        <button type="button" data-act="boost" id="touch-boost">RUN</button>
+        <button type="button" data-act="drawer" id="touch-drawer-btn">MORE</button>
+      </div>
+      <div class="touch-drawer" id="touch-drawer" hidden>
         <button type="button" data-act="inv">BAG</button>
-        <button type="button" data-act="use">HEAL</button>
-        <button type="button" data-act="skate">SK8</button>
+        <button type="button" data-act="use">USE</button>
+        <button type="button" data-act="crew">CREW</button>
+        <button type="button" data-act="lift">LIFT</button>
+        <button type="button" data-act="crouch">LOW</button>
         <button type="button" data-act="leanL">LN L</button>
         <button type="button" data-act="leanR">LN R</button>
-        <button type="button" data-act="crouch">LOW</button>
-        <button type="button" data-act="sprint">RUN</button>
-        <button type="button" data-act="jump">JMP</button>
-        <button type="button" data-act="attack">HIT</button>
-        <button type="button" data-act="interact">TALK</button>
-        <button type="button" data-act="lift">LIFT</button>
-        <button type="button" data-act="crew">CREW</button>
+        <button type="button" data-act="pause">II</button>
+        <button type="button" data-act="drawer-close">CLOSE</button>
       </div>
-      <p class="touch-hint">Landscape plays best. Left stick moves. Drag the right side to look.</p>
+      <p class="touch-hint">Stick moves. Right side looks. MORE for bag and extras.</p>
     `;
     parent.appendChild(this.root);
     this.stick = this.root.querySelector('#touch-stick')!;
     this.knob = this.root.querySelector('#touch-knob')!;
+    this.look = this.root.querySelector('#touch-look')!;
+    this.actionBtn = this.root.querySelector('#touch-action')!;
+    this.boostBtn = this.root.querySelector('#touch-boost')!;
+    this.drawer = this.root.querySelector('#touch-drawer')!;
+    this.hint = this.root.querySelector('.touch-hint');
     this.bind();
     this.armed = wantsTouch();
     this.setVisible(false);
@@ -55,13 +86,28 @@ export class TouchControls {
       },
       { passive: true, once: true },
     );
-    window.setTimeout(() => this.root.querySelector('.touch-hint')?.remove(), 4200);
+  }
+
+  setSensitivity(value: number): void {
+    this.sensitivity = Number.isFinite(value) ? Math.min(2, Math.max(0.5, value)) : 1;
+  }
+
+  setPlayState(state: TouchPlayState): void {
+    this.hasBoard = state.hasBoard;
+    this.skating = state.skating;
+    const nextAction = actionLabel(state.prompt);
+    if (this.actionBtn.textContent !== nextAction) this.actionBtn.textContent = nextAction;
+    const nextBoost = state.hasBoard ? 'SK8' : 'RUN';
+    if (this.boostBtn.textContent !== nextBoost) this.boostBtn.textContent = nextBoost;
+    this.boostBtn.classList.toggle('held', this.input.touchSprint);
+    this.boostBtn.classList.toggle('active', state.skating);
   }
 
   setVisible(on: boolean): void {
     this.visible = on;
     this.root.classList.toggle('visible', on);
     document.body.classList.toggle('touch-play', on);
+    if (on) this.showHintOnce();
     if (!on) {
       this.stickId = null;
       this.lookId = null;
@@ -71,6 +117,7 @@ export class TouchControls {
       this.input.touchCrouch = false;
       this.input.touchLean = 0;
       this.knob.style.transform = 'translate(-50%, -50%)';
+      this.setDrawer(false);
     }
   }
 
@@ -78,8 +125,27 @@ export class TouchControls {
     this.setVisible(playing && this.armed);
   }
 
+  private showHintOnce(): void {
+    if (this.hintArmed || !this.hint) return;
+    this.hintArmed = true;
+    this.hint.hidden = false;
+    this.hint.style.display = '';
+    window.clearTimeout(this.hintTimer);
+    this.hintTimer = window.setTimeout(() => {
+      this.hint?.remove();
+      this.hint = null;
+    }, 4200);
+  }
+
+  private setDrawer(open: boolean): void {
+    this.drawerOpen = open;
+    this.drawer.hidden = !open;
+    this.root.classList.toggle('drawer-open', open);
+    const btn = this.root.querySelector('#touch-drawer-btn');
+    if (btn) btn.textContent = open ? 'HIDE' : 'MORE';
+  }
+
   private bind(): void {
-    const look = this.root.querySelector('#touch-look')!;
     this.stick.addEventListener('pointerdown', (ev) => {
       const e = ev as PointerEvent;
       this.stickId = e.pointerId;
@@ -105,56 +171,76 @@ export class TouchControls {
     this.stick.addEventListener('pointerup', endStick);
     this.stick.addEventListener('pointercancel', endStick);
 
-    look.addEventListener('pointerdown', (ev) => {
+    this.look.addEventListener('pointerdown', (ev) => {
       const e = ev as PointerEvent;
       this.lookId = e.pointerId;
       this.lookX = e.clientX;
       this.lookY = e.clientY;
       try {
-        look.setPointerCapture(e.pointerId);
+        this.look.setPointerCapture(e.pointerId);
       } catch {
         // Synthetic test events are not active pointers.
       }
     });
-    look.addEventListener('pointermove', (ev) => {
+    this.look.addEventListener('pointermove', (ev) => {
       const e = ev as PointerEvent;
       if (e.pointerId !== this.lookId) return;
-      this.input.mouseDX += e.clientX - this.lookX;
-      this.input.mouseDY += e.clientY - this.lookY;
+      const dx = e.clientX - this.lookX;
+      const dy = e.clientY - this.lookY;
       this.lookX = e.clientX;
       this.lookY = e.clientY;
+      this.applyLook(dx, dy);
     });
     const endLook = (ev: Event) => {
       const e = ev as PointerEvent;
       if (e.pointerId === this.lookId) this.lookId = null;
     };
-    look.addEventListener('pointerup', endLook);
-    look.addEventListener('pointercancel', endLook);
+    this.look.addEventListener('pointerup', endLook);
+    this.look.addEventListener('pointercancel', endLook);
 
     this.root.querySelectorAll('button').forEach((btn) => {
       const act = btn.getAttribute('data-act');
-      const hold = act === 'sprint' || act === 'crouch' || act === 'leanL' || act === 'leanR';
+      const hold = act === 'crouch' || act === 'leanL' || act === 'leanR';
       btn.addEventListener('pointerdown', (ev) => {
         const e = ev as PointerEvent;
         e.preventDefault();
         e.stopPropagation();
-        if (act === 'sprint') this.input.touchSprint = true;
+        if (act === 'boost') {
+          this.boostHeld = true;
+          if (!this.hasBoard && !this.skating) this.input.touchSprint = true;
+          this.boostBtn.classList.add('held');
+          return;
+        }
         if (act === 'crouch') this.input.touchCrouch = true;
         if (act === 'leanL') this.input.touchLean = -1;
         if (act === 'leanR') this.input.touchLean = 1;
         if (act === 'jump') this.input.jumpPressed = true;
         if (act === 'attack') this.input.attackPressed = true;
-        if (act === 'interact') this.input.interactPressed = true;
+        if (act === 'action') this.input.interactPressed = true;
         if (act === 'lift') this.input.pickpocketPressed = true;
         if (act === 'crew') this.input.recruitPressed = true;
         if (act === 'use') this.input.usePressed = true;
-        if (act === 'skate') this.input.skatePressed = true;
         if (act === 'pause') this.input.pausePressed = true;
-        if (act === 'inv') this.input.inventoryPressed = true;
+        if (act === 'inv') {
+          this.input.inventoryPressed = true;
+          this.setDrawer(false);
+        }
+        if (act === 'drawer') this.setDrawer(!this.drawerOpen);
+        if (act === 'drawer-close') this.setDrawer(false);
       });
+      if (act === 'boost') {
+        const endBoost = () => {
+          if (!this.boostHeld) return;
+          this.boostHeld = false;
+          this.input.touchSprint = false;
+          this.boostBtn.classList.remove('held');
+          if (this.hasBoard) this.input.skatePressed = true;
+        };
+        btn.addEventListener('pointerup', endBoost);
+        btn.addEventListener('pointercancel', endBoost);
+      }
       if (hold) {
         const clear = () => {
-          if (act === 'sprint') this.input.touchSprint = false;
           if (act === 'crouch') this.input.touchCrouch = false;
           if (act === 'leanL' || act === 'leanR') this.input.touchLean = 0;
         };
@@ -163,6 +249,16 @@ export class TouchControls {
         btn.addEventListener('pointerleave', clear);
       }
     });
+  }
+
+  private applyLook(dx: number, dy: number): void {
+    const rect = this.look.getBoundingClientRect();
+    const lookW = Math.max(1, rect.width);
+    const lookH = Math.max(1, rect.height);
+    const yawRad = ((FULL_SWIPE_DEG * Math.PI) / 180) * this.sensitivity;
+    const pitchRad = PITCH_RANGE * this.sensitivity;
+    this.input.mouseDX += dx * (yawRad / lookW / MOUSE_YAW);
+    this.input.mouseDY += dy * (pitchRad / lookH / MOUSE_PITCH);
   }
 
   private moveStick(e: PointerEvent): void {
@@ -181,4 +277,18 @@ export class TouchControls {
     this.input.touchMove.z = dy;
     this.knob.style.transform = `translate(calc(-50% + ${dx * 28}px), calc(-50% + ${dy * 28}px))`;
   }
+}
+
+function actionLabel(prompt: string | null): string {
+  if (!prompt) return 'ACTION';
+  const text = prompt.toLowerCase();
+  if (text.includes('shop') || text.includes('clip joint') || text.includes('back room') || text.includes('fade')) {
+    return 'SHOP';
+  }
+  if (text.includes('skateboard')) return 'TAKE';
+  if (text.includes('stash')) return 'STASH';
+  if (text.includes('sell scrap')) return 'SELL';
+  if (text.includes('grab') || text.includes('pick up') || text.includes('pocket')) return 'GRAB';
+  if (text.includes('talk') || text.includes('sell product')) return 'TALK';
+  return 'ACTION';
 }

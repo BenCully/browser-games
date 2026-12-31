@@ -80,6 +80,7 @@ export class Game {
     this.ui = new UI(uiRoot);
     this.input = new Input(canvas);
     this.touch = new TouchControls(uiRoot, this.input);
+    this.touch.setSensitivity(this.settings.touchSens);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 180);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -167,6 +168,7 @@ export class Game {
       this.settings = next;
       saveSettings(next);
       this.look.setMode(next.gfx);
+      this.touch.setSensitivity(next.touchSens);
       this.resize();
     };
   }
@@ -200,7 +202,7 @@ export class Game {
     this.syncWorldAudio();
     this.ui.hideOverlay();
     this.ui.showHud(true);
-    this.input.requestLock();
+    this.captureLook();
     this.audio.sfxUi();
     this.say(null, 'player_greet', 'player');
     this.ui.toastMsg('HP is the high. Find a corner.');
@@ -368,6 +370,15 @@ export class Game {
     this.mode = 'play';
     this.syncWorldAudio();
     this.ui.hideOverlay();
+    this.captureLook();
+  }
+
+  private captureLook(): void {
+    if (wantsTouch()) {
+      this.input.exitLock();
+      this.input.lookFallback = false;
+      return;
+    }
     this.input.requestLock();
   }
 
@@ -1774,6 +1785,13 @@ export class Game {
     this.frameDt = dt;
     this.input.gameplay = this.mode === 'play';
     this.touch.sync(this.mode === 'play');
+    if (this.mode === 'play') {
+      this.touch.setPlayState({
+        prompt: this.promptText(),
+        hasBoard: this.player.hasBoard,
+        skating: this.player.skating,
+      });
+    }
     this.syncWorldAudio();
     this.time += dt;
     this.world.update(dt, this.time);
@@ -1982,6 +2000,7 @@ export class Game {
         z: this.player.z,
         grounded: this.player.grounded,
         cam: { x: this.camera.position.x, y: this.camera.position.y, z: this.camera.position.z },
+        camYaw: this.camYaw,
         crouching: this.player.crouching,
         stamina: this.player.stamina,
         skating: this.player.skating,
