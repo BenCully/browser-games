@@ -18,6 +18,7 @@ export class Input {
   touchLean = 0;
   lookFallback = false;
   gameplay = false;
+  touchPlay = false;
 
   private canvas: HTMLCanvasElement;
   private onKeyDown: (e: KeyboardEvent) => void;
@@ -70,6 +71,10 @@ export class Input {
     };
     this.onMouseDown = (e) => {
       if (e.button !== 0) return;
+      if (this.touchPlay) return;
+      if ((e as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } }).sourceCapabilities?.firesTouchEvents) {
+        return;
+      }
       if (this.lookFallback && !this.pointerLocked) {
         this.dragging = true;
         this.dragDist = 0;
@@ -80,6 +85,10 @@ export class Input {
       this.attackPressed = true;
     };
     this.onMouseUp = () => {
+      if (this.touchPlay) {
+        this.dragging = false;
+        return;
+      }
       if (this.lookFallback && !this.pointerLocked && this.dragging && this.dragDist < 5) this.attackPressed = true;
       this.dragging = false;
     };
