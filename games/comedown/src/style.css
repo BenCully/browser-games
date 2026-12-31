@@ -491,6 +491,31 @@ button.btn:disabled {
   touch-action: pan-y;
 }
 
+@media (max-height: 460px) {
+  .overlay {
+    padding: 0.45rem;
+    align-items: stretch;
+  }
+  .card {
+    max-height: 96vh;
+    padding: 0.7rem 0.9rem;
+  }
+  .card .logo {
+    font-size: 1.45rem !important;
+  }
+  .card .blurb {
+    margin: 0.25rem 0 0.4rem;
+    font-size: 0.82rem;
+  }
+  .card .btn-row {
+    gap: 0.3rem;
+  }
+  .card .btn {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.78rem;
+  }
+}
+
 .touch-ui {
   display: none;
   position: absolute;

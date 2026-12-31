@@ -112,6 +112,13 @@ def main() -> None:
         clean = parse_lines(clean_src[1].split("export function", 1)[0])
         for key, lines in clean.items():
             pools[f"clean_{key}"] = lines
+    seen: dict[str, str] = {}
+    for pool, lines in pools.items():
+        for i, text in enumerate(lines):
+            stem = f"{pool}_{i:02d}"
+            if text in seen:
+                raise SystemExit(f"duplicate line text in {seen[text]} and {stem}: {text}")
+            seen[text] = stem
     OUT.mkdir(parents=True, exist_ok=True)
     manifest_path = OUT / "manifest.json"
     manifest: dict[str, dict] = {}
@@ -157,6 +164,13 @@ def main() -> None:
             wav.unlink()
             manifest[text] = {"file": f"voices/{stem}.mp3", "fx": fx, "pool": pool}
             print(f"{idx:03d} {stem} {mp3.stat().st_size}b")
+    keep_text = set(seen)
+    keep_files = {f"{stem}.mp3" for stem in seen.values()}
+    manifest = {text: rec for text, rec in manifest.items() if text in keep_text}
+    for mp3 in OUT.glob("*.mp3"):
+        if mp3.name not in keep_files:
+            mp3.unlink()
+            print(f"removed orphan {mp3.name}")
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
     print("clips", len(manifest))
 

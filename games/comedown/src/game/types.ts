@@ -80,6 +80,7 @@ export interface SaveData {
   items: Partial<Record<ItemId, number>>;
   quest: 'none' | 'carry' | 'done';
   fadeNight: boolean;
+  scratchUsed: number;
 }
 
 export const DEFAULT_SAVE: SaveData = {
@@ -111,6 +112,7 @@ export const DEFAULT_SAVE: SaveData = {
   items: {},
   quest: 'none',
   fadeNight: false,
+  scratchUsed: 0,
 };
 
 export interface Vec2 {

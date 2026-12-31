@@ -20,6 +20,7 @@ export function loadSave(): SaveData | null {
       items: { ...DEFAULT_SAVE.items, ...(data.items ?? {}) },
       quest: data.quest === 'carry' || data.quest === 'done' ? data.quest : 'none',
       fadeNight: !!data.fadeNight,
+      scratchUsed: Number.isFinite(data.scratchUsed) ? data.scratchUsed : 0,
     };
   } catch {
     return null;

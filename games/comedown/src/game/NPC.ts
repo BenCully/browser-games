@@ -137,14 +137,14 @@ export class NPC {
 
   pickWander(bounds: { min: number; max: number }): void {
     if (this.staysNearPost()) {
-      const radius =
-        this.role === 'clerk' ||
-        this.role === 'gun_clerk' ||
-        this.role === 'bodega_clerk' ||
-        this.role === 'trap_dealer' ||
-        this.role === 'barber'
-          ? 1.1
-          : 3.2;
+      if (this.role === 'bodega_clerk' || this.role === 'trap_dealer' || this.role === 'barber') {
+        // Stay on the clerk side of the counter and only shuffle along the back wall.
+        this.targetX = this.homeX;
+        this.targetZ = this.homeZ + (Math.random() - 0.5) * 1.2;
+        this.state = 'wander';
+        return;
+      }
+      const radius = this.role === 'clerk' || this.role === 'gun_clerk' ? 1.1 : 3.2;
       this.targetX = this.homeX + (Math.random() - 0.5) * radius * 2;
       this.targetZ = this.homeZ + (Math.random() - 0.5) * radius * 2;
     } else {
@@ -263,6 +263,13 @@ export class NPC {
       this.yaw = Math.atan2(dx, dz);
       this.walkT += dt;
     }
+    if (this.role === 'bodega_clerk' || this.role === 'trap_dealer' || this.role === 'barber') {
+      if (this.role === 'bodega_clerk') this.x = Math.min(this.x, this.homeX + 0.15);
+      else this.x = Math.max(this.x, this.homeX - 0.15);
+      if (this.state !== 'fight' && this.state !== 'chase') {
+        this.yaw = this.role === 'bodega_clerk' ? Math.PI / 2 : -Math.PI / 2;
+      }
+    }
     this.y = supportHeight(this.x, this.z, this.radius, colliders, this.y, PLAYER_STEP);
     animateWalk(this.mesh, this.walkT, moving);
     this.sync();
@@ -320,9 +327,14 @@ export function spawnRoster(scene: THREE.Scene): NPC[] {
 
   add('clerk', 10, 4.6, 'Register Reggie');
   add('gun_clerk', 16.5, 25.85, 'Clip Joint Carl');
-  add('bodega_clerk', -43.4, -9.4, 'Owl Mart Odie');
-  add('trap_dealer', 43.4, -28.2, 'Back Room Bo');
-  add('barber', 43.4, 32.2, 'Clipper Cass');
+  add('bodega_clerk', -44.8, 22.4, 'Owl Mart Odie');
+  add('trap_dealer', 44.8, -28.2, 'Back Room Bo');
+  add('barber', 44.8, 42.0, 'Clipper Cass');
+  for (const npc of list) {
+    if (npc.role === 'bodega_clerk') npc.yaw = Math.PI / 2;
+    if (npc.role === 'trap_dealer' || npc.role === 'barber') npc.yaw = -Math.PI / 2;
+    npc.sync();
+  }
 
   return list;
 }

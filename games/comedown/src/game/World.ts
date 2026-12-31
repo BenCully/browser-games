@@ -43,6 +43,7 @@ export class World {
   readonly interiors: Array<{ minX: number; maxX: number; minZ: number; maxZ: number }> = [
     { minX: 12.7, maxX: 20.3, minZ: 20.4, maxZ: 26.6 },
   ];
+  readonly doors: Array<{ x: number; z: number; r: number }> = [{ x: 16.5, z: 20.0, r: 1.6 }];
   readonly life: CityLife;
   private dropSeq = 0;
   stashMarker: THREE.Object3D | null = null;
@@ -388,16 +389,17 @@ export class World {
 
   private buildVacantLot(): void {
     const weeds = this.mat(0x24301c, { roughness: 1 });
-    const lot = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), weeds);
+    // Grass sits north of the parked car, off the EW street, walls, and the car AABB.
+    const lot = new THREE.Mesh(new THREE.PlaneGeometry(5.7, 1.55), weeds);
     lot.rotation.x = -Math.PI / 2;
-    lot.position.set(32, 0.03, 8);
+    lot.position.set(24.42, 0.03, 9.32);
     this.scene.add(lot);
 
     const carBody = this.mat(0x3a2820, { metalness: 0.4, roughness: 0.65 });
-    this.addBox(32, 0.55, 8, 3.6, 0.9, 1.6, carBody, true);
-    this.addBox(32, 1.15, 8, 2.2, 0.6, 1.5, this.mat(0x1a1c20, { metalness: 0.3 }), true);
-    this.addBox(30.4, 0.28, 8.7, 0.5, 0.5, 0.18, this.mat(0x111111), false);
-    this.addBox(33.6, 0.28, 8.7, 0.5, 0.5, 0.18, this.mat(0x111111), false);
+    this.addBox(26.8, 0.55, 7.35, 3.6, 0.9, 1.6, carBody, true);
+    this.addBox(26.8, 1.15, 7.35, 2.2, 0.6, 1.5, this.mat(0x1a1c20, { metalness: 0.3 }), true);
+    this.addBox(25.2, 0.28, 8.05, 0.5, 0.5, 0.18, this.mat(0x111111), false);
+    this.addBox(28.4, 0.28, 8.05, 0.5, 0.5, 0.18, this.mat(0x111111), false);
   }
 
   private buildCornerStore(): void {
@@ -918,8 +920,8 @@ export class World {
     this.buildWalkIn({
       id: 'bodega',
       kind: 'bodega',
-      cx: -42.1,
-      cz: -9.4,
+      cx: -42.2,
+      cz: 22.4,
       door: 'east',
       wall: 0x3a342c,
       floor: 0x2a2822,
@@ -943,7 +945,7 @@ export class World {
       id: 'barber',
       kind: 'barber',
       cx: 42.1,
-      cz: 32.2,
+      cz: 42.0,
       door: 'west',
       wall: 0x2a3034,
       floor: 0x24282c,
@@ -1012,15 +1014,27 @@ export class World {
       this.addBox(cx + (east ? 0.4 : -0.4), 1.15, cz - 1.6, 0.55, 0.5, 0.55, this.mat(0x2a2420), false);
     }
 
+    const signFg = spec.kind === 'barber' ? '#e8f7ff' : spec.kind === 'traphouse' ? '#ffd2c4' : '#fff4c8';
+    const plate = this.addBox(
+      doorX + (east ? 0.12 : -0.12),
+      2.92,
+      cz,
+      0.08,
+      0.92,
+      3.7,
+      this.mat(0x070504),
+      false,
+    );
+    plate.userData.fadeX = cx;
+    plate.userData.fadeZ = cz;
     const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, 0.55),
-      new THREE.MeshStandardMaterial({
-        map: this.textTexture(spec.sign, `#${spec.fg.toString(16).padStart(6, '0')}`, '#120c0a'),
-        emissive: spec.accent,
-        emissiveIntensity: 0.4,
+      new THREE.PlaneGeometry(3.55, 0.78),
+      new THREE.MeshBasicMaterial({
+        map: this.textTexture(spec.sign, signFg, '#070504'),
+        toneMapped: false,
       }),
     );
-    sign.position.set(doorX + (east ? 0.18 : -0.18), 2.85, cz);
+    sign.position.set(doorX + (east ? 0.18 : -0.18), 2.92, cz);
     sign.rotation.y = east ? Math.PI / 2 : -Math.PI / 2;
     this.scene.add(sign);
     const lamp = new THREE.PointLight(spec.accent, 4.5, 9, 2);
@@ -1028,7 +1042,10 @@ export class World {
     this.scene.add(lamp);
 
     this.interiors.push({ minX: cx - 3.3, maxX: cx + 3.3, minZ: cz - 3.7, maxZ: cz + 3.7 });
-    this.interactables.push({ id: spec.id, kind: spec.kind, mesh: sign, x: counterX, z: cz });
+    this.doors.push({ x: doorX, z: cz, r: 1.7 });
+    // Customer-side edge so a crouch ray clears the counter collider.
+    const promptX = east ? counterX + 0.7 : counterX - 0.7;
+    this.interactables.push({ id: spec.id, kind: spec.kind, mesh: sign, x: promptX, z: cz });
   }
 
   private buildSkateboards(): void {

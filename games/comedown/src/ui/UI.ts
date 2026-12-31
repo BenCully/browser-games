@@ -426,6 +426,7 @@ export class UI {
   ): void {
     this.overlayKind = kind;
     this.overlay.classList.add('visible');
+    this.speech.classList.remove('visible');
     this.card.innerHTML = `
       <p class="logo" style="font-size:2.3rem">${title}</p>
       <p class="blurb">${blurb}</p>
