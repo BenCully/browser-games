@@ -70,11 +70,21 @@ jobs:
             --include "*/assets/*" \
             --cache-control "public, max-age=31536000, immutable"
 
+          # Content-hashed voice clips can stay immutable. Unhashed leftovers must revalidate.
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "*" \
+            --include "voices/h/*" \
+            --include "*/voices/h/*" \
+            --content-type "audio/mpeg" \
+            --cache-control "public, max-age=31536000, immutable"
+
           aws s3 sync dist "s3://${bucket}" \
             --exclude "*" \
             --include "*.mp3" \
+            --exclude "voices/h/*" \
+            --exclude "*/voices/h/*" \
             --content-type "audio/mpeg" \
-            --cache-control "public, max-age=31536000, immutable"
+            --cache-control "no-cache"
 
           aws s3 sync dist "s3://${bucket}" \
             --exclude "*" \
