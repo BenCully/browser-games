@@ -1,3 +1,5 @@
+import { getAudioContext, resumeAudioContext } from './context';
+
 export interface VoiceProfile {
   pitch: number;
   rate: number;
@@ -35,14 +37,25 @@ let manifestLoad: Promise<void> | null = null;
 let current: AudioBufferSourceNode | null = null;
 let crackle: AudioBufferSourceNode | null = null;
 let speakSeq = 0;
+const MAX_VOICE_BUFFERS = 64;
 const buffers = new Map<string, AudioBuffer>();
 const bufferLoads = new Map<string, Promise<AudioBuffer | null>>();
 const liveNodes: AudioNode[] = [];
 
+function rememberBuffer(file: string, buf: AudioBuffer): void {
+  if (buffers.has(file)) buffers.delete(file);
+  buffers.set(file, buf);
+  while (buffers.size > MAX_VOICE_BUFFERS) {
+    const oldest = buffers.keys().next().value;
+    if (oldest == null) break;
+    buffers.delete(oldest);
+  }
+}
+
 export function unlockSpeech(): void {
   unlocked = true;
-  if (!ctx) ctx = new AudioContext();
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (!ctx) ctx = getAudioContext();
+  void resumeAudioContext(ctx);
   if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
   void loadManifest();
 }
@@ -67,7 +80,10 @@ async function loadManifest(): Promise<void> {
 async function loadBuffer(file: string): Promise<AudioBuffer | null> {
   if (!ctx) return null;
   const hit = buffers.get(file);
-  if (hit) return hit;
+  if (hit) {
+    rememberBuffer(file, hit);
+    return hit;
+  }
   const pending = bufferLoads.get(file);
   if (pending) return pending;
   const load = (async () => {
@@ -76,7 +92,7 @@ async function loadBuffer(file: string): Promise<AudioBuffer | null> {
       if (!res.ok) return null;
       const raw = await res.arrayBuffer();
       const buf = await ctx!.decodeAudioData(raw.slice(0));
-      buffers.set(file, buf);
+      rememberBuffer(file, buf);
       return buf;
     } catch {
       return null;
@@ -123,7 +139,7 @@ function disconnectLive(): void {
 function playClip(buffer: AudioBuffer, fx: string): void {
   if (!ctx) return;
   stopSpeaking();
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (ctx.state === 'suspended') void resumeAudioContext(ctx);
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   const gain = ctx.createGain();
@@ -230,7 +246,7 @@ export function speak(text: string, profileKey = 'civilian'): void {
       const buf = await loadBuffer(clip.file);
       if (seq !== speakSeq) return;
       if (buf) {
-        if (ctx.state === 'suspended') await ctx.resume();
+        if (ctx.state === 'suspended') await resumeAudioContext(ctx);
         if (seq !== speakSeq) return;
         playClip(buf, clip.fx);
         return;

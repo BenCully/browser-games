@@ -1,8 +1,13 @@
+import { getAudioContext, resumeAudioContext, suspendAudioContext } from './context';
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private ambientNodes: AudioNode[] = [];
   private started = false;
+  private worldActive = false;
+  private worldTimer: number | null = null;
+  private worldArmedOnce = false;
 
   ready(): boolean {
     return this.ctx?.state === 'running';
@@ -10,15 +15,43 @@ export class AudioEngine {
 
   async unlock(): Promise<void> {
     if (!this.ctx) {
-      this.ctx = new AudioContext();
+      this.ctx = getAudioContext();
       this.master = this.ctx.createGain();
       this.master.gain.value = 0.35;
       this.master.connect(this.ctx.destination);
     }
-    if (this.ctx.state === 'suspended') await this.ctx.resume();
+    await resumeAudioContext(this.ctx);
     if (!this.started) {
       this.started = true;
       this.startAmbient();
+    }
+    if (this.master) this.master.gain.value = this.worldActive ? 0.35 : 0;
+    this.armWorld();
+  }
+
+  setWorldActive(active: boolean): void {
+    if (this.worldActive === active) {
+      if (active) this.armWorld();
+      return;
+    }
+    this.worldActive = active;
+    if (!this.ctx || !this.master) {
+      if (!active) this.clearWorldTimer();
+      return;
+    }
+    if (active) {
+      const ctx = this.ctx;
+      void resumeAudioContext(ctx).then(() => {
+        if (!this.worldActive || !this.master || this.ctx !== ctx) return;
+        this.master.gain.setTargetAtTime(0.35, ctx.currentTime, 0.03);
+        this.armWorld();
+      });
+      return;
+    }
+    this.clearWorldTimer();
+    this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+    if (typeof document !== 'undefined' && document.hidden) {
+      void suspendAudioContext(this.ctx);
     }
   }
 
@@ -60,18 +93,29 @@ export class AudioEngine {
     noiseGain.connect(master);
     noise.start();
     this.ambientNodes.push(noise, noiseFilter, noiseGain);
+  }
 
-    // Occasional siren / train loop via scheduled beeps
-    const scheduleWorld = () => {
-      if (!this.ctx || !this.master) return;
-      const roll = Math.random();
-      if (roll < 0.45) this.playSirenWhoop();
-      else if (roll < 0.75) this.playTrainRumble();
-      else this.playDistantHorn();
-      const next = 8000 + Math.random() * 14000;
-      window.setTimeout(scheduleWorld, next);
-    };
-    window.setTimeout(scheduleWorld, 4000);
+  private armWorld(): void {
+    if (!this.started || !this.worldActive || this.worldTimer != null) return;
+    const next = this.worldArmedOnce ? 8000 + Math.random() * 14000 : 4000;
+    this.worldArmedOnce = true;
+    this.worldTimer = window.setTimeout(() => {
+      this.worldTimer = null;
+      if (!this.worldActive || !this.ctx || !this.master) return;
+      if (this.ctx.state === 'running') {
+        const roll = Math.random();
+        if (roll < 0.45) this.playSirenWhoop();
+        else if (roll < 0.75) this.playTrainRumble();
+        else this.playDistantHorn();
+      }
+      this.armWorld();
+    }, next);
+  }
+
+  private clearWorldTimer(): void {
+    if (this.worldTimer == null) return;
+    window.clearTimeout(this.worldTimer);
+    this.worldTimer = null;
   }
 
   private tone(
@@ -81,7 +125,7 @@ export class AudioEngine {
     gainVal: number,
     when = 0,
   ): void {
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.master || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime + when;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -97,7 +141,7 @@ export class AudioEngine {
   }
 
   playSirenWhoop(): void {
-    if (!this.ctx || !this.master) return;
+    if (!this.ctx || !this.master || this.ctx.state !== 'running') return;
     const t0 = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();

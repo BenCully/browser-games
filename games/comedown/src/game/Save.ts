@@ -27,12 +27,21 @@ export function loadSave(): SaveData | null {
   }
 }
 
-export function writeSave(data: SaveData): void {
-  localStorage.setItem(KEY, JSON.stringify(data));
+export function writeSave(data: SaveData): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function clearSave(): void {
-  localStorage.removeItem(KEY);
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Blocked storage should not crash a new night.
+  }
 }
 
 export function freshSave(): SaveData {

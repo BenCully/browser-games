@@ -70,11 +70,21 @@ jobs:
             --include "*/assets/*" \
             --cache-control "public, max-age=31536000, immutable"
 
+          # Content-hashed voice clips can stay immutable. Unhashed leftovers must revalidate.
+          aws s3 sync dist "s3://${bucket}" \
+            --exclude "*" \
+            --include "voices/h/*.mp3" \
+            --include "*/voices/h/*.mp3" \
+            --content-type "audio/mpeg" \
+            --cache-control "public, max-age=31536000, immutable"
+
           aws s3 sync dist "s3://${bucket}" \
             --exclude "*" \
             --include "*.mp3" \
+            --exclude "voices/h/*.mp3" \
+            --exclude "*/voices/h/*.mp3" \
             --content-type "audio/mpeg" \
-            --cache-control "public, max-age=31536000, immutable"
+            --cache-control "no-cache"
 
           aws s3 sync dist "s3://${bucket}" \
             --exclude "*" \
@@ -113,17 +123,46 @@ jobs:
             --cache-control "no-cache"
 
           # Drop remote objects that are no longer in dist, after the new tree is uploaded.
-          # An empty bucket makes `aws s3 ls` exit 1 with no output.
+          # Batch deletes so a 2,040-clip voice migration cannot exhaust the 15-minute job.
+          # The deploy role already deletes stale objects; if DeleteObject is denied, skip
+          # cleanup so CloudFront invalidation still runs.
           listing="$(aws s3 ls "s3://${bucket}" --recursive || true)"
           if [ -n "${listing}" ]; then
-            printf '%s\n' "${listing}" | while read -r _date _time _size key; do
-              if [ ! -e "dist/${key}" ]; then
-                aws s3 rm "s3://${bucket}/${key}"
-              fi
-            done
+            printf '%s\n' "${listing}" | python3 -c '
+import json, os, subprocess, sys
+bucket = sys.argv[1]
+keys = []
+for raw in sys.stdin:
+    parts = raw.split(None, 3)
+    if len(parts) < 4:
+        continue
+    key = parts[3].rstrip("\n")
+    if key and not os.path.exists(os.path.join("dist", key)):
+        keys.append(key)
+print(f"stale objects: {len(keys)}", flush=True)
+for i in range(0, len(keys), 1000):
+    batch = keys[i:i + 1000]
+    payload = json.dumps({"Objects": [{"Key": key} for key in batch], "Quiet": True})
+    proc = subprocess.run(
+        ["aws", "s3api", "delete-objects", "--bucket", bucket, "--delete", payload],
+        capture_output=True,
+        text=True,
+    )
+    out = (proc.stdout or "") + (proc.stderr or "")
+    if proc.returncode != 0:
+        denied = any(token in out for token in ("AccessDenied", "not authorized", "DeleteObject"))
+        if denied:
+            print("::warning::S3 delete skipped because the deploy role cannot delete objects")
+            sys.exit(0)
+        sys.stderr.write(out)
+        sys.exit(proc.returncode)
+    if out.strip():
+        print(out, end="" if out.endswith("\n") else "\n")
+' "${bucket}"
           fi
 
       - name: Invalidate CloudFront
+        if: ${{ always() && !cancelled() }}
         env:
           CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
         run: |

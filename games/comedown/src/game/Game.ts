@@ -67,6 +67,7 @@ export class Game {
   private speedLeft = 0;
   private luckLeft = 0;
   private scratchCd = 0;
+  private saveWarned = false;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.canvas = canvas;
@@ -113,7 +114,8 @@ export class Game {
     window.addEventListener('click', unlockOnce);
     window.addEventListener('keydown', unlockOnce);
     this.ui.showTitle(!!loadSave());
-    if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) this.exposeDebug();
+    if (import.meta.env.DEV) this.exposeDebug();
+    document.addEventListener('visibilitychange', () => this.syncWorldAudio());
     this.loop();
   }
 
@@ -189,6 +191,7 @@ export class Game {
     this.resetWorldActors();
     this.applySaveToPlayer();
     this.mode = 'play';
+    this.syncWorldAudio();
     this.ui.hideOverlay();
     this.ui.showHud(true);
     this.input.requestLock();
@@ -270,6 +273,7 @@ export class Game {
 
   private toTitle(): void {
     this.mode = 'title';
+    this.syncWorldAudio();
     this.input.exitLock();
     stopSpeaking();
     this.ui.showHud(false);
@@ -279,6 +283,7 @@ export class Game {
   private pause(): void {
     if (this.mode !== 'play') return;
     this.mode = 'pause';
+    this.syncWorldAudio();
     this.input.exitLock();
     this.persist();
     this.ui.showPause();
@@ -290,8 +295,13 @@ export class Game {
       return;
     }
     this.mode = 'play';
+    this.syncWorldAudio();
     this.ui.hideOverlay();
     this.input.requestLock();
+  }
+
+  private syncWorldAudio(): void {
+    this.audio.setWorldActive(this.mode === 'play' && !document.hidden);
   }
 
   private persist(): void {
@@ -308,7 +318,14 @@ export class Game {
     this.save.x = this.player.x;
     this.save.z = this.player.z;
     this.save.takenIds = this.world.interactables.filter((it) => it.taken).map((it) => it.id);
-    writeSave(this.save);
+    if (writeSave(this.save)) {
+      this.saveWarned = false;
+      return;
+    }
+    if (!this.saveWarned) {
+      this.saveWarned = true;
+      this.ui.toastMsg('Could not save. Storage is full or blocked.');
+    }
   }
 
   private perk(id: PerkId): number {
@@ -399,6 +416,7 @@ export class Game {
 
   private die(reason: string): void {
     this.mode = 'dead';
+    this.syncWorldAudio();
     this.pendingLevel = false;
     this.input.exitLock();
     stopSpeaking();
@@ -1665,6 +1683,7 @@ export class Game {
     this.frameDt = dt;
     this.input.gameplay = this.mode === 'play';
     this.touch.sync(this.mode === 'play');
+    this.syncWorldAudio();
     this.time += dt;
     this.world.update(dt, this.time);
     this.world.life.updateWind(this.time);
