@@ -1,0 +1,67 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Build hub and games
+        run: npm ci && npm run build
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::147630197635:role/browser-games-deploy
+          aws-region: us-east-1
+
+      - name: Sync site to S3
+        run: |
+          set -euo pipefail
+          bucket="browser-games-site-147630197635"
+
+          # Upload the tree and drop files that are no longer in dist.
+          aws s3 sync dist "s3://${bucket}" --delete --cache-control "no-cache"
+
+          # Hashed Vite assets can be cached forever. cp rewrites Cache-Control
+          # even when the object bytes did not change.
+          while IFS= read -r dir; do
+            rel="${dir#dist/}"
+            aws s3 cp "dist/${rel}" "s3://${bucket}/${rel}" --recursive \
+              --cache-control "public, max-age=31536000, immutable"
+          done < <(find dist -type d -name assets)
+
+          # HTML and manifests must revalidate on every visit.
+          aws s3 cp dist "s3://${bucket}" --recursive \
+            --exclude "*" \
+            --include "*.html" \
+            --include "manifest.json" \
+            --include "*/manifest.json" \
+            --cache-control "no-cache"
+
+      - name: Invalidate CloudFront
+        env:
+          CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFRONT_DISTRIBUTION_ID}" ]; then
+            echo "::warning::CLOUDFRONT_DISTRIBUTION_ID is unset; skipping CloudFront invalidation"
+            exit 0
+          fi
+          aws cloudfront create-invalidation \
+            --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
+            --paths "/*"
