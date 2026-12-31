@@ -7,9 +7,9 @@ export class Input {
   interactPressed = false;
   pausePressed = false;
   usePressed = false;
-  stashPressed = false;
   recruitPressed = false;
   pickpocketPressed = false;
+  jumpPressed = false;
 
   private canvas: HTMLCanvasElement;
   private onKeyDown: (e: KeyboardEvent) => void;
@@ -23,17 +23,45 @@ export class Input {
     this.onKeyDown = (e) => {
       const k = e.key.toLowerCase();
       this.keys.add(k);
+      if (e.key === 'Alt' || e.key === 'Meta' || e.key === 'Control') this.keys.add(e.key.toLowerCase());
       if (!e.repeat) {
-        if (k === 'e') this.interactPressed = true;
+        if (k === 'f') this.interactPressed = true;
         if (k === 'escape') this.pausePressed = true;
-        if (k === 'q') this.usePressed = true;
-        if (k === 'f') this.stashPressed = true;
+        if (k === 'x') this.usePressed = true;
         if (k === 'r') this.recruitPressed = true;
         if (k === 'g') this.pickpocketPressed = true;
+        if (k === ' ' || e.code === 'Space') this.jumpPressed = true;
       }
-      if ([' ', 'tab'].includes(k)) e.preventDefault();
+      if (
+        [' ', 'tab', 'alt', 'control', 'meta', 'c'].includes(k) ||
+        e.code === 'Space' ||
+        e.code === 'AltLeft' ||
+        e.code === 'AltRight' ||
+        e.code === 'MetaLeft' ||
+        e.code === 'MetaRight' ||
+        e.code === 'ControlLeft' ||
+        e.code === 'ControlRight'
+      ) {
+        e.preventDefault();
+      }
     };
-    this.onKeyUp = (e) => this.keys.delete(e.key.toLowerCase());
+    this.onKeyUp = (e) => {
+      const k = e.key.toLowerCase();
+      this.keys.delete(k);
+      if (e.key === 'Alt' || e.key === 'Meta' || e.key === 'Control') this.keys.delete(e.key.toLowerCase());
+      if (
+        [' ', 'alt', 'control', 'meta', 'c'].includes(k) ||
+        e.code === 'Space' ||
+        e.code === 'AltLeft' ||
+        e.code === 'AltRight' ||
+        e.code === 'MetaLeft' ||
+        e.code === 'MetaRight' ||
+        e.code === 'ControlLeft' ||
+        e.code === 'ControlRight'
+      ) {
+        e.preventDefault();
+      }
+    };
     this.onMouseMove = (e) => {
       if (!this.pointerLocked) return;
       this.mouseDX += e.movementX;
@@ -76,6 +104,17 @@ export class Input {
     return { x, z };
   }
 
+  crouchHeld(): boolean {
+    return this.keys.has('alt') || this.keys.has('meta') || this.keys.has('control') || this.keys.has('c');
+  }
+
+  lean(): number {
+    const left = this.keys.has('q');
+    const right = this.keys.has('e');
+    if (left === right) return 0;
+    return left ? -1 : 1;
+  }
+
   consumeMouse(): { dx: number; dy: number } {
     const out = { dx: this.mouseDX, dy: this.mouseDY };
     this.mouseDX = 0;
@@ -88,9 +127,9 @@ export class Input {
     this.interactPressed = false;
     this.pausePressed = false;
     this.usePressed = false;
-    this.stashPressed = false;
     this.recruitPressed = false;
     this.pickpocketPressed = false;
+    this.jumpPressed = false;
   }
 
   dispose(): void {

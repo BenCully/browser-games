@@ -63,7 +63,7 @@ export const PERKS: PerkDef[] = [
   {
     id: 'sprint',
     name: 'Alley Turbo',
-    description: 'Hold Shift to sprint. Lungs sold separately.',
+    description: 'Sprint harder and keep more wind. Shift already works; this makes it meaner.',
     maxRank: 1,
   },
   {

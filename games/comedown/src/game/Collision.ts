@@ -50,10 +50,40 @@ export function resolveWorld(
   colliders: AABB[],
   bounds: { min: number; max: number },
 ): { x: number; z: number } {
+  return resolveCapsule(x, z, 0, r, 1.7, colliders, bounds, 0.05);
+}
+
+export function supportHeight(x: number, z: number, r: number, colliders: AABB[], feetY: number): number {
+  let ground = 0;
+  for (const box of colliders) {
+    const top = box.maxY ?? 0;
+    if (top <= ground || top > feetY + 0.55) continue;
+    if (!circleHitsAabb(x, z, r, box)) continue;
+    ground = top;
+  }
+  return ground;
+}
+
+export function resolveCapsule(
+  x: number,
+  z: number,
+  feetY: number,
+  r: number,
+  height: number,
+  colliders: AABB[],
+  bounds: { min: number; max: number },
+  step: number,
+): { x: number; z: number } {
   let px = Math.max(bounds.min + r, Math.min(bounds.max - r, x));
   let pz = Math.max(bounds.min + r, Math.min(bounds.max - r, z));
+  const head = feetY + height;
   for (let i = 0; i < 4; i++) {
     for (const box of colliders) {
+      const top = box.maxY ?? 8;
+      const bottom = box.minY ?? 0;
+      if (feetY >= top - 0.04) continue;
+      if (head <= bottom + 0.02) continue;
+      if (top - feetY <= step && feetY >= bottom - 0.12) continue;
       const n = resolveCircleAabb(px, pz, r, box);
       px = n.x;
       pz = n.z;
@@ -62,6 +92,87 @@ export function resolveWorld(
   px = Math.max(bounds.min + r, Math.min(bounds.max - r, px));
   pz = Math.max(bounds.min + r, Math.min(bounds.max - r, pz));
   return { x: px, z: pz };
+}
+
+export function cameraInside(x: number, y: number, z: number, colliders: AABB[]): boolean {
+  for (const box of colliders) {
+    const pad = 0.12;
+    if (x <= box.minX - pad || x >= box.maxX + pad) continue;
+    if (z <= box.minZ - pad || z >= box.maxZ + pad) continue;
+    if (y <= (box.minY ?? 0) - 0.04 || y >= (box.maxY ?? 8) + 0.08) continue;
+    return true;
+  }
+  return false;
+}
+
+export function cameraBlocked(
+  fromX: number,
+  fromY: number,
+  fromZ: number,
+  toX: number,
+  toY: number,
+  toZ: number,
+  colliders: AABB[],
+): number {
+  let best = 1;
+  for (const box of colliders) {
+    const pad = 0.16;
+    const hit = segmentAabb(
+      fromX,
+      fromY,
+      fromZ,
+      toX,
+      toY,
+      toZ,
+      box.minX - pad,
+      box.minY ?? 0,
+      box.minZ - pad,
+      box.maxX + pad,
+      (box.maxY ?? 8) + 0.06,
+      box.maxZ + pad,
+    );
+    if (hit !== null && hit < best) best = hit;
+  }
+  return best;
+}
+
+function segmentAabb(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  minX: number,
+  minY: number,
+  minZ: number,
+  maxX: number,
+  maxY: number,
+  maxZ: number,
+): number | null {
+  let tmin = 0;
+  let tmax = 1;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const dz = bz - az;
+  const slabs: Array<[number, number, number, number]> = [
+    [ax, dx, minX, maxX],
+    [ay, dy, minY, maxY],
+    [az, dz, minZ, maxZ],
+  ];
+  for (const [origin, dir, min, max] of slabs) {
+    if (Math.abs(dir) < 1e-8) {
+      if (origin < min || origin > max) return null;
+      continue;
+    }
+    let t1 = (min - origin) / dir;
+    let t2 = (max - origin) / dir;
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+  return tmin;
 }
 
 export function dist2(ax: number, az: number, bx: number, bz: number): number {

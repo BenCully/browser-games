@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dist2, resolveWorld, type AABB } from './Collision';
+import { dist2, resolveCapsule, type AABB } from './Collision';
 import { animateWalk, createCharacter, disposeCharacter } from './Humanoid';
 import type { DealerTruth, NpcRole, WeaponId } from './types';
 
@@ -76,7 +76,10 @@ export class NPC {
   }
 
   applyTellVisual(copTellRank: number): void {
-    const shirt = (this.mesh.userData.parts as { torso: THREE.Mesh }).torso.material as THREE.MeshStandardMaterial;
+    const shirt = (this.mesh.userData.parts as { torso: THREE.Mesh }).torso.material as THREE.MeshStandardMaterial & {
+      emissive: THREE.Color;
+      emissiveIntensity: number;
+    };
     if (this.role !== 'dealer_face' || !this.truth) return;
     // Subtle tells
     if (this.truth === 'cop') {
@@ -87,7 +90,7 @@ export class NPC {
           new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 }),
         );
         badge.name = 'tell-badge';
-        badge.position.set(0.16, 1.28, 0.2);
+        badge.position.set(0.14, 1.3, 0.15);
         this.mesh.add(badge);
       }
       if (copTellRank >= 2) {
@@ -164,6 +167,7 @@ export class NPC {
     colliders: AABB[],
     bounds: { min: number; max: number },
     heat: number,
+    notice = 1,
   ): void {
     this.attackCd = Math.max(0, this.attackCd - dt);
     this.barkCd -= dt;
@@ -179,7 +183,7 @@ export class NPC {
     }
 
     const d2p = dist2(this.x, this.z, playerX, playerZ);
-    if (this.role === 'cop_patrol' && heat >= 35 && d2p < 28 * 28) this.state = 'chase';
+    if (this.role === 'cop_patrol' && heat >= 35 && d2p < 28 * 28 * notice * notice) this.state = 'chase';
     if (this.recruited && this.job === 'follow') this.state = 'follow';
 
     let tx = this.targetX;
@@ -214,7 +218,7 @@ export class NPC {
       this.yaw = Math.atan2(dx, dz);
       this.walkT += dt;
     }
-    const resolved = resolveWorld(this.x, this.z, this.radius, colliders, bounds);
+    const resolved = resolveCapsule(this.x, this.z, 0, this.radius, 1.6, colliders, bounds, 0.4);
     this.x = resolved.x;
     this.z = resolved.z;
     animateWalk(this.mesh, this.walkT, moving);
@@ -243,7 +247,7 @@ export function spawnRoster(scene: THREE.Scene): NPC[] {
   add('dealer_face', -14, 8, 'Alley Face');
   add('dealer_face', 20, 4, 'Fence Face');
   add('dealer_face', -6, 26, 'South Face');
-  add('dealer_face', 26, -28, 'Court Face');
+  add('dealer_face', 18.2, -16, 'Court Face');
   add('dealer_face', -28, -6, 'West Face');
 
   add('buyer', 4, 12, 'Tuesday');

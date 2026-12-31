@@ -117,6 +117,10 @@ body,
   background: linear-gradient(90deg, #2a4a6a, #7eb6ff);
 }
 
+.bar-fill.sta {
+  background: #7ec8e3;
+}
+
 .bar-fill.xp {
   background: linear-gradient(90deg, #6a4a00, var(--xp));
 }

@@ -5,9 +5,9 @@ import { pickLine } from '../data/lines';
 import { loadSettings, saveSettings, TapeLook, type GameSettings, type GfxMode } from './Look';
 import { levelFromXp, PERKS, type PerkId } from '../data/perks';
 import { UI } from '../ui/UI';
-import { dist2 } from './Collision';
+import { cameraBlocked, cameraInside, dist2, resolveCapsule } from './Collision';
 import { Input } from './Input';
-import { disposeCharacter } from './Humanoid';
+import { animateWalk, disposeCharacter } from './Humanoid';
 import { NPC, spawnRoster } from './NPC';
 import { Player } from './Player';
 import { clearSave, freshSave, loadSave, writeSave } from './Save';
@@ -48,6 +48,8 @@ export class Game {
   private encounterNpc: NPC | null = null;
   private lastAutosave = 0;
   private controlsFromPause = false;
+  private leanAmt = 0;
+  private portrait: { x: number; y: number; z: number; lx: number; ly: number; lz: number; npc?: NPC } | null = null;
   private running = true;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
@@ -63,7 +65,7 @@ export class Game {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.32;
-    const fill = new THREE.PointLight(0xffe0b0, 6, 10, 2);
+    const fill = new THREE.PointLight(0xffe0b0, 8, 12, 2);
     fill.position.set(0, 3, 0);
     this.scene.add(fill);
     this.playerFill = fill;
@@ -287,6 +289,8 @@ export class Game {
       heat: this.save.heat,
       weapon: WEAPONS[this.player.weapon].name,
       gang: this.npcs.filter((n) => n.recruited).length,
+      stamina: this.player.stamina,
+      maxStamina: this.player.maxStamina,
     });
     const choices = this.perkChoices();
     this.ui.showLevelUp(this.save.level, choices.length ? choices : PERKS.slice(0, 3), this.save.perks);
@@ -383,20 +387,20 @@ export class Game {
   private promptText(): string | null {
     const it = this.nearestInteractable();
     if (it) {
-      if (it.kind === 'scrap') return 'E  Grab scrap';
-      if (it.kind === 'weapon') return `E  Pick up ${WEAPONS[it.weapon!].name}`;
-      if (it.kind === 'cash') return 'E  Pocket cash';
-      if (it.kind === 'store') return it.taken ? null : 'E  Stick up the corner store';
-      if (it.kind === 'scrapyard') return 'E  Sell scrap';
-      if (it.kind === 'stash') return 'E / F  Stash spot';
+      if (it.kind === 'scrap') return 'F  Grab scrap';
+      if (it.kind === 'weapon') return `F  Pick up ${WEAPONS[it.weapon!].name}`;
+      if (it.kind === 'cash') return 'F  Pocket cash';
+      if (it.kind === 'store') return it.taken ? null : 'F  Stick up the corner store';
+      if (it.kind === 'scrapyard') return 'F  Sell scrap';
+      if (it.kind === 'stash') return 'F  Stash spot';
     }
     const npc = this.nearestNpc();
     if (!npc) return null;
-    if (npc.role === 'dealer_face' && !npc.revealed) return 'E  Talk to the corner';
-    if (npc.role === 'buyer') return 'E  Sell product';
-    if (npc.recruited) return 'E  Talk · R  Crew orders';
-    if (this.perk('gang') > 0 && npc.role === 'wanderer') return 'E  Talk · R  Recruit';
-    return 'E  Talk';
+    if (npc.role === 'dealer_face' && !npc.revealed) return 'F  Talk to the corner';
+    if (npc.role === 'buyer') return 'F  Sell product';
+    if (npc.recruited) return 'F  Talk · R  Crew orders';
+    if (this.perk('gang') > 0 && npc.role === 'wanderer') return 'F  Talk · R  Recruit';
+    return 'F  Talk';
   }
 
   private interact(): void {
@@ -607,7 +611,7 @@ export class Game {
       this.audio.sfxBuy();
       this.say(npc, 'dealer_sell', 'dealer');
       this.addXp(12);
-      this.ui.toastMsg('Bought product. Press Q to use.');
+      this.ui.toastMsg('Bought product. Press X to use.');
       this.resume();
       return;
     }
@@ -792,7 +796,7 @@ export class Game {
   }
 
   private stealFrom(npc: NPC): void {
-    const chance = 0.55 + this.perk('charm') * 0.1;
+    const chance = 0.55 + this.perk('charm') * 0.1 + (this.player.crouching ? 0.22 : 0);
     if (Math.random() < chance) {
       const loot = 8 + Math.floor(Math.random() * 16);
       this.player.cash += loot;
@@ -903,6 +907,42 @@ export class Game {
     if (this.player.hp <= 0) this.die('Came down too hard.');
   }
 
+  private separateBodies(): void {
+    for (const n of this.npcs) {
+      if (n.state === 'down') continue;
+      const dx = this.player.x - n.x;
+      const dz = this.player.z - n.z;
+      const dist = Math.hypot(dx, dz);
+      const min = this.player.radius + n.radius;
+      if (dist > 0.001 && dist < min) {
+        const push = (min - dist) / dist;
+        this.player.x += dx * push * 0.55;
+        this.player.z += dz * push * 0.55;
+        n.x -= dx * push * 0.45;
+        n.z -= dz * push * 0.45;
+      }
+    }
+    for (let i = 0; i < this.npcs.length; i++) {
+      const a = this.npcs[i]!;
+      if (a.state === 'down') continue;
+      for (let j = i + 1; j < this.npcs.length; j++) {
+        const b = this.npcs[j]!;
+        if (b.state === 'down') continue;
+        const dx = a.x - b.x;
+        const dz = a.z - b.z;
+        const dist = Math.hypot(dx, dz);
+        const min = a.radius + b.radius;
+        if (dist > 0.001 && dist < min) {
+          const push = ((min - dist) / dist) * 0.5;
+          a.x += dx * push;
+          a.z += dz * push;
+          b.x -= dx * push;
+          b.z -= dz * push;
+        }
+      }
+    }
+  }
+
   private updateBumps(dt: number): void {
     this.bumpCd = Math.max(0, this.bumpCd - dt);
     if (this.bumpCd > 0) return;
@@ -917,19 +957,103 @@ export class Game {
   }
 
   private updateCamera(): void {
-    const dist = 6.2;
-    const height = 2.8 + this.camPitch * 2.4;
-    let cx = this.player.x - Math.sin(this.camYaw) * dist;
-    let cz = this.player.z - Math.cos(this.camYaw) * dist;
-    for (const box of this.world.colliders) {
-      if (cx > box.minX - 0.4 && cx < box.maxX + 0.4 && cz > box.minZ - 0.4 && cz < box.maxZ + 0.4) {
-        cx = this.player.x - Math.sin(this.camYaw) * 2.1;
-        cz = this.player.z - Math.cos(this.camYaw) * 2.1;
-        break;
+    if (this.portrait) {
+      const p = this.portrait;
+      if (p.npc) {
+        p.npc.yaw = 0;
+        p.npc.mesh.rotation.y = 0;
+        p.x = p.npc.x + 0.08;
+        p.y = 1.34;
+        p.z = p.npc.z + 1.55;
+        p.lx = p.npc.x;
+        p.ly = 1.22;
+        p.lz = p.npc.z;
+      }
+      this.camera.up.set(0, 1, 0);
+      this.camera.position.set(p.x, p.y, p.z);
+      this.camera.lookAt(p.lx, p.ly, p.lz);
+      return;
+    }
+    const dist = 5.8;
+    const crouchDrop = this.player.crouching ? 0.42 : 0;
+    const lean = this.mode === 'play' ? this.input.lean() : 0;
+    this.leanAmt += (lean - this.leanAmt) * 0.18;
+    const sideX = Math.cos(this.camYaw);
+    const sideZ = -Math.sin(this.camYaw);
+    const headY = this.player.y + (this.player.crouching ? 1.02 : 1.48);
+    const lookY = this.player.y + (this.player.crouching ? 0.78 : 1.28);
+    const height = this.player.y + 2.05 + this.camPitch * 1.15 - crouchDrop;
+    const leanSide = this.leanAmt * 1.45;
+
+    const sample = (yawOff: number, boom: number, camH: number, side: number) => {
+      const yaw = this.camYaw + yawOff;
+      const px = this.player.x - Math.sin(yaw) * boom + sideX * side;
+      const pz = this.player.z - Math.cos(yaw) * boom + sideZ * side;
+      let hit = cameraBlocked(this.player.x, headY, this.player.z, px, camH, pz, this.world.colliders);
+      if (cameraInside(px, camH, pz, this.world.colliders)) hit = Math.min(hit, 0.04);
+      return { px, pz, camH, hit, boom, yawOff, side };
+    };
+
+    const clearBoom = (yawOff: number, camH: number, side: number) => {
+      const far = sample(yawOff, dist, camH, side);
+      if (far.hit >= 0.995) return far;
+      let lo = 0.55;
+      let hi = dist;
+      for (let i = 0; i < 8; i++) {
+        const mid = (lo + hi) * 0.5;
+        const probe = sample(yawOff, mid, camH, side);
+        if (probe.hit >= 0.995) lo = mid;
+        else hi = mid;
+      }
+      return sample(yawOff, Math.max(0.7, lo - 0.06), camH, side);
+    };
+
+    let best = clearBoom(0, height, leanSide);
+    if (best.boom < 2.35) {
+      const options = [
+        clearBoom(0.55, height, leanSide + 1.15),
+        clearBoom(-0.55, height, leanSide - 1.15),
+        clearBoom(1.15, height, leanSide + 0.4),
+        clearBoom(-1.15, height, leanSide - 0.4),
+        clearBoom(Math.PI / 2, height, 0),
+        clearBoom(-Math.PI / 2, height, 0),
+        clearBoom(2.2, height + 0.08, 0),
+        clearBoom(-2.2, height + 0.08, 0),
+      ];
+      for (const option of options) {
+        if (option.boom > best.boom + 0.18) best = option;
       }
     }
-    this.camera.position.set(cx, height, cz);
-    this.camera.lookAt(this.player.x, 1.4, this.player.z);
+
+    let cx = best.px;
+    let cz = best.pz;
+    let cy = Math.min(best.camH, lookY + 1.45);
+    if (cameraInside(cx, cy, cz, this.world.colliders) || Math.hypot(cx - this.player.x, cz - this.player.z) < 1.15) {
+      const side = clearBoom(best.yawOff >= 0 ? Math.PI / 2 : -Math.PI / 2, height, 0);
+      if (side.boom >= 1.6 && !cameraInside(side.px, side.camH, side.pz, this.world.colliders)) {
+        cx = side.px;
+        cz = side.pz;
+        cy = Math.min(side.camH, lookY + 1.35);
+      } else {
+        for (let step = 0.2; step <= 1; step += 0.2) {
+          const tx = this.player.x + (cx - this.player.x) * (1 - step);
+          const tz = this.player.z + (cz - this.player.z) * (1 - step);
+          if (!cameraInside(tx, cy, tz, this.world.colliders)) {
+            cx = tx;
+            cz = tz;
+            break;
+          }
+        }
+      }
+    }
+    this.camera.up.set(0, 1, 0);
+    this.camera.position.set(cx, cy, cz);
+    this.camera.lookAt(
+      this.player.x + sideX * this.leanAmt * 0.95,
+      lookY,
+      this.player.z + sideZ * this.leanAmt * 0.95,
+    );
+    if (Math.abs(this.leanAmt) > 0.001) this.camera.rotateZ(-this.leanAmt * 0.32);
   }
 
   private resize(): void {
@@ -960,13 +1084,44 @@ export class Game {
         const mouse = this.input.consumeMouse();
         this.camYaw -= mouse.dx * 0.0024;
         this.camPitch = Math.max(0.08, Math.min(0.7, this.camPitch + mouse.dy * 0.002));
-        const sprint = this.perk('sprint') > 0 && (this.input.keys.has('shift'));
-        this.player.update(dt, this.input.axis(), this.camYaw, sprint, this.world.colliders, this.world.bounds);
-        for (const n of this.npcs) {
-          n.update(dt, this.player.x, this.player.z, this.world.colliders, this.world.bounds, this.save.heat);
-          if (n.barkCd <= 0 && Math.hypot(n.x - this.player.x, n.z - this.player.z) < 7) {
-            n.barkCd = 10 + Math.random() * 12;
-            if (Math.random() < 0.45) this.say(n, 'ambient_npc', n.voiceKey);
+        const sprint = this.input.keys.has('shift');
+        this.player.update(
+          dt,
+          this.input.axis(),
+          this.camYaw,
+          {
+            sprint,
+            jump: this.input.jumpPressed,
+            crouch: this.input.crouchHeld(),
+            sprintRank: this.perk('sprint'),
+          },
+          this.world.colliders,
+          this.world.bounds,
+        );
+        this.separateBodies();
+        const held = resolveCapsule(
+          this.player.x,
+          this.player.z,
+          this.player.y,
+          this.player.radius,
+          this.player.height,
+          this.world.colliders,
+          this.world.bounds,
+          0.2,
+        );
+        this.player.x = held.x;
+        this.player.z = held.z;
+        this.player.syncMesh();
+        const notice = this.player.crouching ? 0.55 : 1;
+        if (this.portrait?.npc) {
+          animateWalk(this.portrait.npc.mesh, this.time, false);
+        } else {
+          for (const n of this.npcs) {
+            n.update(dt, this.player.x, this.player.z, this.world.colliders, this.world.bounds, this.save.heat, notice);
+            if (n.barkCd <= 0 && Math.hypot(n.x - this.player.x, n.z - this.player.z) < 7) {
+              n.barkCd = 10 + Math.random() * 12;
+              if (Math.random() < 0.45) this.say(n, 'ambient_npc', n.voiceKey);
+            }
           }
         }
         if (this.input.interactPressed) this.interact();
@@ -977,11 +1132,6 @@ export class Game {
           else this.ui.toastMsg('Nobody close enough to lift.');
         }
         if (this.input.usePressed) this.useProduct();
-        if (this.input.stashPressed && this.perk('stash') > 0) {
-          const stash = this.world.interactables.find((i) => i.kind === 'stash');
-          if (stash && dist2(this.player.x, this.player.z, stash.x, stash.z) < 6) this.openStash();
-          else this.ui.toastMsg('Stash is in the alley by the fence.');
-        }
         if (this.input.recruitPressed) this.tryRecruit();
         this.updateCombat(dt);
         this.updatePassive(dt);
@@ -1000,6 +1150,8 @@ export class Game {
           heat: this.save.heat,
           weapon: WEAPONS[this.player.weapon].name,
           gang: this.npcs.filter((n) => n.recruited).length,
+          stamina: this.player.stamina,
+          maxStamina: this.player.maxStamina,
         });
         this.lastAutosave += dt;
         if (this.lastAutosave > 8) {
@@ -1011,7 +1163,32 @@ export class Game {
       this.input.consumeMouse();
     }
 
-    this.playerFill.position.set(this.player.x, 3.1, this.player.z);
+    if (this.portrait) {
+      this.player.mesh.visible = !this.portrait.npc;
+      for (const n of this.npcs) {
+        if (!this.portrait.npc) {
+          n.mesh.visible = false;
+          continue;
+        }
+        n.mesh.visible = n === this.portrait.npc;
+        if (n === this.portrait.npc) {
+          n.yaw = 0;
+          n.sync();
+          n.mesh.rotation.y = 0;
+          n.mesh.visible = true;
+        }
+      }
+    }
+    if (this.portrait?.npc) {
+      this.playerFill.position.set(this.portrait.npc.x, 2.4, this.portrait.npc.z + 1.1);
+      this.playerFill.intensity = 14;
+    } else if (this.portrait) {
+      this.playerFill.position.set(this.player.x, 2.2, this.player.z + 1.1);
+      this.playerFill.intensity = 14;
+    } else {
+      this.playerFill.position.set(this.player.x, 3.1, this.player.z);
+      this.playerFill.intensity = 8;
+    }
     this.updateCamera();
     this.look.render(this.time);
     this.ui.setTapeTime(this.playTime, this.mode === 'play' || this.mode === 'pause');
@@ -1030,7 +1207,13 @@ export class Game {
         scrap: this.player.scrap,
         weapon: this.player.weapon,
         x: this.player.x,
+        y: this.player.y,
         z: this.player.z,
+        grounded: this.player.grounded,
+        cam: { x: this.camera.position.x, y: this.camera.position.y, z: this.camera.position.z },
+        crouching: this.player.crouching,
+        stamina: this.player.stamina,
+        lean: this.leanAmt,
         heat: this.save.heat,
         xp: this.save.xp,
         level: this.save.level,
@@ -1049,6 +1232,66 @@ export class Game {
       teleport: (x: number, z: number) => {
         this.player.x = x;
         this.player.z = z;
+        this.player.y = 0;
+        this.player.vy = 0;
+      },
+      look: (yaw: number) => {
+        this.camYaw = yaw;
+      },
+      stage: (name: string) => {
+        const n = this.npcs.find((npc) => npc.name === name);
+        if (!n) return;
+        for (const npc of this.npcs) npc.mesh.visible = npc === n;
+        n.x = 0;
+        n.z = 0.4;
+        n.yaw = 0;
+        n.targetX = 0;
+        n.targetZ = 0.4;
+        n.sync();
+        n.mesh.visible = true;
+        this.player.x = 3.4;
+        this.player.z = 0.4;
+        this.player.y = 0;
+        this.player.mesh.visible = false;
+      },
+      portrait: (name: string) => {
+        if (name === 'player') {
+          this.player.yaw = this.player.crouching ? Math.PI * 0.5 : Math.PI * 0.18;
+          this.player.syncMesh();
+          this.player.mesh.visible = true;
+          const crouch = this.player.crouching;
+          this.portrait = crouch
+            ? {
+                x: this.player.x + 0.2,
+                y: this.player.y + 0.92,
+                z: this.player.z + 2.25,
+                lx: this.player.x,
+                ly: this.player.y + 0.62,
+                lz: this.player.z,
+              }
+            : {
+                x: this.player.x + 1.35,
+                y: this.player.y + 1.22,
+                z: this.player.z + 1.55,
+                lx: this.player.x,
+                ly: this.player.y + 0.96,
+                lz: this.player.z,
+              };
+          return;
+        }
+        const n = this.npcs.find((npc) => npc.name === name);
+        if (!n) return;
+        for (const npc of this.npcs) npc.mesh.visible = npc === n;
+        n.yaw = 0;
+        n.mesh.rotation.y = 0;
+        n.mesh.visible = true;
+        this.player.mesh.visible = false;
+        this.portrait = { x: n.x + 0.08, y: 1.34, z: n.z + 1.55, lx: n.x, ly: 1.22, lz: n.z, npc: n };
+      },
+      clearPortrait: () => {
+        this.portrait = null;
+        this.player.mesh.visible = true;
+        for (const npc of this.npcs) npc.sync();
       },
       giveCash: (n: number) => {
         this.player.cash += n;

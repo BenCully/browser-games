@@ -86,6 +86,8 @@ export class World {
         maxX: x + w / 2,
         minZ: z - d / 2,
         maxZ: z + d / 2,
+        minY: y - h / 2,
+        maxY: y + h / 2,
       });
     }
     return mesh;
@@ -245,8 +247,8 @@ export class World {
       [-22, -22, 16, 16, 11, 1],
       [-22, -8, 16, 8, 8, 2],
       [-8, -22, 8, 16, 9, 3],
-      [22, -22, 16, 16, 12, 4],
-      [22, -8, 16, 8, 7, 5],
+      [26.2, -22, 10, 16, 12, 4],
+      [26.2, -8, 10, 8, 7, 5],
       [8, -22, 8, 16, 10, 6],
       [-22, 22, 16, 16, 9, 7],
       [-22, 10, 16, 8, 8, 8],
@@ -282,12 +284,12 @@ export class World {
     this.addBox(15.4, 2.15, 0, 0.06, 0.06, 38, fence, false);
     this.addBox(15.4, 0.4, 0, 0.06, 0.06, 38, fence, false);
     // Solid fence runs north and south of the street gap so the alley stays reachable.
-    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: -19, maxZ: -5.2 });
-    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: 5.2, maxZ: 19 });
+    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: -19, maxZ: -5.2, minY: 0, maxY: 2.2 });
+    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: 5.2, maxZ: 19, minY: 0, maxY: 2.2 });
 
-    this.addBox(20.6, 0.55, -8, 1.1, 1.1, 1.1, this.mat(0x2a4a32), false);
-    this.addBox(20.8, 0.4, -6.6, 0.8, 0.8, 0.8, this.mat(0x3a2a22), false);
-    this.addBox(20.4, 0.7, 9, 1.3, 1.4, 1.0, this.mat(0x33383c, { metalness: 0.4 }), false);
+    this.addBox(18.5, 0.55, -8, 1.1, 1.1, 1.1, this.mat(0x2a4a32), true);
+    this.addBox(18.7, 0.4, -6.6, 0.8, 0.8, 0.8, this.mat(0x3a2a22), true);
+    this.addBox(18.6, 0.7, 9, 1.3, 1.4, 1.0, this.mat(0x33383c, { metalness: 0.4 }), true);
   }
 
   private buildPark(): void {
@@ -438,7 +440,7 @@ export class World {
 
   private buildProps(): void {
     const hydrant = this.mat(0x8a1a1a, { metalness: 0.3, roughness: 0.5 });
-    this.addBox(-6.2, 0.4, 6.2, 0.4, 0.8, 0.4, hydrant, false);
+    this.addBox(-6.2, 0.4, 6.2, 0.4, 0.8, 0.4, hydrant, true);
 
     const bench = this.mat(0x3a2a1c);
     this.addBox(6.5, 0.4, -6.4, 1.8, 0.15, 0.5, bench, false);
@@ -448,8 +450,17 @@ export class World {
 
     // Trash bags
     const bag = this.mat(0x1a1c18);
-    this.addBox(16.5, 0.35, 4, 0.7, 0.7, 0.7, bag, false);
-    this.addBox(17.2, 0.3, 4.5, 0.55, 0.55, 0.55, bag, false);
+    this.addBox(16.5, 0.35, 4, 0.7, 0.7, 0.7, bag, true);
+    this.addBox(17.2, 0.3, 4.5, 0.55, 0.55, 0.55, bag, true);
+
+    // Low curbs and a hoppable rail. Buildings stay taller than a jump.
+    const curb = this.mat(0x5a5e66, { roughness: 0.85 });
+    this.addBox(0, 0.09, 5.15, 16, 0.18, 0.32, curb, true);
+    this.addBox(0, 0.09, -5.15, 16, 0.18, 0.32, curb, true);
+    const rail = this.mat(0x6a7078, { metalness: 0.45, roughness: 0.4 });
+    this.addBox(4.2, 0.48, -2.4, 3.2, 0.96, 0.42, rail, true);
+    this.addBox(2.7, 0.55, -2.4, 0.08, 1.1, 0.08, rail, false);
+    this.addBox(5.7, 0.55, -2.4, 0.08, 1.1, 0.08, rail, false);
   }
 
   private pickupMesh(color: number, glow = false): THREE.Mesh {
@@ -557,7 +568,7 @@ export class World {
       [0, -28],
     ];
     for (const [x, z] of spots) {
-      this.addBox(x, 2.6, z, 0.14, 5.2, 0.14, poleMat, false);
+      this.addBox(x, 2.6, z, 0.14, 5.2, 0.14, poleMat, true);
       const bulb = new THREE.Mesh(
         new THREE.SphereGeometry(0.18, 8, 8),
         new THREE.MeshStandardMaterial({
@@ -756,13 +767,13 @@ export class World {
 
   private shoppingCart(x: number, z: number): void {
     const metal = this.mat(0x9aa0a6, { metalness: 0.7, roughness: 0.35 });
-    this.addBox(x, 0.45, z, 0.7, 0.45, 0.45, metal, false);
+    this.addBox(x, 0.45, z, 0.7, 0.45, 0.45, metal, true);
     this.addBox(x, 0.15, z + 0.2, 0.08, 0.3, 0.08, metal, false);
     this.addBox(x, 0.15, z - 0.2, 0.08, 0.3, 0.08, metal, false);
   }
 
   private bareTree(x: number, z: number): void {
-    this.addBox(x, 1.3, z, 0.22, 2.6, 0.22, this.mat(0x3a2a1c), false);
+    this.addBox(x, 1.3, z, 0.22, 2.6, 0.22, this.mat(0x3a2a1c), true);
     this.addBox(x + 0.4, 2.3, z, 0.9, 0.08, 0.08, this.mat(0x3a2a1c), false);
     this.addBox(x - 0.3, 2.6, z + 0.2, 0.08, 0.08, 0.8, this.mat(0x3a2a1c), false);
   }
