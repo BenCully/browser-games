@@ -29,7 +29,7 @@ npm run preview
 | Mouse | Look (click the canvas to lock pointer) |
 | E | Interact / talk / loot |
 | Click | Attack |
-| Shift + Click (unarmed) | Pickpocket nearby civilians |
+| G | Pickpocket nearby civilians |
 | Q | Use product (restores HP) |
 | F | Stash spot (after unlocking the perk) |
 | R | Recruit / cycle crew orders |

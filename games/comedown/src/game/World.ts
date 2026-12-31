@@ -272,6 +272,9 @@ export class World {
     }
     this.addBox(15.4, 2.15, 0, 0.06, 0.06, 38, fence, false);
     this.addBox(15.4, 0.4, 0, 0.06, 0.06, 38, fence, false);
+    // Solid fence runs north and south of the street gap so the alley stays reachable.
+    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: -19, maxZ: -5.2 });
+    this.colliders.push({ minX: 15.15, maxX: 15.65, minZ: 5.2, maxZ: 19 });
 
     this.addBox(20.6, 0.55, -8, 1.1, 1.1, 1.1, this.mat(0x2a4a32), false);
     this.addBox(20.8, 0.4, -6.6, 0.8, 0.8, 0.8, this.mat(0x3a2a22), false);
@@ -325,6 +328,7 @@ export class World {
       }),
     );
     sign.position.set(-32, 2.6, 24.2);
+    sign.rotation.y = Math.PI;
     this.scene.add(sign);
 
     const post = this.mat(0x333333, { metalness: 0.5 });
@@ -365,6 +369,7 @@ export class World {
       }),
     );
     neon.position.set(10, 4.4, 5.95);
+    neon.rotation.y = Math.PI;
     this.scene.add(neon);
 
     const liquor = new THREE.Mesh(
@@ -376,10 +381,11 @@ export class World {
       }),
     );
     liquor.position.set(10, 3.6, 5.95);
+    liquor.rotation.y = Math.PI;
     this.scene.add(liquor);
 
     const neonLight = new THREE.PointLight(0xff2d55, 6, 12, 2);
-    neonLight.position.set(10, 4.2, 7);
+    neonLight.position.set(10, 4.2, 5.2);
     this.scene.add(neonLight);
 
     this.interactables.push({

@@ -45,6 +45,8 @@ export class NPC {
   job: 'follow' | 'sell' | 'scrap' | null = null;
   jobTimer = 0;
   voiceKey: string;
+  homeX: number;
+  homeZ: number;
 
   constructor(scene: THREE.Scene, role: NpcRole, x: number, z: number, name: string) {
     this.id = nextId++;
@@ -53,6 +55,8 @@ export class NPC {
     this.z = z;
     this.targetX = x;
     this.targetZ = z;
+    this.homeX = x;
+    this.homeZ = z;
     this.name = name;
     this.voiceKey = voiceFor(role);
     this.maxHp = role === 'cop_patrol' || role === 'rival' ? 55 : 36;
@@ -110,9 +114,24 @@ export class NPC {
   }
 
   pickWander(bounds: { min: number; max: number }): void {
-    this.targetX = bounds.min + 6 + Math.random() * (bounds.max - bounds.min - 12);
-    this.targetZ = bounds.min + 6 + Math.random() * (bounds.max - bounds.min - 12);
+    if (this.staysNearPost()) {
+      const radius = this.role === 'clerk' ? 1.2 : 3.2;
+      this.targetX = this.homeX + (Math.random() - 0.5) * radius * 2;
+      this.targetZ = this.homeZ + (Math.random() - 0.5) * radius * 2;
+    } else {
+      this.targetX = bounds.min + 6 + Math.random() * (bounds.max - bounds.min - 12);
+      this.targetZ = bounds.min + 6 + Math.random() * (bounds.max - bounds.min - 12);
+    }
     this.state = 'wander';
+  }
+
+  private staysNearPost(): boolean {
+    return (
+      this.role === 'clerk' ||
+      this.role === 'dealer_face' ||
+      this.role === 'buyer' ||
+      this.role === 'worker'
+    );
   }
 
   takeDamage(amount: number): boolean {

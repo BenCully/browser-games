@@ -139,8 +139,8 @@ export class Game {
       it.taken = false;
       it.mesh.visible = it.kind === 'stash' ? (this.save.perks.stash ?? 0) > 0 : true;
     }
-    this.player.x = 0;
-    this.player.z = 6;
+    this.player.x = this.save.x;
+    this.player.z = this.save.z;
     this.camYaw = 0;
     this.camPitch = 0.32;
   }
@@ -154,7 +154,15 @@ export class Game {
     this.player.product = s.product;
     this.player.scrap = s.scrap;
     this.player.setWeapon(s.weapon);
+    this.player.x = s.x;
+    this.player.z = s.z;
     this.playTime = s.playTime;
+    const taken = new Set(s.takenIds ?? []);
+    for (const it of this.world.interactables) {
+      if (!taken.has(it.id)) continue;
+      it.taken = true;
+      if (it.kind !== 'stash') it.mesh.visible = false;
+    }
     this.world.setStashVisible((s.perks.stash ?? 0) > 0);
     this.world.setScrapGlow((s.perks.scrap_sense ?? 0) > 0);
     for (const n of this.npcs) n.applyTellVisual(s.perks.cop_tells ?? 0);
@@ -212,6 +220,9 @@ export class Game {
     this.save.weapon = this.player.weapon;
     this.save.playTime = this.playTime;
     this.save.gangCount = this.npcs.filter((n) => n.recruited).length;
+    this.save.x = this.player.x;
+    this.save.z = this.player.z;
+    this.save.takenIds = this.world.interactables.filter((it) => it.taken).map((it) => it.id);
     writeSave(this.save);
   }
 
@@ -343,7 +354,7 @@ export class Game {
       if (it.kind === 'scrap') return 'E  Grab scrap';
       if (it.kind === 'weapon') return `E  Pick up ${WEAPONS[it.weapon!].name}`;
       if (it.kind === 'cash') return 'E  Pocket cash';
-      if (it.kind === 'store') return 'E  Stick up the corner store';
+      if (it.kind === 'store') return it.taken ? null : 'E  Stick up the corner store';
       if (it.kind === 'scrapyard') return 'E  Sell scrap';
       if (it.kind === 'stash') return 'E / F  Stash spot';
     }
@@ -410,7 +421,11 @@ export class Game {
       return;
     }
     if (it.kind === 'store') {
-      this.robStore();
+      if (it.taken) {
+        this.ui.toastMsg('Register is already empty.');
+        return;
+      }
+      this.robStore(it);
       return;
     }
     if (it.kind === 'stash') {
@@ -424,7 +439,12 @@ export class Game {
     this.save.weapon = id;
   }
 
-  private robStore(): void {
+  private robStore(store?: Interactable): void {
+    const it = store ?? this.world.interactables.find((i) => i.kind === 'store');
+    if (it?.taken) {
+      this.ui.toastMsg('Register is already empty.');
+      return;
+    }
     const clerk = this.npcs.find((n) => n.role === 'clerk');
     this.say(clerk ?? null, 'store_clerk', 'clerk');
     const take = 22 + Math.floor(Math.random() * 28);
@@ -434,6 +454,7 @@ export class Game {
     this.audio.sfxBuy();
     this.ui.toastMsg(`Register: +$${take} · heat rising`);
     this.say(null, 'store_rob', 'player');
+    if (it) it.taken = true;
   }
 
   private talk(npc: NPC): void {
@@ -689,6 +710,8 @@ export class Game {
 
     const dmg = w.damage * (1 + this.perk('weapon_damage') * 0.25);
     let hit = false;
+    let target: NPC | null = null;
+    let targetDist = Infinity;
     for (const n of this.npcs) {
       if (n.state === 'down') continue;
       const dx = n.x - this.player.x;
@@ -700,6 +723,13 @@ export class Game {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       if (Math.abs(diff) > (w.isRanged ? 0.35 : 0.9)) continue;
+      if (dist < targetDist) {
+        target = n;
+        targetDist = dist;
+      }
+    }
+    if (target) {
+      const n = target;
       hit = true;
       const down = n.takeDamage(dmg);
       this.audio.sfxHit();
@@ -722,7 +752,6 @@ export class Game {
       } else if (n.role === 'rival' || n.truth === 'rival') {
         this.say(n, 'rival_fight', 'rival');
       }
-      break;
     }
     if (!hit) this.ui.setPrompt(null);
   }
@@ -820,12 +849,15 @@ export class Game {
       n.jobTimer += dt;
       if (n.jobTimer > 9) {
         n.jobTimer = 0;
-        if (n.job === 'sell' && this.player.product > 0) {
-          this.player.product -= 1;
-          const pay = SELL_PRICE - 6;
-          this.player.cash += pay;
-          this.ui.toastMsg(`${n.name} sold a bag (+$${pay})`);
-          this.addXp(6);
+        if (n.job === 'sell') {
+          // Keep one bag and a usable HP floor so crew sales cannot flatline the player.
+          if (this.player.product > 1 && this.player.hp >= 40) {
+            this.player.product -= 1;
+            const pay = SELL_PRICE - 6;
+            this.player.cash += pay;
+            this.ui.toastMsg(`${n.name} sold a bag (+$${pay})`);
+            this.addXp(6);
+          }
         } else if (n.job === 'scrap') {
           this.player.scrap += 1;
           this.ui.toastMsg(`${n.name} dragged in scrap`);
@@ -889,12 +921,11 @@ export class Game {
           }
         }
         if (this.input.interactPressed) this.interact();
-        if (this.input.attackPressed) {
-          if (this.input.keys.has('shift') && this.player.weapon === 'fists') {
-            const npc = this.nearestNpc(2.2);
-            if (npc && (npc.role === 'wanderer' || npc.role === 'buyer')) this.stealFrom(npc);
-            else this.attack();
-          } else this.attack();
+        if (this.input.attackPressed) this.attack();
+        if (this.input.pickpocketPressed) {
+          const npc = this.nearestNpc(2.2);
+          if (npc && (npc.role === 'wanderer' || npc.role === 'buyer')) this.stealFrom(npc);
+          else this.ui.toastMsg('Nobody close enough to lift.');
         }
         if (this.input.usePressed) this.useProduct();
         if (this.input.stashPressed && this.perk('stash') > 0) {

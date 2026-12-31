@@ -51,6 +51,9 @@ export interface SaveData {
   stashProduct: number;
   gangCount: number;
   playTime: number;
+  x: number;
+  z: number;
+  takenIds: string[];
 }
 
 export const DEFAULT_SAVE: SaveData = {
@@ -72,6 +75,9 @@ export const DEFAULT_SAVE: SaveData = {
   stashProduct: 0,
   gangCount: 0,
   playTime: 0,
+  x: 0,
+  z: 6,
+  takenIds: [],
 };
 
 export interface Vec2 {

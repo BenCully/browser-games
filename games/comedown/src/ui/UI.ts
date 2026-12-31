@@ -193,6 +193,7 @@ export class UI {
         <li><span>Look</span><kbd>Mouse</kbd></li>
         <li><span>Interact / talk / loot</span><kbd>E</kbd></li>
         <li><span>Attack</span><kbd>Click</kbd></li>
+        <li><span>Pickpocket</span><kbd>G</kbd></li>
         <li><span>Use product</span><kbd>Q</kbd></li>
         <li><span>Stash (if unlocked)</span><kbd>F</kbd></li>
         <li><span>Recruit / crew orders</span><kbd>R</kbd></li>

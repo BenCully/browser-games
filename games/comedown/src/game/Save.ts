@@ -8,7 +8,12 @@ export function loadSave(): SaveData | null {
     if (!raw) return null;
     const data = JSON.parse(raw) as SaveData;
     if (data.version !== 1) return null;
-    return { ...DEFAULT_SAVE, ...data, perks: { ...DEFAULT_SAVE.perks, ...data.perks } };
+    return {
+      ...DEFAULT_SAVE,
+      ...data,
+      perks: { ...DEFAULT_SAVE.perks, ...data.perks },
+      takenIds: Array.isArray(data.takenIds) ? data.takenIds : [],
+    };
   } catch {
     return null;
   }

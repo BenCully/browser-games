@@ -9,6 +9,7 @@ export class Input {
   usePressed = false;
   stashPressed = false;
   recruitPressed = false;
+  pickpocketPressed = false;
 
   private canvas: HTMLCanvasElement;
   private onKeyDown: (e: KeyboardEvent) => void;
@@ -22,11 +23,14 @@ export class Input {
     this.onKeyDown = (e) => {
       const k = e.key.toLowerCase();
       this.keys.add(k);
-      if (k === 'e') this.interactPressed = true;
-      if (k === 'escape') this.pausePressed = true;
-      if (k === 'q') this.usePressed = true;
-      if (k === 'f') this.stashPressed = true;
-      if (k === 'r') this.recruitPressed = true;
+      if (!e.repeat) {
+        if (k === 'e') this.interactPressed = true;
+        if (k === 'escape') this.pausePressed = true;
+        if (k === 'q') this.usePressed = true;
+        if (k === 'f') this.stashPressed = true;
+        if (k === 'r') this.recruitPressed = true;
+        if (k === 'g') this.pickpocketPressed = true;
+      }
       if ([' ', 'tab'].includes(k)) e.preventDefault();
     };
     this.onKeyUp = (e) => this.keys.delete(e.key.toLowerCase());
@@ -86,6 +90,7 @@ export class Input {
     this.usePressed = false;
     this.stashPressed = false;
     this.recruitPressed = false;
+    this.pickpocketPressed = false;
   }
 
   dispose(): void {

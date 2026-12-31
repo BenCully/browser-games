@@ -69,15 +69,21 @@ export class Player {
     const speed = this.speed * (sprint ? 1.55 : 1);
     const sin = Math.sin(camYaw);
     const cos = Math.cos(camYaw);
-    // Camera-relative: move.z is forward (-1 when W)
-    const wx = move.x * cos + move.z * sin;
-    const wz = -move.x * sin + move.z * cos;
+    // Camera at yaw 0 sits on -Z looking toward +Z, so W (move.z = -1) walks +Z.
+    const forwardX = sin;
+    const forwardZ = cos;
+    const rightX = cos;
+    const rightZ = -sin;
+    const wx = move.x * rightX + -move.z * forwardX;
+    const wz = move.x * rightZ + -move.z * forwardZ;
     const moving = Math.hypot(wx, wz) > 0.01;
     if (moving) {
       this.x += wx * speed * dt;
       this.z += wz * speed * dt;
       this.yaw = Math.atan2(wx, wz);
       this.walkT += dt;
+    } else {
+      this.yaw = camYaw;
     }
     const resolved = resolveWorld(this.x, this.z, this.radius, colliders, bounds);
     this.x = resolved.x;
