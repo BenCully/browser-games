@@ -81,6 +81,10 @@ export interface SaveData {
   quest: 'none' | 'carry' | 'done';
   fadeNight: boolean;
   scratchUsed: number;
+  crew: Array<{ name: string; job: 'follow' | 'sell' | 'scrap' }>;
+  npcTruth: Record<string, DealerTruth>;
+  npcRevealed: string[];
+  npcDown: string[];
 }
 
 export const DEFAULT_SAVE: SaveData = {
@@ -113,6 +117,10 @@ export const DEFAULT_SAVE: SaveData = {
   quest: 'none',
   fadeNight: false,
   scratchUsed: 0,
+  crew: [],
+  npcTruth: {},
+  npcRevealed: [],
+  npcDown: [],
 };
 
 export interface Vec2 {

@@ -83,6 +83,19 @@ export class NPC {
     this.applyTellVisual(0);
   }
 
+  applySavedTruth(truth: DealerTruth): void {
+    this.truth = truth;
+    this.tell =
+      truth === 'cop' ? 'cop' : truth === 'rival' ? 'rival' : truth === 'worker' ? 'worker' : 'dealer';
+  }
+
+  markDown(): void {
+    this.hp = 0;
+    this.state = 'down';
+    this.downTimer = Math.max(this.downTimer, 48);
+    this.sync();
+  }
+
   applyTellVisual(copTellRank: number): void {
     const shirt = (this.mesh.userData.parts as { torso: THREE.Mesh }).torso.material as THREE.MeshStandardMaterial & {
       emissive: THREE.Color;

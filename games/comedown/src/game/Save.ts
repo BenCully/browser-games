@@ -1,4 +1,23 @@
-import { DEFAULT_SAVE, type SaveData } from './types';
+import { DEFAULT_SAVE, type DealerTruth, type SaveData, type WeaponId } from './types';
+
+const DEALER_TRUTHS: DealerTruth[] = ['dealer', 'cop', 'rival', 'worker'];
+
+function readNpcTruth(raw: unknown): Record<string, DealerTruth> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const truths: Record<string, DealerTruth> = {};
+  for (const [name, value] of Object.entries(raw)) {
+    if (DEALER_TRUTHS.includes(value as DealerTruth)) truths[name] = value as DealerTruth;
+  }
+  return truths;
+}
+
+function readOwnedWeapons(raw: unknown, stashWeapon: WeaponId | null): WeaponId[] {
+  const owned = Array.isArray(raw)
+    ? raw.filter((id): id is WeaponId => typeof id === 'string')
+    : [...DEFAULT_SAVE.ownedWeapons];
+  if (stashWeapon && stashWeapon !== 'fists' && !owned.includes(stashWeapon)) owned.push(stashWeapon);
+  return owned;
+}
 
 const KEY = 'comedown_save_v1';
 
@@ -16,11 +35,23 @@ export function loadSave(): SaveData | null {
       ammo: { ...DEFAULT_SAVE.ammo, ...(data.ammo ?? {}) },
       stashAmmo: { ...DEFAULT_SAVE.stashAmmo, ...(data.stashAmmo ?? {}) },
       stashWeapon: data.stashWeapon ?? null,
+      ownedWeapons: readOwnedWeapons(data.ownedWeapons, data.stashWeapon ?? null),
       hasBoard: !!data.hasBoard,
       items: { ...DEFAULT_SAVE.items, ...(data.items ?? {}) },
       quest: data.quest === 'carry' || data.quest === 'done' ? data.quest : 'none',
       fadeNight: !!data.fadeNight,
       scratchUsed: Number.isFinite(data.scratchUsed) ? data.scratchUsed : 0,
+      crew: Array.isArray(data.crew)
+        ? data.crew.filter(
+            (entry): entry is { name: string; job: 'follow' | 'sell' | 'scrap' } =>
+              !!entry &&
+              typeof entry.name === 'string' &&
+              (entry.job === 'follow' || entry.job === 'sell' || entry.job === 'scrap'),
+          )
+        : [],
+      npcTruth: readNpcTruth(data.npcTruth),
+      npcRevealed: Array.isArray(data.npcRevealed) ? data.npcRevealed.filter((name) => typeof name === 'string') : [],
+      npcDown: Array.isArray(data.npcDown) ? data.npcDown.filter((name) => typeof name === 'string') : [],
     };
   } catch {
     return null;
