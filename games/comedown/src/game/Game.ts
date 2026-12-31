@@ -75,6 +75,17 @@ export class Game {
   private luckLeft = 0;
   private scratchCd = 0;
   private saveWarned = false;
+  private simAcc = 0;
+  private playWallStart = 0;
+  private readonly simDt = 1 / 60;
+  private pendingJump = false;
+  private pendingSkate = false;
+  private pendingInteract = false;
+  private pendingAttack = false;
+  private pendingPickpocket = false;
+  private pendingUse = false;
+  private pendingRecruit = false;
+  private pendingInventory = false;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.canvas = canvas;
@@ -88,8 +99,6 @@ export class Game {
     if (this.mobile && !localStorage.getItem('comedown_settings_v1')) {
       this.settings = { ...this.settings, gfx: 'low' };
     }
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.mobile ? 1 : 1.5));
-    this.renderer.shadowMap.enabled = !this.mobile;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -102,7 +111,7 @@ export class Game {
     this.player = new Player(this.scene);
     this.npcs = spawnRoster(this.scene);
     this.look = new TapeLook(this.renderer, this.scene, this.camera);
-    this.look.setMode(this.settings.gfx);
+    this.applyGfx(this.settings.gfx);
     this.look.applyToon(this.scene);
     this.world.life.rebindWind();
     this.bindUi();
@@ -170,10 +179,7 @@ export class Game {
       this.settings = next;
       saveSettings(next);
       this.touch.setSensitivity(next.touchSens);
-      if (gfxChanged) {
-        this.look.setMode(next.gfx);
-        this.resize();
-      }
+      if (gfxChanged) this.applyGfx(next.gfx);
     };
     this.touch.onModeChange = () => {
       this.mobile = this.touch.armed;
@@ -207,6 +213,9 @@ export class Game {
     this.resetWorldActors();
     this.applySaveToPlayer();
     this.mode = 'play';
+    this.clock.getDelta();
+    this.simAcc = 0;
+    this.playWallStart = performance.now();
     this.syncWorldAudio();
     this.ui.hideOverlay();
     this.ui.showHud(true);
@@ -1789,20 +1798,168 @@ export class Game {
     if (Math.abs(this.leanAmt) > 0.001) this.camera.rotateZ(-this.leanAmt * 0.32);
   }
 
+  private applyGfx(mode: GfxMode): void {
+    this.look.setMode(mode);
+    const shadows = mode === 'full' && !this.mobile;
+    this.renderer.shadowMap.enabled = shadows;
+    this.world.setQuality(mode);
+    const pixelRatio = mode === 'full' && !this.mobile ? Math.min(window.devicePixelRatio, 1.5) : 1;
+    this.renderer.setPixelRatio(pixelRatio);
+    this.resize();
+  }
+
   private resize(): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h, false);
+    const offScale = this.settings.gfx === 'off' ? 0.58 : 1;
+    this.renderer.setSize(Math.max(2, Math.floor(w * offScale)), Math.max(2, Math.floor(h * offScale)), false);
     this.look.resize(w, h);
+  }
+
+  private latchPlayInput(): void {
+    this.pendingJump = this.pendingJump || this.input.jumpPressed;
+    this.pendingSkate = this.pendingSkate || this.input.skatePressed;
+    this.pendingInteract = this.pendingInteract || this.input.interactPressed;
+    this.pendingAttack = this.pendingAttack || this.input.attackPressed;
+    this.pendingPickpocket = this.pendingPickpocket || this.input.pickpocketPressed;
+    this.pendingUse = this.pendingUse || this.input.usePressed;
+    this.pendingRecruit = this.pendingRecruit || this.input.recruitPressed;
+    this.pendingInventory = this.pendingInventory || this.input.inventoryPressed;
+  }
+
+  private clearPendingPlayInput(): void {
+    this.pendingJump = false;
+    this.pendingSkate = false;
+    this.pendingInteract = false;
+    this.pendingAttack = false;
+    this.pendingPickpocket = false;
+    this.pendingUse = false;
+    this.pendingRecruit = false;
+    this.pendingInventory = false;
+  }
+
+  private simulatePlay(dt: number, consumePresses: boolean): void {
+    this.time += dt;
+    this.world.update(dt, this.time, this.player.x, this.player.z, this.player.sprinting);
+    this.world.life.updateWind(this.time);
+    this.world.life.update(dt, this.time, this.player.x, this.player.z, this.player.sprinting, () => this.audio.sfxRat());
+    if (this.pendingLevel) return;
+
+    const sprint = this.input.sprintHeld();
+    const wasSkating = this.player.skating;
+    const wasBail = this.player.bailTimer;
+    this.player.update(
+      dt,
+      this.input.axis(),
+      this.camYaw,
+      {
+        sprint,
+        jump: consumePresses && this.pendingJump,
+        crouch: this.input.crouchHeld(),
+        sprintRank: this.perk('sprint'),
+        skate: consumePresses && this.pendingSkate,
+      },
+      this.world.colliders,
+      this.world.bounds,
+    );
+    if (this.player.skating && !wasSkating) {
+      this.ui.toastMsg('Rolling.');
+      this.say(null, 'player_skate', 'player');
+    }
+    if (this.player.crouching && !this.wasCrouch) this.say(null, 'player_sneak', 'player');
+    this.wasCrouch = this.player.crouching;
+    if (!this.player.skating && wasSkating && this.player.bailTimer > wasBail) {
+      this.audio.sfxBail();
+      this.say(null, 'player_skate', 'player');
+    }
+    this.wheelCd -= dt;
+    if (this.player.skating && this.wheelCd <= 0) {
+      this.wheelCd = 0.12;
+      this.audio.sfxWheels(Math.hypot(this.player.boardVx, this.player.boardVz));
+    }
+    const notice = this.player.crouching ? 0.55 : 1;
+    if (this.portrait?.npc) {
+      animateWalk(this.portrait.npc.mesh, this.time, false);
+    } else {
+      this.barkGlobal = Math.max(0, this.barkGlobal - dt);
+      for (const n of this.npcs) {
+        n.update(dt, this.player.x, this.player.z, this.world.colliders, this.world.bounds, this.save.heat, notice);
+        if (
+          this.barkGlobal <= 0 &&
+          n.barkCd <= 0 &&
+          Math.hypot(n.x - this.player.x, n.z - this.player.z) < BARK_RANGE
+        ) {
+          n.barkCd = 14 + Math.random() * 10;
+          this.barkGlobal = 5.5;
+          if (Math.random() < 0.4) this.sayNpc(n, 'ambient');
+        }
+        const near = Math.hypot(n.x - this.player.x, n.z - this.player.z);
+        if (this.barkGlobal <= 0 && n.barkCd <= 0 && near < 5.2 && n.state !== 'down') {
+          if (this.player.skating) {
+            n.barkCd = 12;
+            this.barkGlobal = 4;
+            this.sayNpc(n, 'skate');
+          } else if (this.player.crouching) {
+            n.barkCd = 12;
+            this.barkGlobal = 4;
+            this.sayNpc(n, 'sneak');
+          }
+        }
+      }
+    }
+    this.separateBodies();
+    const held = resolveCapsule(
+      this.player.x,
+      this.player.z,
+      this.player.y,
+      this.player.radius,
+      this.player.height,
+      this.world.colliders,
+      this.world.bounds,
+      this.player.grounded ? 0.45 : 0.12,
+    );
+    this.player.x = held.x;
+    this.player.z = held.z;
+    this.player.syncMesh();
+    for (const n of this.npcs) {
+      if (n.state === 'down') continue;
+      const resolved = resolveCapsule(n.x, n.z, n.y, n.radius, 1.6, this.world.colliders, this.world.bounds, 0.22);
+      n.x = resolved.x;
+      n.z = resolved.z;
+      if (n.role === 'bodega_clerk') n.x = Math.min(n.x, n.homeX + 0.15);
+      if (n.role === 'trap_dealer' || n.role === 'barber') n.x = Math.max(n.x, n.homeX - 0.15);
+      n.sync();
+    }
+    if (consumePresses) {
+      if (this.pendingInteract) this.interact();
+      if (this.pendingAttack) this.attack();
+      if (this.pendingPickpocket) {
+        const npc = this.nearestNpc(INTERACT_RANGE);
+        if (npc && (npc.role === 'wanderer' || npc.role === 'buyer')) this.stealFrom(npc);
+        else this.ui.toastMsg('Nobody close enough to lift.');
+      }
+      if (this.pendingUse) this.useProduct();
+      if (this.pendingRecruit) this.tryRecruit();
+      if (this.pendingInventory) this.openInventory();
+      this.clearPendingPlayInput();
+    }
+    this.updateCombat(dt);
+    this.updatePassive(dt);
+    this.updateBumps(dt);
+    this.lastAutosave += dt;
+    if (this.lastAutosave > 8) {
+      this.lastAutosave = 0;
+      this.persist();
+    }
   }
 
   private loop = (): void => {
     if (!this.running) return;
     requestAnimationFrame(this.loop);
-    const dt = Math.min(0.05, this.clock.getDelta());
-    this.frameDt = dt;
+    const frameDt = Math.min(0.25, this.clock.getDelta());
+    this.frameDt = frameDt;
     this.input.gameplay = this.mode === 'play';
     this.touch.sync(this.mode === 'play');
     this.input.touchPlay = this.touch.armed && this.mode === 'play';
@@ -1814,12 +1971,7 @@ export class Game {
       });
     }
     this.syncWorldAudio();
-    this.time += dt;
-    this.world.update(dt, this.time, this.player.x, this.player.z, this.player.sprinting);
-    this.world.life.updateWind(this.time);
-    if (this.mode === 'play') {
-      this.world.life.update(dt, this.time, this.player.x, this.player.z, this.player.sprinting, () => this.audio.sfxRat());
-    }
+    this.latchPlayInput();
 
     if (this.input.pausePressed) {
       if (this.mode === 'play') this.pause();
@@ -1843,108 +1995,27 @@ export class Game {
     if (this.mode === 'play') {
       if (this.pendingLevel) {
         this.openLevelUp();
+        this.time += frameDt;
+        this.world.update(frameDt, this.time, this.player.x, this.player.z, this.player.sprinting);
+        this.world.life.updateWind(this.time);
+        this.clearPendingPlayInput();
       } else {
         const mouse = this.input.consumeMouse();
         this.camYaw -= mouse.dx * 0.0024;
         this.camPitch = Math.max(0.08, Math.min(0.7, this.camPitch + mouse.dy * 0.002));
-        const sprint = this.input.sprintHeld();
-        const wasSkating = this.player.skating;
-        const wasBail = this.player.bailTimer;
-        this.player.update(
-          dt,
-          this.input.axis(),
-          this.camYaw,
-          {
-            sprint,
-            jump: this.input.jumpPressed,
-            crouch: this.input.crouchHeld(),
-            sprintRank: this.perk('sprint'),
-            skate: this.input.skatePressed,
-          },
-          this.world.colliders,
-          this.world.bounds,
-        );
-        if (this.player.skating && !wasSkating) {
-          this.ui.toastMsg('Rolling.');
-          this.say(null, 'player_skate', 'player');
+        this.simAcc += frameDt;
+        let steps = 0;
+        const warming = performance.now() - this.playWallStart < 2000;
+        const maxSteps = warming ? 1 : 15;
+        while (this.simAcc >= this.simDt && steps < maxSteps) {
+          this.simulatePlay(this.simDt, steps === 0);
+          this.simAcc -= this.simDt;
+          steps += 1;
         }
-        if (this.player.crouching && !this.wasCrouch) this.say(null, 'player_sneak', 'player');
-        this.wasCrouch = this.player.crouching;
-        if (!this.player.skating && wasSkating && this.player.bailTimer > wasBail) {
-          this.audio.sfxBail();
-          this.say(null, 'player_skate', 'player');
+        if (steps === maxSteps) this.simAcc = 0;
+        if (steps === 0) {
+          this.world.life.updateWind(this.time);
         }
-        this.wheelCd -= dt;
-        if (this.player.skating && this.wheelCd <= 0) {
-          this.wheelCd = 0.12;
-          this.audio.sfxWheels(Math.hypot(this.player.boardVx, this.player.boardVz));
-        }
-        const notice = this.player.crouching ? 0.55 : 1;
-        if (this.portrait?.npc) {
-          animateWalk(this.portrait.npc.mesh, this.time, false);
-        } else {
-          this.barkGlobal = Math.max(0, this.barkGlobal - dt);
-          for (const n of this.npcs) {
-            n.update(dt, this.player.x, this.player.z, this.world.colliders, this.world.bounds, this.save.heat, notice);
-            if (
-              this.barkGlobal <= 0 &&
-              n.barkCd <= 0 &&
-              Math.hypot(n.x - this.player.x, n.z - this.player.z) < BARK_RANGE
-            ) {
-              n.barkCd = 14 + Math.random() * 10;
-              this.barkGlobal = 5.5;
-              if (Math.random() < 0.4) this.sayNpc(n, 'ambient');
-            }
-            const near = Math.hypot(n.x - this.player.x, n.z - this.player.z);
-            if (this.barkGlobal <= 0 && n.barkCd <= 0 && near < 5.2 && n.state !== 'down') {
-              if (this.player.skating) {
-                n.barkCd = 12;
-                this.barkGlobal = 4;
-                this.sayNpc(n, 'skate');
-              } else if (this.player.crouching) {
-                n.barkCd = 12;
-                this.barkGlobal = 4;
-                this.sayNpc(n, 'sneak');
-              }
-            }
-          }
-        }
-        this.separateBodies();
-        const held = resolveCapsule(
-          this.player.x,
-          this.player.z,
-          this.player.y,
-          this.player.radius,
-          this.player.height,
-          this.world.colliders,
-          this.world.bounds,
-          this.player.grounded ? 0.45 : 0.12,
-        );
-        this.player.x = held.x;
-        this.player.z = held.z;
-        this.player.syncMesh();
-        for (const n of this.npcs) {
-          if (n.state === 'down') continue;
-          const resolved = resolveCapsule(n.x, n.z, n.y, n.radius, 1.6, this.world.colliders, this.world.bounds, 0.22);
-          n.x = resolved.x;
-          n.z = resolved.z;
-          if (n.role === 'bodega_clerk') n.x = Math.min(n.x, n.homeX + 0.15);
-          if (n.role === 'trap_dealer' || n.role === 'barber') n.x = Math.max(n.x, n.homeX - 0.15);
-          n.sync();
-        }
-        if (this.input.interactPressed) this.interact();
-        if (this.input.attackPressed) this.attack();
-        if (this.input.pickpocketPressed) {
-          const npc = this.nearestNpc(INTERACT_RANGE);
-          if (npc && (npc.role === 'wanderer' || npc.role === 'buyer')) this.stealFrom(npc);
-          else this.ui.toastMsg('Nobody close enough to lift.');
-        }
-        if (this.input.usePressed) this.useProduct();
-        if (this.input.recruitPressed) this.tryRecruit();
-        if (this.input.inventoryPressed) this.openInventory();
-        this.updateCombat(dt);
-        this.updatePassive(dt);
-        this.updateBumps(dt);
         this.ui.setPrompt(this.promptText());
         this.ui.updateHud({
           hp: this.player.hp,
@@ -1963,14 +2034,13 @@ export class Game {
           maxStamina: this.player.maxStamina,
           ammo: WEAPONS[this.player.weapon].isRanged ? (this.save.ammo[this.player.weapon] ?? 0) : null,
         });
-        this.lastAutosave += dt;
-        if (this.lastAutosave > 8) {
-          this.lastAutosave = 0;
-          this.persist();
-        }
       }
     } else {
       this.input.consumeMouse();
+      this.time += frameDt;
+      this.world.update(frameDt, this.time, this.player.x, this.player.z, this.player.sprinting);
+      this.world.life.updateWind(this.time);
+      this.clearPendingPlayInput();
     }
 
     if (this.portrait) {
@@ -2000,10 +2070,29 @@ export class Game {
       this.playerFill.intensity = 8;
     }
     this.updateCamera();
+    this.cullDistantActors();
     this.look.render(this.time);
     this.ui.setTapeTime(this.playTime, this.mode === 'play' || this.mode === 'pause');
     this.input.endFrame();
   };
+
+  private cullDistantActors(): void {
+    if (this.portrait?.npc) return;
+    // Keep distant fogged actors from inflating draw calls.
+    const maxDist = 32;
+    for (const n of this.npcs) {
+      if (!n.mesh.visible) continue;
+      const dist = Math.hypot(n.x - this.camera.position.x, n.z - this.camera.position.z);
+      if (dist > maxDist) n.mesh.visible = false;
+    }
+    for (const it of this.world.interactables) {
+      if (it.taken || it.kind === 'stash') continue;
+      if (it.kind === 'scrap' || it.kind === 'weapon' || it.kind === 'cash' || it.kind === 'skate' || it.kind === 'drop') {
+        const dist = Math.hypot(it.x - this.camera.position.x, it.z - this.camera.position.z);
+        it.mesh.visible = dist <= maxDist + 6;
+      }
+    }
+  }
 
   private exposeDebug(): void {
     const api = {

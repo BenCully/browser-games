@@ -623,6 +623,7 @@ export class CityLife {
       }
       const mesh = this.makeRat();
       mesh.visible = false;
+      mesh.userData.dynamic = true;
       this.host.scene.add(mesh);
       this.rats.push({
         mesh,
@@ -662,6 +663,7 @@ export class CityLife {
     tail.position.set(0, 0.1, -0.22);
     g.add(tail);
     g.userData.tail = tail;
+    g.userData.dynamic = true;
     return g;
   }
 

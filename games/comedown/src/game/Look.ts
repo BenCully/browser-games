@@ -208,6 +208,7 @@ export class TapeLook {
       transparent: src.transparent,
       opacity: src.opacity,
       side: src.side,
+      vertexColors: src.vertexColors,
     });
     toon.polygonOffset = src.polygonOffset;
     toon.polygonOffsetFactor = src.polygonOffsetFactor;
@@ -222,7 +223,7 @@ export class TapeLook {
       this.target.setSize(1, 1);
       return;
     }
-    const scale = this.mode === 'full' ? 0.78 : this.mode === 'low' ? 0.9 : 1;
+    const scale = this.mode === 'full' ? 0.78 : this.mode === 'low' ? 0.65 : 1;
     const w = Math.max(2, Math.floor(width * scale));
     const h = Math.max(2, Math.floor(height * scale));
     this.target.setSize(w, h);

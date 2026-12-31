@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { bakeVertexColored, mergeMeshes, mergeRigidChildren } from './batch';
 
 export type CharacterStyle =
   | 'player'
@@ -212,29 +212,31 @@ function hand(skin: THREE.Material, side: number): THREE.Group {
   return g;
 }
 
-function mergeRigid(group: THREE.Group): void {
-  const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  const meshes: THREE.Mesh[] = [];
-  for (const child of [...group.children]) {
-    const mesh = child as THREE.Mesh;
-    if (!mesh.isMesh || Array.isArray(mesh.material)) continue;
-    mesh.updateMatrix();
-    const geo = mesh.geometry.clone();
-    geo.applyMatrix4(mesh.matrix);
-    const list = buckets.get(mesh.material) ?? [];
-    list.push(geo);
-    buckets.set(mesh.material, list);
-    meshes.push(mesh);
+function mergeRigid(group: THREE.Object3D, skip: THREE.Object3D[] = []): void {
+  mergeRigidChildren(group, new Set(skip));
+}
+
+function mergeBodyBits(root: THREE.Group, bits: THREE.Object3D[]): THREE.Object3D[] {
+  const meshes = bits.filter((bit): bit is THREE.Mesh => (bit as THREE.Mesh).isMesh);
+  if (meshes.length < 2) return bits;
+  root.updateMatrixWorld(true);
+  const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const locals = new Map<THREE.Mesh, THREE.Matrix4>();
+  for (const mesh of meshes) {
+    mesh.updateMatrixWorld(true);
+    locals.set(mesh, new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld));
   }
-  if (meshes.length < 2) return;
-  for (const mesh of meshes) group.remove(mesh);
-  for (const [material, geos] of buckets) {
-    const merged = geos.length === 1 ? geos[0]! : mergeGeometries(geos, false);
-    if (!merged) continue;
-    const mesh = new THREE.Mesh(merged, material);
+  const merged = mergeMeshes(meshes, (mesh) => locals.get(mesh)!);
+  if (!merged.length) return bits;
+  for (const mesh of meshes) mesh.parent?.remove(mesh);
+  const next: THREE.Object3D[] = [];
+  for (const mesh of merged) {
+    mesh.userData.restY = 0;
     mesh.castShadow = false;
-    group.add(mesh);
+    root.add(mesh);
+    next.push(mesh);
   }
+  return next;
 }
 
 export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
@@ -473,15 +475,51 @@ export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   }
 
   g.scale.setScalar(scale);
+  mergeRigid(headGroup);
+  mergeRigid(handL);
+  mergeRigid(handR);
+  mergeRigid(foreL);
+  mergeRigid(foreR);
+  mergeRigid(armL, [foreL]);
+  mergeRigid(armR, [foreR]);
+  mergeRigid(shinL);
+  mergeRigid(shinR);
+  mergeRigid(legL, [shinL]);
+  mergeRigid(legR, [shinR]);
+  const keepShirt = (mesh: THREE.Mesh) => style === 'dealer_face' && mesh.material === shirt;
+  bakeVertexColored(headGroup, keepShirt);
+  bakeVertexColored(handL);
+  bakeVertexColored(handR);
+  bakeVertexColored(foreL);
+  bakeVertexColored(foreR);
+  bakeVertexColored(armL, (mesh) => mesh.parent !== armL || keepShirt(mesh));
+  bakeVertexColored(armR, (mesh) => mesh.parent !== armR || keepShirt(mesh));
+  bakeVertexColored(shinL);
+  bakeVertexColored(shinR);
+  bakeVertexColored(legL, (mesh) => mesh.parent !== legL);
+  bakeVertexColored(legR, (mesh) => mesh.parent !== legR);
+  const mergedBits = mergeBodyBits(g, bodyBits);
+  bodyBits.length = 0;
+  bodyBits.push(...mergedBits);
+  bakeVertexColored(g, (mesh) => mesh === torso || mesh.parent !== g || keepShirt(mesh));
+  const liveBits = g.children.filter((child) => (child as THREE.Mesh).isMesh && child !== torso);
+  for (const bit of liveBits) bit.userData.restY = bit.position.y;
+  bodyBits.length = 0;
+  bodyBits.push(...liveBits);
+  extras.length = 0;
+  extras.push(...liveBits);
   const parts: Parts = { armL, armR, foreL, foreR, legL, legR, shinL, shinR, torso, head, headGroup, hips, extras, bodyBits };
   g.userData.restArmY = 1.44;
-  mergeRigid(headGroup);
   g.userData.parts = parts;
   g.userData.style = style;
   g.userData.idle = Math.random() * 10;
   g.userData.restHeadY = headGroup.position.y;
   g.userData.restTorsoY = torso.position.y;
   g.userData.restHipY = hips.position.y;
+  g.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh) mesh.castShadow = mesh === torso || mesh === head;
+  });
   return g;
 }
 
