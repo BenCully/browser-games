@@ -115,8 +115,8 @@ export class Player {
     if (opts.skate && this.hasBoard && this.bailTimer <= 0) this.skating = !this.skating;
     if (this.skating && opts.crouch) {
       this.skating = false;
-      this.boardVx *= 0.25;
-      this.boardVz *= 0.25;
+      this.boardVx = 0;
+      this.boardVz = 0;
     }
     if (!this.hasBoard) this.skating = false;
     this.crouching = opts.crouch && this.vy <= 0.05 && !this.skating;

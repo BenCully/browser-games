@@ -69,10 +69,25 @@ function ensureVoiceGain(audio: AudioContext): GainNode {
 export function setVoiceMix(value: number): void {
   voiceMix = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1;
   if (voiceGain) {
-    if (voiceMix <= 0) voiceGain.gain.setValueAtTime(0, voiceGain.context.currentTime);
-    else voiceGain.gain.setTargetAtTime(voiceMix, voiceGain.context.currentTime, 0.02);
+    const now = voiceGain.context.currentTime;
+    voiceGain.gain.cancelScheduledValues(now);
+    if (voiceMix <= 0) voiceGain.gain.setValueAtTime(0, now);
+    else voiceGain.gain.setTargetAtTime(voiceMix, now, 0.02);
   }
-  if (activeUtterance) activeUtterance.volume = voiceMix * 0.9;
+  if (voiceMix <= 0) silenceFallback();
+  else if (activeUtterance) activeUtterance.volume = voiceMix * 0.9;
+}
+
+function silenceFallback(): void {
+  if (!activeUtterance || !('speechSynthesis' in window)) {
+    activeUtterance = null;
+    return;
+  }
+  const utterance = activeUtterance;
+  activeUtterance = null;
+  utterance.onend = null;
+  utterance.onerror = null;
+  window.speechSynthesis.cancel();
 }
 
 export function voiceMixValue(): number {
@@ -280,6 +295,10 @@ function speakFallback(text: string, profileKey: string, onEnded: () => void): n
     return durationMs;
   }
   try {
+    if (voiceMix <= 0) {
+      armSpeakTimeout(onEnded, durationMs);
+      return durationMs;
+    }
     const cancelled = window.speechSynthesis.speaking || window.speechSynthesis.pending;
     if (cancelled) window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);

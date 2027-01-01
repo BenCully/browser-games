@@ -322,6 +322,7 @@ export class Game {
 
   private closePlayOverlay(): void {
     if (['gunshop', 'bodega', 'trap', 'barber', 'encounter'].includes(this.ui.overlayKind)) this.flushShopSpeech();
+    if (this.ui.overlayKind === 'encounter') this.encounterNpc = null;
     this.input.inventoryPressed = false;
     this.clearPendingPlayInput();
     this.resume();
@@ -2208,7 +2209,8 @@ export class Game {
     const headY = py + (this.player.crouching ? 1.02 : 1.48);
     const lookLift = Math.max(0, -this.camPitch) * 2.8;
     const lookY = py + (this.player.crouching ? 0.78 : 1.28) + lookLift;
-    const height = py + 2.05 + this.camPitch * 1.15 - crouchDrop;
+    const heightPitch = Math.max(this.camPitch, 0.08);
+    const height = py + 2.05 + heightPitch * 1.15 - crouchDrop;
     const leanSide = this.leanAmt * 1.45;
 
     let cy = Math.max(py + 0.52, Math.min(height, lookY + 1.45));
@@ -2260,7 +2262,7 @@ export class Game {
         }
       }
     }
-    this.world.fadeFrom(this.camX, this.camZ, px, pz);
+    this.world.fadeFrom(this.camX, this.camY, this.camZ, px, pz);
     this.world.syncTrapBulb(this.camX, this.camY, this.camZ, px, pz);
     this.camera.up.set(0, 1, 0);
     this.camera.position.set(this.camX, this.camY, this.camZ);
@@ -2438,6 +2440,10 @@ export class Game {
     const frameDt = Math.min(0.25, this.clock.getDelta());
     this.frameDt = frameDt;
     this.input.gameplay = this.mode === 'play';
+    this.input.captureTab =
+      this.mode === 'play' ||
+      (this.mode === 'overlay' &&
+        ['inventory', 'bodega', 'trap', 'barber', 'gunshop', 'stash', 'encounter'].includes(this.ui.overlayKind));
     this.touch.sync(this.mode === 'play');
     this.input.touchPlay = this.touch.armed && this.mode === 'play';
     if (this.mode === 'play') {
@@ -2637,6 +2643,8 @@ export class Game {
         lookY: this.camera.getWorldDirection(new THREE.Vector3()).y,
         settings: { ...this.settings },
         audio: { ...this.audio.mixState(), voice: voiceMixValue() },
+        pointerLocked: this.input.pointerLocked,
+        ceilings: this.world.ceilingState(),
         trapBulb: this.world.trapBulbState(),
         speechOccluded: this.ui.speechOccluded(),
         crouching: this.player.crouching,

@@ -1100,6 +1100,7 @@ export class World {
       const fadeX = (meshes[0]!.userData.fadeX as number | undefined) ?? meshes[0]!.position.x;
       const fadeZ = (meshes[0]!.userData.fadeZ as number | undefined) ?? meshes[0]!.position.z;
       const fadeR = (meshes[0]!.userData.fadeR as number | undefined) ?? 4;
+      const solidCeiling = meshes.some((mesh) => mesh.userData.solidCeiling === true);
       const merged = mergeMeshes(meshes, (mesh) => mesh.matrixWorld);
       for (const mesh of meshes) mesh.parent?.remove(mesh);
       const emissive: THREE.Mesh[] = [];
@@ -1122,6 +1123,7 @@ export class World {
         mesh.userData.fadeZ = fadeZ;
         mesh.userData.fadeR = fadeR;
         mesh.userData.occluder = true;
+        mesh.userData.solidCeiling = solidCeiling;
         this.scene.add(mesh);
         next.push(mesh);
       }
@@ -1130,8 +1132,8 @@ export class World {
     this.occluders.push(...next);
   }
 
-  fadeFrom(camX: number, camZ: number, playerX: number, playerZ: number): void {
-    this.fadeCam = { camX, camZ, playerX, playerZ };
+  fadeFrom(camX: number, camY: number, camZ: number, playerX: number, playerZ: number): void {
+    this.fadeCam = { camX, camY, camZ, playerX, playerZ };
   }
 
   syncTrapBulb(camX: number, camY: number, camZ: number, playerX: number, playerZ: number): void {
@@ -1145,6 +1147,15 @@ export class World {
     this.trapBulb.visible = !inRoom && dist > 0.95;
   }
 
+  ceilingState(): Array<{ solid: boolean; opacity: number; transparent: boolean }> {
+    return this.occluders
+      .filter((mesh) => mesh.userData.solidCeiling === true)
+      .map((mesh) => {
+        const mat = mesh.material as THREE.Material & { opacity: number; transparent: boolean };
+        return { solid: true, opacity: mat.opacity, transparent: mat.transparent };
+      });
+  }
+
   trapBulbState(): { visible: boolean; x: number; y: number; z: number } | null {
     if (!this.trapBulb) return null;
     return {
@@ -1155,12 +1166,19 @@ export class World {
     };
   }
 
-  private fadeCam = { camX: 0, camZ: 8, playerX: 0, playerZ: 6 };
+  private fadeCam = { camX: 0, camY: 2.4, camZ: 8, playerX: 0, playerZ: 6 };
 
   private fadeOccluders(): void {
-    const { camX, camZ, playerX, playerZ } = this.fadeCam;
+    const { camX, camY, camZ, playerX, playerZ } = this.fadeCam;
     for (const mesh of this.occluders) {
       const mat = mesh.material as THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean };
+      if (mesh.userData.solidCeiling === true) {
+        if (mat.transparent || mat.opacity !== 1 || !mat.depthWrite) mat.needsUpdate = true;
+        mat.transparent = false;
+        mat.opacity = 1;
+        mat.depthWrite = true;
+        continue;
+      }
       const ox = (mesh.userData.fadeX as number | undefined) ?? mesh.position.x;
       const oz = (mesh.userData.fadeZ as number | undefined) ?? mesh.position.z;
       const dx = ox - camX;
@@ -1172,7 +1190,10 @@ export class World {
         ox < Math.max(camX, playerX) + half &&
         Math.min(camZ, playerZ) - half < oz &&
         oz < Math.max(camZ, playerZ) + half;
-      const hide = nearCam && between && Math.hypot(camX - playerX, camZ - playerZ) < 3.2;
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      const roofBottom = mesh.geometry.boundingBox?.min.y ?? Number.POSITIVE_INFINITY;
+      const underCeiling = camY < roofBottom - 0.02;
+      const hide = nearCam && between && Math.hypot(camX - playerX, camZ - playerZ) < 3.2 && !underCeiling;
       if (mat.transparent !== hide) mat.needsUpdate = true;
       mat.transparent = hide;
       mat.opacity = hide ? 0.22 : 1;
@@ -1232,6 +1253,7 @@ export class World {
     roof.userData.fadeZ = cz;
     roof.userData.fadeR = 5.2;
     roof.userData.occluder = true;
+    roof.userData.solidCeiling = true;
     this.occluders.push(roof);
 
     this.addBox(cx, 0.55, cz + 1.5, 3.4, 1.1, 0.7, this.mat(0x5a4030));
@@ -1335,6 +1357,7 @@ export class World {
     roof.userData.fadeZ = cz;
     roof.userData.fadeR = 5.2;
     roof.userData.occluder = true;
+    roof.userData.solidCeiling = true;
     this.occluders.push(roof);
 
     const counterX = east ? cx - 1.5 : cx + 1.5;

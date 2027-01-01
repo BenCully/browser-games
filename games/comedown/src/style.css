@@ -874,6 +874,46 @@ body.touch-device button.btn {
   min-height: 44px;
 }
 
+@media (max-height: 460px) {
+  .card.settings-card {
+    max-height: calc(100dvh - 0.9rem);
+    overflow: auto;
+    padding: 0.45rem 0.7rem 0.55rem;
+  }
+  .card.settings-card .logo {
+    font-size: 1.2rem !important;
+    margin-bottom: 0;
+  }
+  .card.settings-card .subtitle {
+    margin: 0.05rem 0 0.2rem;
+    font-size: 0.72rem;
+  }
+  .card.settings-card .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.85rem;
+    row-gap: 0.12rem;
+  }
+  .card.settings-card .settings-row {
+    margin: 0.12rem 0;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .card.settings-card .settings-row input[type='range'] {
+    width: 100%;
+    min-width: 0;
+  }
+  .card.settings-card .btn-row {
+    gap: 0.25rem;
+  }
+  body.touch-device .card.settings-card .btn,
+  .card.settings-card .btn {
+    min-height: 32px;
+    padding: 0.22rem 0.45rem;
+    font-size: 0.72rem;
+  }
+}
+
 @media (orientation: landscape) {
   .touch-ui {
     --touch-top: calc(176px + env(safe-area-inset-top));

@@ -26,7 +26,7 @@ npm run preview
 | Input | Action |
 |-------|--------|
 | WASD | Move |
-| Mouse | Look (move to look; click the canvas to lock pointer) |
+| Mouse | Look (drag to look; click the canvas to lock pointer) |
 | Shift | Sprint |
 | Space | Jump |
 | Alt (Option), Cmd, C, or Ctrl | Crouch / step off the skateboard |

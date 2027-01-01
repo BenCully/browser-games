@@ -25,6 +25,8 @@ export class AudioEngine {
       this.sfxGain = this.ctx.createGain();
       this.userMaster = this.ctx.createGain();
       this.master.gain.value = 0.35;
+      this.sfxGain.gain.value = this.sfxVol;
+      this.userMaster.gain.value = this.muted || this.masterVol <= 0 ? 0 : this.masterVol;
       this.master.connect(this.sfxGain);
       this.sfxGain.connect(this.userMaster);
       this.userMaster.connect(this.ctx.destination);
@@ -59,9 +61,14 @@ export class AudioEngine {
   private applyUserGains(): void {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    if (this.sfxGain) this.sfxGain.gain.setTargetAtTime(this.sfxVol, now, 0.02);
+    if (this.sfxGain) {
+      this.sfxGain.gain.cancelScheduledValues(now);
+      if (this.sfxVol <= 0) this.sfxGain.gain.setValueAtTime(0, now);
+      else this.sfxGain.gain.setTargetAtTime(this.sfxVol, now, 0.02);
+    }
     if (this.userMaster) {
-      if (this.muted) this.userMaster.gain.setValueAtTime(0, now);
+      this.userMaster.gain.cancelScheduledValues(now);
+      if (this.muted || this.masterVol <= 0) this.userMaster.gain.setValueAtTime(0, now);
       else this.userMaster.gain.setTargetAtTime(this.masterVol, now, 0.02);
     }
   }

@@ -298,20 +298,31 @@ export function clampVolume(value: unknown, fallback = 1): number {
 }
 
 function clampRange(value: unknown, min: number, max: number, fallback: number): number {
-  const n = typeof value === 'number' ? value : Number(value);
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim() !== ''
+        ? Number(value)
+        : NaN;
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, Math.round(n * 100) / 100));
 }
 
+function settingsAreMobile(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)
+  );
+}
+
 export function loadSettings(): GameSettings {
+  const mobile = settingsAreMobile();
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    const mobile =
-      typeof window !== 'undefined' &&
-      (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
     if (!raw) return defaultSettings(mobile);
-    const data = JSON.parse(raw) as Partial<GameSettings>;
-    const gfx = data.gfx === 'low' || data.gfx === 'off' ? data.gfx : 'full';
+    const data = JSON.parse(raw) as Partial<GameSettings> | null;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return defaultSettings(mobile);
+    const gfx = data.gfx === 'low' || data.gfx === 'off' || data.gfx === 'full' ? data.gfx : mobile ? 'low' : 'full';
     return {
       gfx,
       profanity: data.profanity !== false,
@@ -323,7 +334,7 @@ export function loadSettings(): GameSettings {
       muted: data.muted === true,
     };
   } catch {
-    return defaultSettings(false);
+    return defaultSettings(mobile);
   }
 }
 

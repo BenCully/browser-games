@@ -139,6 +139,7 @@ export class UI {
       ev.preventDefault();
       ev.stopPropagation();
       this.onMuteToggle?.();
+      this.muteBtn?.blur();
     });
   }
 
@@ -546,41 +547,43 @@ export class UI {
     this.card.innerHTML = `
       <p class="logo" style="font-size:2.6rem">SETTINGS</p>
       <p class="subtitle">Tape deck options</p>
-      <div class="settings-row">
-        <span>Graphics</span>
-        <div class="btn-row">
-          <button class="btn ${settings.gfx === 'full' ? '' : 'ghost'}" data-gfx="full">Full</button>
-          <button class="btn ${settings.gfx === 'low' ? '' : 'ghost'}" data-gfx="low">Low</button>
-          <button class="btn ${settings.gfx === 'off' ? '' : 'ghost'}" data-gfx="off">Off</button>
+      <div class="settings-grid">
+        <div class="settings-row">
+          <span>Graphics</span>
+          <div class="btn-row">
+            <button class="btn ${settings.gfx === 'full' ? '' : 'ghost'}" data-gfx="full">Full</button>
+            <button class="btn ${settings.gfx === 'low' ? '' : 'ghost'}" data-gfx="low">Low</button>
+            <button class="btn ${settings.gfx === 'off' ? '' : 'ghost'}" data-gfx="off">Off</button>
+          </div>
         </div>
-      </div>
-      <div class="settings-row">
-        <span>Profanity</span>
-        <button class="btn" id="btn-profanity">PROFANITY ${settings.profanity ? 'ON' : 'OFF'}</button>
-      </div>
-      <div class="settings-row">
-        <span>Mute</span>
-        <button class="btn" id="btn-mute">${settings.muted ? 'MUTED' : 'SOUND ON'}</button>
-      </div>
-      <div class="settings-row settings-slider">
-        <span>Master <strong id="master-vol-val">${pct(settings.masterVol)}</strong></span>
-        <input id="master-vol" type="range" min="0" max="1" step="0.05" value="${settings.masterVol}" />
-      </div>
-      <div class="settings-row settings-slider">
-        <span>SFX <strong id="sfx-vol-val">${pct(settings.sfxVol)}</strong></span>
-        <input id="sfx-vol" type="range" min="0" max="1" step="0.05" value="${settings.sfxVol}" />
-      </div>
-      <div class="settings-row settings-slider">
-        <span>Voice <strong id="voice-vol-val">${pct(settings.voiceVol)}</strong></span>
-        <input id="voice-vol" type="range" min="0" max="1" step="0.05" value="${settings.voiceVol}" />
-      </div>
-      <div class="settings-row settings-slider">
-        <span>Mouse look <strong id="mouse-sens-val">${settings.mouseSens.toFixed(1)}</strong></span>
-        <input id="mouse-sens" type="range" min="0.4" max="2.5" step="0.1" value="${settings.mouseSens}" />
-      </div>
-      <div class="settings-row settings-slider">
-        <span>Touch look <strong id="touch-sens-val">${settings.touchSens.toFixed(1)}</strong></span>
-        <input id="touch-sens" type="range" min="0.5" max="2" step="0.1" value="${settings.touchSens}" />
+        <div class="settings-row">
+          <span>Profanity</span>
+          <button class="btn" id="btn-profanity">PROFANITY ${settings.profanity ? 'ON' : 'OFF'}</button>
+        </div>
+        <div class="settings-row">
+          <span>Mute</span>
+          <button class="btn" id="btn-mute">${settings.muted ? 'MUTED' : 'SOUND ON'}</button>
+        </div>
+        <div class="settings-row settings-slider">
+          <span>Master <strong id="master-vol-val">${pct(settings.masterVol)}</strong></span>
+          <input id="master-vol" type="range" min="0" max="1" step="0.05" value="${settings.masterVol}" />
+        </div>
+        <div class="settings-row settings-slider">
+          <span>SFX <strong id="sfx-vol-val">${pct(settings.sfxVol)}</strong></span>
+          <input id="sfx-vol" type="range" min="0" max="1" step="0.05" value="${settings.sfxVol}" />
+        </div>
+        <div class="settings-row settings-slider">
+          <span>Voice <strong id="voice-vol-val">${pct(settings.voiceVol)}</strong></span>
+          <input id="voice-vol" type="range" min="0" max="1" step="0.05" value="${settings.voiceVol}" />
+        </div>
+        <div class="settings-row settings-slider">
+          <span>Mouse look <strong id="mouse-sens-val">${settings.mouseSens.toFixed(1)}</strong></span>
+          <input id="mouse-sens" type="range" min="0.4" max="2.5" step="0.1" value="${settings.mouseSens}" />
+        </div>
+        <div class="settings-row settings-slider">
+          <span>Touch look <strong id="touch-sens-val">${settings.touchSens.toFixed(1)}</strong></span>
+          <input id="touch-sens" type="range" min="0.5" max="2" step="0.1" value="${settings.touchSens}" />
+        </div>
       </div>
       <div class="btn-row">
         <button class="btn" id="btn-back">Back</button>
