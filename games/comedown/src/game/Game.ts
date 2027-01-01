@@ -71,6 +71,8 @@ import { Player } from './Player';
 import { clearSave, freshSave, loadSave, writeSave } from './Save';
 import { BODEGA_ITEMS, ITEMS, type ItemId } from '../data/items';
 import { AMMO_PACKS, SHOP_GUNS, WEAPONS, type SaveData, type WeaponId } from './types';
+import { compassMarks, shouldShowOnboarding, tickOnboarding, type CompassMark } from './wayfind';
+import { STASH_SPOT } from './layout';
 import { validatePlacement } from './placement';
 import { World, type Interactable } from './World';
 import { TouchControls, wantsTouch } from '../ui/Touch';
@@ -156,6 +158,12 @@ export class Game {
   private speechCurrentPriority = 0;
   private speechHeard: Array<{ who: string; line: string }> = [];
   private fading = false;
+  private foundDealer = false;
+  private madeMoney = false;
+  private hitOwlMart = false;
+  private wayfindMarks: CompassMark[] = [];
+  private wayfindMarkKey = '';
+  private wayfindAt = 0;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.canvas = canvas;
@@ -259,6 +267,7 @@ export class Game {
       if (gfxChanged) this.applyGfx(this.settings.gfx);
     };
     this.ui.onMuteToggle = () => this.toggleMute();
+    this.ui.onDismissOnboarding = () => this.dismissOnboarding();
     this.touch.onModeChange = () => {
       this.mobile = this.touch.armed;
       this.applyGfx(this.settings.gfx);
@@ -333,6 +342,9 @@ export class Game {
     this.save = freshSave();
     this.pendingLevel = false;
     this.surviveXp = 0;
+    this.foundDealer = false;
+    this.madeMoney = false;
+    this.hitOwlMart = false;
     void this.beginPlay();
   }
 
@@ -341,6 +353,9 @@ export class Game {
     this.save = loaded ?? freshSave();
     this.pendingLevel = this.save.perkPoints > 0;
     this.surviveXp = 0;
+    this.foundDealer = !!this.save.onboarding?.dealer;
+    this.madeMoney = !!this.save.onboarding?.money;
+    this.hitOwlMart = !!this.save.onboarding?.owl;
     void this.beginPlay();
   }
 
@@ -1029,6 +1044,7 @@ export class Game {
       it.mesh.visible = false;
       const amt = it.cash ?? 8;
       this.player.cash += amt;
+      this.madeMoney = true;
       this.audio.sfxPickup();
       this.ui.toastMsg(`Found $${amt}`);
       return;
@@ -1040,6 +1056,7 @@ export class Game {
       }
       const pay = this.player.scrap * SCRAP_PRICE;
       this.player.cash += pay;
+      this.madeMoney = true;
       this.ui.toastMsg(`Sold scrap for $${pay}`);
       this.player.scrap = 0;
       this.audio.sfxBuy();
@@ -1074,6 +1091,7 @@ export class Game {
       it.mesh.visible = false;
       const amt = it.cash ?? 8;
       this.player.cash += amt;
+      this.madeMoney = true;
       this.audio.sfxPickup();
       this.ui.toastMsg(`Scooped $${amt}`);
       return;
@@ -1126,6 +1144,7 @@ export class Game {
     if (clerk) this.sayNpc(clerk, 'hit');
     const take = 22 + Math.floor(Math.random() * 28);
     this.player.cash += take;
+    this.madeMoney = true;
     this.save.heat = Math.min(100, this.save.heat + 28);
     this.addXp(10);
     this.audio.sfxBuy();
@@ -1215,6 +1234,7 @@ export class Game {
   }
 
   private openDealerShop(npc: NPC): void {
+    this.foundDealer = true;
     this.encounterNpc = npc;
     this.mode = 'overlay';
     this.input.exitLock();
@@ -1288,6 +1308,7 @@ export class Game {
       const price = productSellPrice(this.charmRank());
       this.player.product -= 1;
       this.player.cash += price;
+      this.madeMoney = true;
       this.save.buyerCd = { ...(this.save.buyerCd ?? {}), [npc.name]: BUYER_DEMAND_SEC };
       this.save.heat = Math.min(100, this.save.heat + BUYER_SELL_HEAT);
       this.audio.sfxBuy();
@@ -1492,9 +1513,11 @@ export class Game {
       this.resume();
       return;
     }
+    this.hitOwlMart = true;
     if (this.save.quest === 'carry') {
       this.save.quest = 'done';
       this.player.cash += 40;
+      this.madeMoney = true;
       this.save.items.housebag = (this.save.items.housebag ?? 0) + 1;
       this.sayNpc(clerk, 'deal');
       this.ui.toastMsg('Bag dropped. +$40 and a back-room bag.');
@@ -1580,6 +1603,7 @@ export class Game {
         return;
       }
     }
+    this.foundDealer = true;
     if (greet) this.sayNpc(dealer, 'greet');
     this.mode = 'overlay';
     this.input.exitLock();
@@ -1706,6 +1730,7 @@ export class Game {
       if (win) {
         const prize = SCRATCHER_PRIZE_MIN + Math.floor(Math.random() * (SCRATCHER_PRIZE_MAX - SCRATCHER_PRIZE_MIN + 1));
         this.player.cash += prize;
+        this.madeMoney = true;
         this.ui.toastMsg(`Scratcher hit. +$${prize}. Luck sticks.`);
       } else {
         this.ui.toastMsg('Scratcher lost. Luck still sticks for a bit.');
@@ -1944,6 +1969,7 @@ export class Game {
     if (Math.random() < chance) {
       const loot = pickpocketLoot();
       this.player.cash += loot;
+      this.madeMoney = true;
       this.save.heat = Math.min(100, this.save.heat + 10);
       this.say(null, 'player_deal', 'player');
       this.sayNpc(npc, 'hit');
@@ -2067,6 +2093,7 @@ export class Game {
             this.player.product -= 1;
             const pay = productSellPrice(0) - CREW_SELL_CUT;
             this.player.cash += pay;
+            this.madeMoney = true;
             this.ui.toastMsg(`${n.name} sold a bag (+$${pay})`);
             this.addXp(CREW_SELL_XP);
           }
@@ -2556,8 +2583,51 @@ export class Game {
     this.cullDistantActors();
     this.look.render(this.time);
     this.ui.setTapeTime(this.playTime, this.mode === 'play' || this.mode === 'pause');
+    if (this.mode === 'play') this.syncWayfind();
     this.input.endFrame();
   };
+
+  private dismissOnboarding(): void {
+    this.save.onboardingDismissed = true;
+    this.persist();
+    this.ui.updateOnboarding(this.save.onboarding, false);
+  }
+
+  private syncWayfind(): void {
+    const now = this.time;
+    if (now - this.wayfindAt < 0.08 && this.wayfindAt > 0) return;
+    this.wayfindAt = now;
+    const next = tickOnboarding(this.save.onboarding ?? { dealer: false, money: false, owl: false, dawn: false }, {
+      talkedDealer: this.foundDealer,
+      cashGained: this.madeMoney,
+      openedOwlMart: this.hitOwlMart,
+      playTime: this.playTime,
+    });
+    const changed =
+      next.dealer !== this.save.onboarding.dealer ||
+      next.money !== this.save.onboarding.money ||
+      next.owl !== this.save.onboarding.owl ||
+      next.dawn !== this.save.onboarding.dawn;
+    this.save.onboarding = next;
+    if (changed) this.persist();
+    const markKey = `${(this.save.perks.stash ?? 0) > 0 ? 1 : 0}:${this.save.quest === 'carry' ? 1 : 0}`;
+    if (markKey !== this.wayfindMarkKey) {
+      this.wayfindMarkKey = markKey;
+      this.wayfindMarks = compassMarks({
+        stashOpen: (this.save.perks.stash ?? 0) > 0,
+        questCarry: this.save.quest === 'carry',
+        stash: STASH_SPOT,
+      });
+    }
+    this.ui.updateCompass(this.camYaw, this.player.x, this.player.z, this.wayfindMarks);
+    this.ui.updateOnboarding(
+      next,
+      shouldShowOnboarding({
+        dismissed: !!this.save.onboardingDismissed,
+        ticks: next,
+      }),
+    );
+  }
 
   private cullDistantActors(): void {
     if (this.portrait?.npc) return;
@@ -2681,6 +2751,11 @@ export class Game {
         level: this.save.level,
         perks: { ...this.save.perks },
         overlay: this.ui.overlayKind,
+        onboarding: { ...this.save.onboarding },
+        onboardingDismissed: !!this.save.onboardingDismissed,
+        onboardingVisible: this.ui.onboardingVisible(),
+        compassVisible: this.ui.compassVisible(),
+        heading: this.camYaw,
         highLeft: this.highLeft,
         regenLeft: this.player.regenLeft,
         speedLeft: this.speedLeft,
@@ -2818,6 +2893,9 @@ export class Game {
       },
       giveCash: (n: number) => {
         this.player.cash += n;
+      },
+      setPlayTime: (n: number) => {
+        this.playTime = Math.max(0, n);
       },
       giveProduct: (n: number) => {
         this.player.product += n;

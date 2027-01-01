@@ -1,5 +1,6 @@
 import { PERKS, type PerkId } from '../data/perks';
 import { DEFAULT_SAVE, type DealerTruth, type SaveData, type WeaponId } from './types';
+import { DEFAULT_ONBOARDING, readOnboarding } from './wayfind';
 
 const PERK_IDS = new Set(PERKS.map((p) => p.id));
 
@@ -73,6 +74,10 @@ export function loadSave(): SaveData | null {
         : [],
       scrapGone: readNumberMap(data.scrapGone),
       buyerCd: readNumberMap(data.buyerCd),
+      onboarding: data.onboarding ? readOnboarding(data.onboarding) : { ...DEFAULT_ONBOARDING },
+      // Saves from before the first-night checklist must not nag returning players.
+      onboardingDismissed:
+        typeof data.onboardingDismissed === 'boolean' ? data.onboardingDismissed : data.onboarding ? false : true,
     };
   } catch {
     return null;

@@ -1040,6 +1040,236 @@ body.touch-device button.btn {
   }
 }
 
+.compass {
+  display: none;
+  position: absolute;
+  top: calc(2.45rem + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, 62vw);
+  height: 34px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.compass.visible {
+  display: block;
+}
+
+.compass-window {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(255, 200, 120, 0.28);
+  background: rgba(8, 10, 14, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.compass-caret {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #ffb347;
+  transform: translateX(-50%);
+}
+
+.compass-card,
+.compass-mark {
+  position: absolute;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: #f2f2f2;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+
+.compass-card {
+  top: 3px;
+  color: #ffd7a1;
+  font-weight: 600;
+}
+
+.compass-mark {
+  top: 17px;
+}
+
+.compass-mark.shop {
+  color: #9ad7ff;
+}
+
+.compass-mark.stash {
+  color: #7dffb3;
+}
+
+.compass-mark.quest {
+  color: #ff8c42;
+}
+
+.compass-mark.edge {
+  opacity: 0.55;
+}
+
+.night-check {
+  display: none;
+  position: absolute;
+  top: calc(8.6rem + env(safe-area-inset-top));
+  left: calc(1.25rem + env(safe-area-inset-left));
+  width: min(220px, 42vw);
+  padding: 0.45rem 0.55rem 0.5rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.night-check.visible {
+  display: block;
+}
+
+.night-check-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: var(--sodium);
+  margin-bottom: 0.28rem;
+}
+
+.night-check-x {
+  pointer-events: auto;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.night-check ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.night-check li {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.night-check li::before {
+  content: "☐ ";
+  color: var(--muted);
+}
+
+.night-check li.done {
+  color: var(--cash);
+  text-decoration: line-through;
+}
+
+.night-check li.done::before {
+  content: "☑ ";
+  color: var(--cash);
+}
+
+body.touch-device .compass {
+  top: calc(108px + env(safe-area-inset-top));
+  width: min(280px, 72vw);
+  height: 28px;
+}
+
+body.touch-device .compass-card,
+body.touch-device .compass-mark {
+  font-size: 0.52rem;
+}
+
+body.touch-device .compass-card {
+  top: 2px;
+}
+
+body.touch-device .compass-mark {
+  top: 14px;
+}
+
+body.touch-device .night-check {
+  top: calc(292px + env(safe-area-inset-top));
+  left: calc(8px + env(safe-area-inset-left));
+  width: min(168px, 46vw);
+  padding: 0.2rem 0.32rem 0.28rem;
+}
+
+body.touch-device .night-check-x {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+body.touch-device .night-check li,
+body.touch-device .night-check-head {
+  font-size: 0.52rem;
+}
+
+body.touch-device .speech {
+  top: calc(142px + env(safe-area-inset-top));
+}
+
+body.touch-device .toast {
+  top: calc(196px + env(safe-area-inset-top));
+}
+
+body.touch-device .heat-banner {
+  top: calc(188px + env(safe-area-inset-top));
+}
+
+body.touch-device .touch-ui {
+  --touch-top: calc(248px + env(safe-area-inset-top));
+}
+
+@media (orientation: landscape) {
+  body.touch-device .hud-top {
+    max-height: 68px;
+  }
+  body.touch-device .compass {
+    top: calc(90px + env(safe-area-inset-top));
+    width: min(320px, 48vw);
+  }
+  body.touch-device .night-check {
+    top: calc(118px + env(safe-area-inset-top));
+    left: auto;
+    right: calc(8px + env(safe-area-inset-right));
+    width: min(156px, 28vw);
+  }
+  body.touch-device .speech {
+    top: calc(122px + env(safe-area-inset-top));
+    right: calc(172px + env(safe-area-inset-right));
+  }
+  body.touch-device .touch-ui {
+    --touch-top: calc(176px + env(safe-area-inset-top));
+  }
+  body.touch-device .toast {
+    top: calc(176px + env(safe-area-inset-top));
+  }
+  body.touch-device .heat-banner {
+    top: calc(154px + env(safe-area-inset-top));
+  }
+}
+
+@media (min-width: 760px) and (min-height: 521px) {
+  body.touch-device .touch-ui {
+    --touch-top: calc(188px + env(safe-area-inset-top));
+  }
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
   .touch-ui {
     --touch-top: calc(176px + env(safe-area-inset-top));
