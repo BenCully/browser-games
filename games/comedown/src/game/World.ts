@@ -63,6 +63,7 @@ export class World {
   private dropSeq = 0;
   private moon: THREE.DirectionalLight | null = null;
   private extraLights: THREE.PointLight[] = [];
+  private shopLights: THREE.PointLight[] = [];
   private matCache = new Map<string, THREE.MeshStandardMaterial>();
   stashMarker: THREE.Object3D | null = null;
   train: THREE.Group | null = null;
@@ -348,15 +349,15 @@ export class World {
           n = (n * 1103515245 + 12345) >>> 0;
           const roll = n % 10;
           const mat = roll < 3 ? lit : roll < 7 ? dark : boarded;
+          const along = -face.span / 2 + 1.1 + c * ((face.span - 1.6) / Math.max(1, cols - 1 || 1));
+          const y = 1.6 + r * 2.2;
+          if (y > h - 0.8) continue;
           const win = new THREE.Mesh(this.windowPlane, mat);
           win.userData.fadeX = x;
           win.userData.fadeZ = z;
           win.userData.fadeR = Math.max(w, d) * 0.55;
           win.userData.occluder = true;
           this.occluders.push(win);
-          const along = -face.span / 2 + 1.1 + c * ((face.span - 1.6) / Math.max(1, cols - 1 || 1));
-          const y = 1.6 + r * 2.2;
-          if (y > h - 0.8) continue;
           if (face.nz !== 0) {
             win.position.set(x + along, y, z + face.nz * (d / 2 + 0.02));
             if (face.nz < 0) win.rotation.y = Math.PI;
@@ -1034,10 +1035,9 @@ export class World {
       sl.light.intensity = on ? sl.base : 0;
     });
     this.extraLights.forEach((light, i) => {
-      // Keep shop fill lights; drop decorative extras on the cheap modes.
-      const shopFill = i >= this.extraLights.length - 4;
-      light.visible = mode === 'full' || shopFill || (mode === 'low' && i === 0);
+      light.visible = mode === 'full' || (mode === 'low' && i === 0);
     });
+    for (const light of this.shopLights) light.visible = true;
   }
 
   private isProtected(obj: THREE.Object3D): boolean {
@@ -1077,7 +1077,6 @@ export class World {
       for (const mesh of list) mesh.parent?.remove(mesh);
       for (const mesh of merged) {
         mesh.userData.batched = true;
-        mesh.castShadow = false;
         mesh.receiveShadow = true;
         this.scene.add(mesh);
       }
@@ -1237,7 +1236,7 @@ export class World {
     const lamp = new THREE.PointLight(0xffc090, 5, 10, 2);
     lamp.position.set(cx, 2.8, cz);
     this.scene.add(lamp);
-    this.extraLights.push(lamp);
+    this.shopLights.push(lamp);
     this.interactables.push({ id: 'gunshop', kind: 'gunshop', mesh: sign, x: cx, z: cz + 0.6 });
     this.buildings.push({ minX: 12.2, maxX: 20.8, minZ: 19.8, maxZ: 27.2, minY: 0, maxY: 3.6 });
   }
@@ -1369,7 +1368,7 @@ export class World {
     const lamp = new THREE.PointLight(spec.accent, 4.5, 9, 2);
     lamp.position.set(cx, 2.7, cz);
     this.scene.add(lamp);
-    this.extraLights.push(lamp);
+    this.shopLights.push(lamp);
 
     this.interiors.push({ minX: cx - 3.7, maxX: cx + 3.7, minZ: cz - 4.2, maxZ: cz + 4.2 });
     this.buildings.push({ minX: cx - 3.7, maxX: cx + 3.7, minZ: cz - 4.2, maxZ: cz + 4.2, minY: 0, maxY: 3.6 });
@@ -1418,6 +1417,7 @@ export class World {
 
   update(dt: number, time: number, playerX = PLAYER_SPAWN.x, playerZ = PLAYER_SPAWN.z, sprinting = false): void {
     for (const sl of this.lights) {
+      if (!sl.light.visible) continue;
       const n = Math.sin(time * 7 + sl.flicker) * Math.sin(time * 13.7 + sl.flicker * 2);
       const dip = n > 0.82 ? 0.25 : 1;
       sl.light.intensity = sl.base * dip * (0.92 + 0.08 * Math.sin(time * 3 + sl.flicker));

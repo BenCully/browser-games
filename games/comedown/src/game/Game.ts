@@ -76,8 +76,14 @@ export class Game {
   private scratchCd = 0;
   private saveWarned = false;
   private simAcc = 0;
-  private playWallStart = 0;
   private readonly simDt = 1 / 60;
+  private prevPlayerX = 0;
+  private prevPlayerY = 0;
+  private prevPlayerZ = 0;
+  private prevPlayerYaw = 0;
+  private renderX = 0;
+  private renderY = 0;
+  private renderZ = 0;
   private pendingJump = false;
   private pendingSkate = false;
   private pendingInteract = false;
@@ -115,7 +121,6 @@ export class Game {
     this.look.applyToon(this.scene);
     this.world.life.rebindWind();
     this.bindUi();
-    this.resize();
     window.addEventListener('resize', () => this.resize());
     const unlockOnce = () => {
       void this.unlockMedia().then(() => {
@@ -183,6 +188,7 @@ export class Game {
     };
     this.touch.onModeChange = () => {
       this.mobile = this.touch.armed;
+      this.applyGfx(this.settings.gfx);
       if (this.mode === 'play') this.captureLook();
     };
   }
@@ -215,7 +221,8 @@ export class Game {
     this.mode = 'play';
     this.clock.getDelta();
     this.simAcc = 0;
-    this.playWallStart = performance.now();
+    this.capturePose();
+    this.presentPose(1);
     this.syncWorldAudio();
     this.ui.hideOverlay();
     this.ui.showHud(true);
@@ -374,6 +381,7 @@ export class Game {
   private pause(): void {
     if (this.mode !== 'play') return;
     this.mode = 'pause';
+    this.simAcc = 0;
     this.syncWorldAudio();
     this.input.exitLock();
     this.persist();
@@ -386,6 +394,7 @@ export class Game {
       return;
     }
     this.mode = 'play';
+    this.simAcc = 0;
     this.syncWorldAudio();
     this.ui.hideOverlay();
     this.captureLook();
@@ -528,7 +537,9 @@ export class Game {
   }
 
   private die(reason: string): void {
+    if (this.mode === 'dead') return;
     this.mode = 'dead';
+    this.simAcc = 0;
     this.syncWorldAudio();
     this.pendingLevel = false;
     this.input.exitLock();
@@ -1731,6 +1742,9 @@ export class Game {
       return;
     }
     const dist = 5.8;
+    const px = this.mode === 'play' ? this.renderX : this.player.x;
+    const py = this.mode === 'play' ? this.renderY : this.player.y;
+    const pz = this.mode === 'play' ? this.renderZ : this.player.z;
     const crouchTarget = this.player.crouching ? 0.42 : 0;
     this.crouchDrop += (crouchTarget - this.crouchDrop) * (1 - Math.exp(-10 * this.frameDt));
     const crouchDrop = this.crouchDrop;
@@ -1738,34 +1752,34 @@ export class Game {
     this.leanAmt += (lean - this.leanAmt) * (1 - Math.exp(-12 * this.frameDt));
     const sideX = Math.cos(this.camYaw);
     const sideZ = -Math.sin(this.camYaw);
-    const headY = this.player.y + (this.player.crouching ? 1.02 : 1.48);
-    const lookY = this.player.y + (this.player.crouching ? 0.78 : 1.28);
-    const height = this.player.y + 2.05 + this.camPitch * 1.15 - crouchDrop;
+    const headY = py + (this.player.crouching ? 1.02 : 1.48);
+    const lookY = py + (this.player.crouching ? 0.78 : 1.28);
+    const height = py + 2.05 + this.camPitch * 1.15 - crouchDrop;
     const leanSide = this.leanAmt * 1.45;
 
     const cy = Math.min(height, lookY + 1.45);
     const hit = cameraSphere(
-      this.player.x,
+      px,
       headY,
-      this.player.z,
-      this.player.x - Math.sin(this.camYaw) * dist + sideX * leanSide,
+      pz,
+      px - Math.sin(this.camYaw) * dist + sideX * leanSide,
       cy,
-      this.player.z - Math.cos(this.camYaw) * dist + sideZ * leanSide,
+      pz - Math.cos(this.camYaw) * dist + sideZ * leanSide,
       0.28,
       this.world.colliders,
     );
     const targetBoom = Math.max(0.45, hit * dist - 0.18);
     const boomRate = targetBoom < this.camBoom ? 16 : 8;
     this.camBoom += (targetBoom - this.camBoom) * (1 - Math.exp(-boomRate * this.frameDt));
-    let cx = this.player.x - Math.sin(this.camYaw) * this.camBoom + sideX * leanSide;
-    let cz = this.player.z - Math.cos(this.camYaw) * this.camBoom + sideZ * leanSide;
+    let cx = px - Math.sin(this.camYaw) * this.camBoom + sideX * leanSide;
+    let cz = pz - Math.cos(this.camYaw) * this.camBoom + sideZ * leanSide;
     if (cameraInside(cx, cy, cz, this.world.colliders)) {
       this.camBoom = Math.max(0.45, this.camBoom * 0.82);
-      cx = this.player.x - Math.sin(this.camYaw) * this.camBoom + sideX * leanSide;
-      cz = this.player.z - Math.cos(this.camYaw) * this.camBoom + sideZ * leanSide;
+      cx = px - Math.sin(this.camYaw) * this.camBoom + sideX * leanSide;
+      cz = pz - Math.cos(this.camYaw) * this.camBoom + sideZ * leanSide;
     }
     for (const room of this.world.interiors) {
-      if (this.player.x > room.minX && this.player.x < room.maxX && this.player.z > room.minZ && this.player.z < room.maxZ) {
+      if (px > room.minX && px < room.maxX && pz > room.minZ && pz < room.maxZ) {
         cx = Math.max(room.minX + 0.2, Math.min(room.maxX - 0.2, cx));
         cz = Math.max(room.minZ + 0.2, Math.min(room.maxZ - 0.2, cz));
       }
@@ -1776,9 +1790,9 @@ export class Game {
     this.camZ += (cz - this.camZ) * follow;
     if (cameraInside(this.camX, this.camY, this.camZ, this.world.colliders)) {
       for (let step = 0.2; step <= 1; step += 0.2) {
-        const tx = this.player.x + (this.camX - this.player.x) * (1 - step);
-        const ty = this.player.y + 1.4 + (this.camY - this.player.y - 1.4) * (1 - step);
-        const tz = this.player.z + (this.camZ - this.player.z) * (1 - step);
+        const tx = px + (this.camX - px) * (1 - step);
+        const ty = py + 1.4 + (this.camY - py - 1.4) * (1 - step);
+        const tz = pz + (this.camZ - pz) * (1 - step);
         if (!cameraInside(tx, ty, tz, this.world.colliders)) {
           this.camX = tx;
           this.camY = ty;
@@ -1787,13 +1801,13 @@ export class Game {
         }
       }
     }
-    this.world.fadeFrom(this.camX, this.camZ, this.player.x, this.player.z);
+    this.world.fadeFrom(this.camX, this.camZ, px, pz);
     this.camera.up.set(0, 1, 0);
     this.camera.position.set(this.camX, this.camY, this.camZ);
     this.camera.lookAt(
-      this.player.x + sideX * this.leanAmt * 0.95,
+      px + sideX * this.leanAmt * 0.95,
       lookY,
-      this.player.z + sideZ * this.leanAmt * 0.95,
+      pz + sideZ * this.leanAmt * 0.95,
     );
     if (Math.abs(this.leanAmt) > 0.001) this.camera.rotateZ(-this.leanAmt * 0.32);
   }
@@ -1813,7 +1827,7 @@ export class Game {
     const h = window.innerHeight;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    const offScale = this.settings.gfx === 'off' ? 0.58 : 1;
+    const offScale = this.look.mode === 'off' ? 0.58 : 1;
     this.renderer.setSize(Math.max(2, Math.floor(w * offScale)), Math.max(2, Math.floor(h * offScale)), false);
     this.look.resize(w, h);
   }
@@ -2005,14 +2019,20 @@ export class Game {
         this.camPitch = Math.max(0.08, Math.min(0.7, this.camPitch + mouse.dy * 0.002));
         this.simAcc += frameDt;
         let steps = 0;
-        const warming = performance.now() - this.playWallStart < 2000;
-        const maxSteps = warming ? 1 : 15;
-        while (this.simAcc >= this.simDt && steps < maxSteps) {
+        const maxSteps = 15;
+        while (
+          this.simAcc >= this.simDt &&
+          steps < maxSteps &&
+          this.mode === 'play' &&
+          !this.pendingLevel
+        ) {
+          this.capturePose();
           this.simulatePlay(this.simDt, steps === 0);
           this.simAcc -= this.simDt;
           steps += 1;
         }
-        if (steps === maxSteps) this.simAcc = 0;
+        if (steps === maxSteps || this.mode !== 'play' || this.pendingLevel) this.simAcc = 0;
+        this.presentPose(this.simDt > 0 ? this.simAcc / this.simDt : 0);
         if (steps === 0) {
           this.world.life.updateWind(this.time);
         }
@@ -2079,17 +2099,62 @@ export class Game {
   private cullDistantActors(): void {
     if (this.portrait?.npc) return;
     // Keep distant fogged actors from inflating draw calls.
-    const maxDist = 32;
+    const maxDist = 58;
     for (const n of this.npcs) {
-      if (!n.mesh.visible) continue;
       const dist = Math.hypot(n.x - this.camera.position.x, n.z - this.camera.position.z);
-      if (dist > maxDist) n.mesh.visible = false;
+      const alive = n.state !== 'down' || n.downTimer > 0;
+      n.mesh.visible = alive && dist <= maxDist;
     }
     for (const it of this.world.interactables) {
       if (it.taken || it.kind === 'stash') continue;
       if (it.kind === 'scrap' || it.kind === 'weapon' || it.kind === 'cash' || it.kind === 'skate' || it.kind === 'drop') {
         const dist = Math.hypot(it.x - this.camera.position.x, it.z - this.camera.position.z);
         it.mesh.visible = dist <= maxDist + 6;
+      }
+    }
+  }
+
+  private capturePose(): void {
+    this.prevPlayerX = this.player.x;
+    this.prevPlayerY = this.player.y;
+    this.prevPlayerZ = this.player.z;
+    this.prevPlayerYaw = this.player.yaw;
+    for (const n of this.npcs) {
+      n.mesh.userData.prevX = n.x;
+      n.mesh.userData.prevY = n.y;
+      n.mesh.userData.prevZ = n.z;
+      n.mesh.userData.prevYaw = n.yaw;
+    }
+  }
+
+  private presentPose(alpha: number): void {
+    const t = Math.max(0, Math.min(1, alpha));
+    const x = this.prevPlayerX + (this.player.x - this.prevPlayerX) * t;
+    const y = this.prevPlayerY + (this.player.y - this.prevPlayerY) * t;
+    const z = this.prevPlayerZ + (this.player.z - this.prevPlayerZ) * t;
+    let yawDelta = this.player.yaw - this.prevPlayerYaw;
+    while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
+    while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
+    this.player.mesh.position.set(x, y, z);
+    this.player.mesh.rotation.y = this.prevPlayerYaw + yawDelta * t;
+    this.renderX = x;
+    this.renderY = y;
+    this.renderZ = z;
+    for (const n of this.npcs) {
+      const px = (n.mesh.userData.prevX as number | undefined) ?? n.x;
+      const py = (n.mesh.userData.prevY as number | undefined) ?? n.y;
+      const pz = (n.mesh.userData.prevZ as number | undefined) ?? n.z;
+      const pyaw = (n.mesh.userData.prevYaw as number | undefined) ?? n.yaw;
+      let dyaw = n.yaw - pyaw;
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      const nx = px + (n.x - px) * t;
+      const ny = py + (n.y - py) * t;
+      const nz = pz + (n.z - pz) * t;
+      if (n.state === 'down') n.mesh.position.set(nx, ny + 0.28, nz);
+      else {
+        n.mesh.position.set(nx, ny, nz);
+        n.mesh.rotation.y = pyaw + dyaw * t;
       }
     }
   }

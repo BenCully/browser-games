@@ -34,7 +34,7 @@ export function mergeMeshes(
   for (const mesh of meshes) {
     if (Array.isArray(mesh.material)) continue;
     const geo = prepareGeometry(mesh.geometry, matrixFor(mesh));
-    const key = `${mesh.material.uuid}|${attributeKey(geo)}`;
+    const key = `${mesh.material.uuid}|${attributeKey(geo)}|${mesh.castShadow ? 1 : 0}`;
     const bucket = buckets.get(key) ?? {
       material: mesh.material,
       geos: [],
@@ -99,52 +99,82 @@ export function bakeMeshesVertexColored(meshes: THREE.Mesh[], matrixFor: (mesh: 
   return baked;
 }
 
+const bakedGeoCache = new Map<string, THREE.BufferGeometry>();
+const bakedMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  vertexColors: true,
+  roughness: 0.7,
+  metalness: 0.05,
+});
+bakedMaterial.userData.shared = true;
+
+function prepareIndexed(source: THREE.BufferGeometry, matrix: THREE.Matrix4): THREE.BufferGeometry {
+  const geo = source.clone();
+  geo.applyMatrix4(matrix);
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  if (!geo.attributes.uv) {
+    const count = geo.attributes.position.count;
+    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+  }
+  if (!geo.index) {
+    const count = geo.attributes.position.count;
+    const index = count > 65535 ? new Uint32Array(count) : new Uint16Array(count);
+    for (let i = 0; i < count; i++) index[i] = i;
+    geo.setIndex(new THREE.BufferAttribute(index, 1));
+  }
+  return geo;
+}
+
 export function bakeVertexColored(
   group: THREE.Object3D,
   skipMesh: (mesh: THREE.Mesh) => boolean = () => false,
-): void {
+  cacheKey?: string,
+): THREE.Mesh | null {
   const meshes: THREE.Mesh[] = [];
   group.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material) || skipMesh(mesh)) return;
     meshes.push(mesh);
   });
-  if (meshes.length < 2) return;
+  if (meshes.length < 2) return null;
 
-  group.updateMatrixWorld(true);
-  const inverse = new THREE.Matrix4().copy(group.matrixWorld).invert();
-  const geos: THREE.BufferGeometry[] = [];
-  for (const mesh of meshes) {
-    mesh.updateMatrixWorld(true);
-    const local = new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
-    const geo = prepareGeometry(mesh.geometry, local);
-    const color = (mesh.material as THREE.MeshStandardMaterial).color ?? new THREE.Color(0xffffff);
-    const count = geo.attributes.position.count;
-    const colors = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      colors[i * 3] = color.r;
-      colors[i * 3 + 1] = color.g;
-      colors[i * 3 + 2] = color.b;
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geos.push(geo);
-  }
-  const merged = mergeGeometries(geos, false);
+  const cached = cacheKey ? bakedGeoCache.get(cacheKey) : undefined;
+  let merged = cached ?? null;
   if (!merged) {
+    group.updateMatrixWorld(true);
+    const inverse = new THREE.Matrix4().copy(group.matrixWorld).invert();
+    const geos: THREE.BufferGeometry[] = [];
+    for (const mesh of meshes) {
+      mesh.updateMatrixWorld(true);
+      const local = new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
+      const geo = prepareIndexed(mesh.geometry, local);
+      const color = (mesh.material as THREE.MeshStandardMaterial).color ?? new THREE.Color(0xffffff);
+      const count = geo.attributes.position.count;
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        colors[i * 3] = color.r;
+        colors[i * 3 + 1] = color.g;
+        colors[i * 3 + 2] = color.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geos.push(geo);
+    }
+    merged = mergeGeometries(geos, false);
+    if (!merged) return null;
     for (const geo of geos) geo.dispose();
-    return;
+    if (cacheKey) {
+      merged.userData.shared = true;
+      bakedGeoCache.set(cacheKey, merged);
+    }
   }
-  for (const geo of geos) geo.dispose();
-  for (const mesh of meshes) mesh.parent?.remove(mesh);
-  const material = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    vertexColors: true,
-    roughness: 0.7,
-    metalness: 0.05,
-  });
-  const baked = new THREE.Mesh(merged, material);
+  for (const mesh of meshes) {
+    mesh.parent?.remove(mesh);
+    if (!mesh.geometry.userData.shared) mesh.geometry.dispose();
+  }
+  const baked = new THREE.Mesh(merged, bakedMaterial);
   baked.castShadow = false;
   group.add(baked);
+  return baked;
 }
 
 export function mergeRigidChildren(group: THREE.Object3D, skip: Set<THREE.Object3D> = new Set()): void {
