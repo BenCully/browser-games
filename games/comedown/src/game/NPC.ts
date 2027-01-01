@@ -212,6 +212,22 @@ export class NPC {
     this.state = 'wander';
   }
 
+  private beginFleeDetour(playerX: number, playerZ: number, bounds: { min: number; max: number }): void {
+    const side = this.navSide;
+    let px = -(this.z - playerZ);
+    let pz = this.x - playerX;
+    const plen = Math.hypot(px, pz) || 1;
+    px /= plen;
+    pz /= plen;
+    this.targetX = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.x + px * side * 4));
+    this.targetZ = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.z + pz * side * 4));
+    if (Math.hypot(this.targetX - this.x, this.targetZ - this.z) < 0.6) {
+      this.targetX = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.x - pz * side * 4));
+      this.targetZ = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.z + px * side * 4));
+    }
+    this.fleeDetourT = 1.4;
+  }
+
   private staysNearPost(): boolean {
     return (
       this.role === 'clerk' ||
@@ -341,6 +357,11 @@ export class NPC {
       } else {
         tx = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.x + (this.x - playerX)));
         tz = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.z + (this.z - playerZ)));
+        if (Math.hypot(tx - this.x, tz - this.z) < 0.45) {
+          this.beginFleeDetour(playerX, playerZ, bounds);
+          tx = this.targetX;
+          tz = this.targetZ;
+        }
       }
       spd = 4.2;
     } else if (this.state === 'work') {
@@ -396,7 +417,11 @@ export class NPC {
     this.navWindowT += dt;
     if (this.navWindowT >= 0.5) {
       const net = Math.hypot(this.x - this.navLastX, this.z - this.navLastZ);
-      if (moving && net < 0.35) {
+      const trying =
+        moving ||
+        ((this.state === 'flee' || this.state === 'chase' || this.state === 'fight') &&
+          Math.hypot(tx - this.x, tz - this.z) > 0.05);
+      if (trying && net < 0.35) {
         this.navStuckT += this.navWindowT;
         if (this.navStuckT > 0.55) {
           this.navSide *= -1;
@@ -405,17 +430,7 @@ export class NPC {
           if (this.navStuckFlips >= 3) {
             this.navStuckFlips = 0;
             if (this.state === 'wander' || this.state === 'idle') this.pickWander(bounds, colliders);
-            else if (this.state === 'flee') {
-              const side = this.navSide;
-              let px = -(this.z - playerZ);
-              let pz = this.x - playerX;
-              const plen = Math.hypot(px, pz) || 1;
-              px /= plen;
-              pz /= plen;
-              this.targetX = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.x + px * side * 4));
-              this.targetZ = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.z + pz * side * 4));
-              this.fleeDetourT = 1.4;
-            }
+            else if (this.state === 'flee') this.beginFleeDetour(playerX, playerZ, bounds);
           }
         }
       } else if (net >= 0.35) {
