@@ -1,6 +1,6 @@
 import { PERKS, PERK_LANE_LABEL, type PerkDef, type PerkId } from '../data/perks';
 import { xpForLevel } from '../data/perks';
-import type { GameSettings, GfxMode } from '../game/Look';
+import { clampMouseSens, clampTouchSens, clampVolume, defaultSettings, type GameSettings, type GfxMode } from '../game/Look';
 
 export type OverlayKind =
   | 'title'
@@ -75,12 +75,15 @@ export class UI {
   onInventory: ((choice: string) => void) | null = null;
   onShowSettings: (() => void) | null = null;
   onSettingsChange: ((settings: GameSettings) => void) | null = null;
+  onMuteToggle: (() => void) | null = null;
   private tape: HTMLElement | null = null;
   private tapeTimeEl: HTMLElement | null = null;
+  private muteBtn: HTMLButtonElement | null = null;
   private lastTapeSec = -1;
   private lastTapeVisible = false;
   private settingsFromPause = false;
-  private settingsState: GameSettings = { gfx: 'full', profanity: true, touchSens: 1 };
+  private settingsState: GameSettings = defaultSettings();
+  private speechHeld = false;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -105,6 +108,7 @@ export class UI {
         <div class="crosshair"></div>
         <div class="prompt" id="prompt"></div>
         <div class="heat-banner" id="heat">WANTED</div>
+        <button type="button" class="hud-mute" id="hud-mute" aria-label="Mute audio">SND</button>
       </div>
       <div class="speech" id="speech"><div class="who" id="speech-who"></div><div class="line" id="speech-line"></div></div>
       <div class="toast" id="toast"></div>
@@ -130,6 +134,13 @@ export class UI {
     this.meta = root.querySelector('#meta')!;
     this.tape = root.querySelector('#tape')!;
     this.tapeTimeEl = root.querySelector('#tape-time');
+    this.muteBtn = root.querySelector('#hud-mute');
+    this.muteBtn?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.onMuteToggle?.();
+      this.muteBtn?.blur();
+    });
   }
 
   setTapeTime(seconds: number, visible: boolean): void {
@@ -147,6 +158,14 @@ export class UI {
 
   showHud(on: boolean): void {
     this.hud.classList.toggle('visible', on);
+  }
+
+  setMuted(muted: boolean): void {
+    if (!this.muteBtn) return;
+    this.muteBtn.textContent = muted ? 'MUTE' : 'SND';
+    this.muteBtn.classList.toggle('muted', muted);
+    this.muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    this.muteBtn.setAttribute('aria-label', muted ? 'Unmute audio' : 'Mute audio');
   }
 
   setLowHp(on: boolean): void {
@@ -192,6 +211,7 @@ export class UI {
     whoEl.textContent = who;
     lineEl.textContent = line;
     this.speech.classList.add('visible');
+    this.syncSpeechHold();
     window.clearTimeout((this.speech as HTMLElement & { _t?: number })._t);
     (this.speech as HTMLElement & { _t?: number })._t = window.setTimeout(() => {
       this.speech.classList.remove('visible');
@@ -201,10 +221,25 @@ export class UI {
   hideSpeech(): void {
     window.clearTimeout((this.speech as HTMLElement & { _t?: number })._t);
     this.speech.classList.remove('visible');
+    this.syncSpeechHold();
   }
 
   speechVisible(): boolean {
-    return this.speech.classList.contains('visible');
+    return this.speech.classList.contains('visible') && !this.speechHeld;
+  }
+
+  speechOccluded(): boolean {
+    return this.speechHeld && this.speech.classList.contains('visible');
+  }
+
+  private setModalOpen(on: boolean): void {
+    this.root.classList.toggle('modal-open', on);
+    this.speechHeld = on;
+    this.syncSpeechHold();
+  }
+
+  private syncSpeechHold(): void {
+    this.speech.classList.toggle('held', this.speechHeld);
   }
 
   speechText(): { who: string; line: string } {
@@ -249,11 +284,19 @@ export class UI {
   hideOverlay(): void {
     this.overlay.classList.remove('visible');
     this.overlayKind = 'none';
+    this.card.classList.remove('settings-card');
+    this.setModalOpen(false);
+  }
+
+  private revealOverlay(kind: OverlayKind): void {
+    this.overlayKind = kind;
+    this.overlay.classList.add('visible');
+    if (kind !== 'settings') this.card.classList.remove('settings-card');
+    this.setModalOpen(true);
   }
 
   showTitle(hasSave: boolean): void {
-    this.overlayKind = 'title';
-    this.overlay.classList.add('visible');
+    this.revealOverlay('title');
     this.card.innerHTML = `
       <p class="logo">COMEDOWN</p>
       <p class="subtitle">O Block After Dark</p>
@@ -272,8 +315,7 @@ export class UI {
   }
 
   showControls(fromPause: boolean): void {
-    this.overlayKind = 'controls';
-    this.overlay.classList.add('visible');
+    this.revealOverlay('controls');
     this.card.innerHTML = `
       <p class="logo" style="font-size:2.6rem">CONTROLS</p>
       <p class="subtitle">Don't get cute. Get moving.</p>
@@ -282,7 +324,7 @@ export class UI {
         <li><span>Look</span><kbd>Mouse</kbd></li>
         <li><span>Sprint</span><kbd>Shift</kbd></li>
         <li><span>Jump</span><kbd>Space</kbd></li>
-        <li><span>Crouch</span><kbd>Alt / Option / Cmd / C / Ctrl</kbd></li>
+        <li><span>Crouch / step off board</span><kbd>Alt / Option / Cmd / C / Ctrl</kbd></li>
         <li><span>Lean left / right</span><kbd>Q / E</kbd></li>
         <li><span>Interact / talk / loot / stash</span><kbd>F</kbd></li>
         <li><span>Attack</span><kbd>Click</kbd></li>
@@ -290,10 +332,11 @@ export class UI {
         <li><span>Use product</span><kbd>X</kbd></li>
         <li><span>Recruit / crew orders</span><kbd>R</kbd></li>
         <li><span>Skateboard</span><kbd>B</kbd></li>
-        <li><span>Inventory</span><kbd>I / Tab</kbd></li>
-        <li><span>Pause</span><kbd>Esc</kbd></li>
+        <li><span>Inventory / close overlay</span><kbd>I / Tab</kbd></li>
+        <li><span>Mute</span><kbd>M</kbd></li>
+        <li><span>Pause / back</span><kbd>Esc</kbd></li>
         <li><span>Mobile</span><kbd>Stick, right-side look, ACTION / HIT / JUMP / RUN</kbd></li>
-        <li><span>Mobile extras</span><kbd>MORE: bag, use, crew, lift, crouch, lean, pause</kbd></li>
+        <li><span>Mobile extras</span><kbd>MORE: bag, use, crew, lift, mute, pause</kbd></li>
       </ul>
       <div class="btn-row">
         <button class="btn" id="btn-back">${fromPause ? 'Back' : 'Back to Title'}</button>
@@ -303,8 +346,7 @@ export class UI {
   }
 
   showPause(): void {
-    this.overlayKind = 'pause';
-    this.overlay.classList.add('visible');
+    this.revealOverlay('pause');
     this.card.innerHTML = `
       <p class="logo" style="font-size:3rem">PAUSED</p>
       <p class="subtitle">The block can wait. Your HP cannot.</p>
@@ -322,8 +364,7 @@ export class UI {
   }
 
   showGameOver(reason: string): void {
-    this.overlayKind = 'gameover';
-    this.overlay.classList.add('visible');
+    this.revealOverlay('gameover');
     this.card.innerHTML = `
       <p class="logo" style="font-size:3.2rem">FLATLINE</p>
       <p class="subtitle">${reason}</p>
@@ -338,8 +379,7 @@ export class UI {
   }
 
   showLevelUp(level: number, choices: PerkDef[], ranks: Partial<Record<PerkId, number>>): void {
-    this.overlayKind = 'levelup';
-    this.overlay.classList.add('visible');
+    this.revealOverlay('levelup');
     const items = choices
       .map((p) => {
         const rank = ranks[p.id] ?? 0;
@@ -364,8 +404,7 @@ export class UI {
   }
 
   showEncounter(title: string, body: string, choices: Array<{ id: string; label: string }>): void {
-    this.overlayKind = 'encounter';
-    this.overlay.classList.add('visible');
+    this.revealOverlay('encounter');
     const btns = choices
       .map((c) => `<button class="btn ${c.id === 'leave' ? 'ghost' : ''}" data-choice="${c.id}">${c.label}</button>`)
       .join('');
@@ -390,8 +429,7 @@ export class UI {
     stashWeapon: string | null = null,
     stashAmmo = 0,
   ): void {
-    this.overlayKind = 'stash';
-    this.overlay.classList.add('visible');
+    this.revealOverlay('stash');
     this.card.innerHTML = `
       <p class="logo" style="font-size:2.4rem">STASH SPOT</p>
       <p class="blurb">Pockets: $${Math.floor(cash)} · ${product} product<br/>Buried: $${Math.floor(stashCash)} · ${stashProduct} product<br/>Gun: ${stashWeapon ?? 'none'} · Ammo: ${stashAmmo}</p>
@@ -411,8 +449,7 @@ export class UI {
     level: number,
     rows: Array<{ id: string; label: string; locked: boolean }>,
   ): void {
-    this.overlayKind = 'gunshop';
-    this.overlay.classList.add('visible');
+    this.revealOverlay('gunshop');
     this.card.innerHTML = `
       <p class="logo" style="font-size:2.3rem">CLIP JOINT</p>
       <p class="blurb">Cash $${Math.floor(cash)} · Level ${level}. Carl sells steel, not sympathy.</p>
@@ -462,8 +499,7 @@ export class UI {
     attr: string,
     onPick: (id: string) => void,
   ): void {
-    this.overlayKind = kind;
-    this.overlay.classList.add('visible');
+    this.revealOverlay(kind);
     this.card.innerHTML = `
       <p class="logo" style="font-size:2.3rem">${title}</p>
       <p class="blurb">${blurb}</p>
@@ -487,8 +523,7 @@ export class UI {
     weapons: Array<{ id: string; label: string }>,
     items: Array<{ id: string; label: string }> = [],
   ): void {
-    this.overlayKind = 'inventory';
-    this.overlay.classList.add('visible');
+    this.revealOverlay('inventory');
     this.card.innerHTML = `
       <p class="logo" style="font-size:2.3rem">POCKETS</p>
       <p class="blurb">${lines.join('<br/>')}</p>
@@ -506,26 +541,49 @@ export class UI {
   showSettings(settings: GameSettings, fromPause: boolean): void {
     this.settingsState = { ...settings };
     this.settingsFromPause = fromPause;
-    this.overlayKind = 'settings';
-    this.overlay.classList.add('visible');
+    this.revealOverlay('settings');
+    this.card.classList.add('settings-card');
+    const pct = (v: number) => `${Math.round(v * 100)}`;
     this.card.innerHTML = `
       <p class="logo" style="font-size:2.6rem">SETTINGS</p>
       <p class="subtitle">Tape deck options</p>
-      <div class="settings-row">
-        <span>Graphics</span>
-        <div class="btn-row">
-          <button class="btn ${settings.gfx === 'full' ? '' : 'ghost'}" data-gfx="full">Full</button>
-          <button class="btn ${settings.gfx === 'low' ? '' : 'ghost'}" data-gfx="low">Low</button>
-          <button class="btn ${settings.gfx === 'off' ? '' : 'ghost'}" data-gfx="off">Off</button>
+      <div class="settings-grid">
+        <div class="settings-row">
+          <span>Graphics</span>
+          <div class="btn-row">
+            <button class="btn ${settings.gfx === 'full' ? '' : 'ghost'}" data-gfx="full">Full</button>
+            <button class="btn ${settings.gfx === 'low' ? '' : 'ghost'}" data-gfx="low">Low</button>
+            <button class="btn ${settings.gfx === 'off' ? '' : 'ghost'}" data-gfx="off">Off</button>
+          </div>
         </div>
-      </div>
-      <div class="settings-row">
-        <span>Profanity</span>
-        <button class="btn" id="btn-profanity">PROFANITY ${settings.profanity ? 'ON' : 'OFF'}</button>
-      </div>
-      <div class="settings-row">
-        <span>Touch look <strong id="touch-sens-val">${settings.touchSens.toFixed(1)}</strong></span>
-        <input id="touch-sens" type="range" min="0.5" max="2" step="0.1" value="${settings.touchSens}" />
+        <div class="settings-row">
+          <span>Profanity</span>
+          <button class="btn" id="btn-profanity">PROFANITY ${settings.profanity ? 'ON' : 'OFF'}</button>
+        </div>
+        <div class="settings-row">
+          <span>Mute</span>
+          <button class="btn" id="btn-mute">${settings.muted ? 'MUTED' : 'SOUND ON'}</button>
+        </div>
+        <div class="settings-row settings-slider">
+          <span>Master <strong id="master-vol-val">${pct(settings.masterVol)}</strong></span>
+          <input id="master-vol" type="range" min="0" max="1" step="0.05" value="${settings.masterVol}" />
+        </div>
+        <div class="settings-row settings-slider">
+          <span>SFX <strong id="sfx-vol-val">${pct(settings.sfxVol)}</strong></span>
+          <input id="sfx-vol" type="range" min="0" max="1" step="0.05" value="${settings.sfxVol}" />
+        </div>
+        <div class="settings-row settings-slider">
+          <span>Voice <strong id="voice-vol-val">${pct(settings.voiceVol)}</strong></span>
+          <input id="voice-vol" type="range" min="0" max="1" step="0.05" value="${settings.voiceVol}" />
+        </div>
+        <div class="settings-row settings-slider">
+          <span>Mouse look <strong id="mouse-sens-val">${settings.mouseSens.toFixed(1)}</strong></span>
+          <input id="mouse-sens" type="range" min="0.4" max="2.5" step="0.1" value="${settings.mouseSens}" />
+        </div>
+        <div class="settings-row settings-slider">
+          <span>Touch look <strong id="touch-sens-val">${settings.touchSens.toFixed(1)}</strong></span>
+          <input id="touch-sens" type="range" min="0.5" max="2" step="0.1" value="${settings.touchSens}" />
+        </div>
       </div>
       <div class="btn-row">
         <button class="btn" id="btn-back">Back</button>
@@ -543,14 +601,48 @@ export class UI {
       this.onSettingsChange?.(this.settingsState);
       this.showSettings(this.settingsState, this.settingsFromPause);
     });
-    const sens = this.card.querySelector('#touch-sens') as HTMLInputElement;
-    const sensVal = this.card.querySelector('#touch-sens-val')!;
-    sens.addEventListener('input', () => {
-      this.settingsState.touchSens = Number(sens.value);
-      sensVal.textContent = this.settingsState.touchSens.toFixed(1);
+    this.card.querySelector('#btn-mute')!.addEventListener('click', () => {
+      this.settingsState.muted = !this.settingsState.muted;
       this.onSettingsChange?.(this.settingsState);
+      this.showSettings(this.settingsState, this.settingsFromPause);
+    });
+    this.bindSlider('#master-vol', '#master-vol-val', (v) => {
+      this.settingsState.masterVol = clampVolume(v);
+      return pct(this.settingsState.masterVol);
+    });
+    this.bindSlider('#sfx-vol', '#sfx-vol-val', (v) => {
+      this.settingsState.sfxVol = clampVolume(v);
+      return pct(this.settingsState.sfxVol);
+    });
+    this.bindSlider('#voice-vol', '#voice-vol-val', (v) => {
+      this.settingsState.voiceVol = clampVolume(v);
+      return pct(this.settingsState.voiceVol);
+    });
+    this.bindSlider('#mouse-sens', '#mouse-sens-val', (v) => {
+      this.settingsState.mouseSens = clampMouseSens(v);
+      return this.settingsState.mouseSens.toFixed(1);
+    });
+    this.bindSlider('#touch-sens', '#touch-sens-val', (v) => {
+      this.settingsState.touchSens = clampTouchSens(v);
+      return this.settingsState.touchSens.toFixed(1);
     });
     this.card.querySelector('#btn-back')!.addEventListener('click', () => this.onBackTitle?.());
+  }
+
+  syncSettingsMute(muted: boolean): void {
+    this.settingsState.muted = muted;
+    const btn = this.card.querySelector('#btn-mute');
+    if (btn) btn.textContent = muted ? 'MUTED' : 'SOUND ON';
+  }
+
+  private bindSlider(inputSel: string, valueSel: string, apply: (value: number) => string): void {
+    const input = this.card.querySelector(inputSel) as HTMLInputElement | null;
+    const label = this.card.querySelector(valueSel);
+    if (!input || !label) return;
+    input.addEventListener('input', () => {
+      label.textContent = apply(Number(input.value));
+      this.onSettingsChange?.(this.settingsState);
+    });
   }
 
   availablePerks(ranks: Partial<Record<PerkId, number>>): PerkDef[] {

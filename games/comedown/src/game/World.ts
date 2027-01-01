@@ -51,6 +51,7 @@ export class World {
   readonly colliders: AABB[] = [];
   readonly interactables: Interactable[] = [];
   readonly lights: StreetLight[] = [];
+  private trapBulb: THREE.Mesh | null = null;
   readonly occluders: THREE.Mesh[] = [];
   readonly bounds = { min: -48, max: 48 };
   readonly interiors: Array<{ minX: number; maxX: number; minZ: number; maxZ: number }> = [
@@ -1099,6 +1100,7 @@ export class World {
       const fadeX = (meshes[0]!.userData.fadeX as number | undefined) ?? meshes[0]!.position.x;
       const fadeZ = (meshes[0]!.userData.fadeZ as number | undefined) ?? meshes[0]!.position.z;
       const fadeR = (meshes[0]!.userData.fadeR as number | undefined) ?? 4;
+      const solidCeiling = meshes.some((mesh) => mesh.userData.solidCeiling === true);
       const merged = mergeMeshes(meshes, (mesh) => mesh.matrixWorld);
       for (const mesh of meshes) mesh.parent?.remove(mesh);
       const emissive: THREE.Mesh[] = [];
@@ -1121,6 +1123,7 @@ export class World {
         mesh.userData.fadeZ = fadeZ;
         mesh.userData.fadeR = fadeR;
         mesh.userData.occluder = true;
+        mesh.userData.solidCeiling = solidCeiling;
         this.scene.add(mesh);
         next.push(mesh);
       }
@@ -1129,16 +1132,53 @@ export class World {
     this.occluders.push(...next);
   }
 
-  fadeFrom(camX: number, camZ: number, playerX: number, playerZ: number): void {
-    this.fadeCam = { camX, camZ, playerX, playerZ };
+  fadeFrom(camX: number, camY: number, camZ: number, playerX: number, playerZ: number): void {
+    this.fadeCam = { camX, camY, camZ, playerX, playerZ };
   }
 
-  private fadeCam = { camX: 0, camZ: 8, playerX: 0, playerZ: 6 };
+  syncTrapBulb(camX: number, camY: number, camZ: number, playerX: number, playerZ: number): void {
+    if (!this.trapBulb) return;
+    const inRoom = playerX > 38.4 && playerX < 45.8 && playerZ > -32.4 && playerZ < -24.0;
+    const dist = Math.hypot(
+      camX - this.trapBulb.position.x,
+      camY - this.trapBulb.position.y,
+      camZ - this.trapBulb.position.z,
+    );
+    this.trapBulb.visible = !inRoom && dist > 0.95;
+  }
+
+  ceilingState(): Array<{ solid: boolean; opacity: number; transparent: boolean }> {
+    return this.occluders
+      .filter((mesh) => mesh.userData.solidCeiling === true)
+      .map((mesh) => {
+        const mat = mesh.material as THREE.Material & { opacity: number; transparent: boolean };
+        return { solid: true, opacity: mat.opacity, transparent: mat.transparent };
+      });
+  }
+
+  trapBulbState(): { visible: boolean; x: number; y: number; z: number } | null {
+    if (!this.trapBulb) return null;
+    return {
+      visible: this.trapBulb.visible,
+      x: this.trapBulb.position.x,
+      y: this.trapBulb.position.y,
+      z: this.trapBulb.position.z,
+    };
+  }
+
+  private fadeCam = { camX: 0, camY: 2.4, camZ: 8, playerX: 0, playerZ: 6 };
 
   private fadeOccluders(): void {
-    const { camX, camZ, playerX, playerZ } = this.fadeCam;
+    const { camX, camY, camZ, playerX, playerZ } = this.fadeCam;
     for (const mesh of this.occluders) {
       const mat = mesh.material as THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean };
+      if (mesh.userData.solidCeiling === true) {
+        if (mat.transparent || mat.opacity !== 1 || !mat.depthWrite) mat.needsUpdate = true;
+        mat.transparent = false;
+        mat.opacity = 1;
+        mat.depthWrite = true;
+        continue;
+      }
       const ox = (mesh.userData.fadeX as number | undefined) ?? mesh.position.x;
       const oz = (mesh.userData.fadeZ as number | undefined) ?? mesh.position.z;
       const dx = ox - camX;
@@ -1150,7 +1190,10 @@ export class World {
         ox < Math.max(camX, playerX) + half &&
         Math.min(camZ, playerZ) - half < oz &&
         oz < Math.max(camZ, playerZ) + half;
-      const hide = nearCam && between && Math.hypot(camX - playerX, camZ - playerZ) < 3.2;
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      const roofBottom = mesh.geometry.boundingBox?.min.y ?? Number.POSITIVE_INFINITY;
+      const underCeiling = camY < roofBottom - 0.02;
+      const hide = nearCam && between && Math.hypot(camX - playerX, camZ - playerZ) < 3.2 && !underCeiling;
       if (mat.transparent !== hide) mat.needsUpdate = true;
       mat.transparent = hide;
       mat.opacity = hide ? 0.22 : 1;
@@ -1210,6 +1253,7 @@ export class World {
     roof.userData.fadeZ = cz;
     roof.userData.fadeR = 5.2;
     roof.userData.occluder = true;
+    roof.userData.solidCeiling = true;
     this.occluders.push(roof);
 
     this.addBox(cx, 0.55, cz + 1.5, 3.4, 1.1, 0.7, this.mat(0x5a4030));
@@ -1313,6 +1357,7 @@ export class World {
     roof.userData.fadeZ = cz;
     roof.userData.fadeR = 5.2;
     roof.userData.occluder = true;
+    roof.userData.solidCeiling = true;
     this.occluders.push(roof);
 
     const counterX = east ? cx - 1.5 : cx + 1.5;
@@ -1330,12 +1375,13 @@ export class World {
     } else if (spec.kind === 'traphouse') {
       this.addBox(cx, 0.28, cz + 2.2, 1.6, 0.5, 0.7, this.mat(0x3a2a22), false);
       const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 8, 6),
+        new THREE.SphereGeometry(0.07, 8, 6),
         new THREE.MeshStandardMaterial({ color: 0xffc090, emissive: 0xff8040, emissiveIntensity: 1.1 }),
       );
-      bulb.position.set(cx, 2.9, cz);
+      bulb.position.set(cx, 3.34, cz);
       bulb.userData.dynamic = true;
       this.scene.add(bulb);
+      this.trapBulb = bulb;
     } else {
       this.addBox(cx + (east ? 0.4 : -0.4), 0.45, cz - 1.6, 0.7, 0.9, 0.7, this.mat(0x3a3030));
       this.addBox(cx + (east ? 0.4 : -0.4), 1.15, cz - 1.6, 0.55, 0.5, 0.55, this.mat(0x2a2420), false);
@@ -1366,7 +1412,7 @@ export class World {
     sign.userData.dynamic = true;
     this.scene.add(sign);
     const lamp = new THREE.PointLight(spec.accent, 4.5, 9, 2);
-    lamp.position.set(cx, 2.7, cz);
+    lamp.position.set(cx, spec.kind === 'traphouse' ? 3.15 : 2.7, cz);
     this.scene.add(lamp);
     this.shopLights.push(lamp);
 

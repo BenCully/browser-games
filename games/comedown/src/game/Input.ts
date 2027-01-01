@@ -1,3 +1,12 @@
+function isEditable(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      target instanceof HTMLTextAreaElement ||
+      (target instanceof HTMLInputElement && !['range', 'button', 'checkbox', 'radio'].includes(target.type)))
+  );
+}
+
 export class Input {
   readonly keys = new Set<string>();
   mouseDX = 0;
@@ -12,15 +21,18 @@ export class Input {
   jumpPressed = false;
   skatePressed = false;
   inventoryPressed = false;
+  mutePressed = false;
   touchMove = { x: 0, z: 0 };
   touchSprint = false;
   touchCrouch = false;
   touchLean = 0;
   lookFallback = false;
   gameplay = false;
+  captureTab = false;
   touchPlay = false;
 
   private canvas: HTMLCanvasElement;
+  private programmaticUnlock = false;
   private onKeyDown: (e: KeyboardEvent) => void;
   private onKeyUp: (e: KeyboardEvent) => void;
   private onMouseMove: (e: MouseEvent) => void;
@@ -38,21 +50,30 @@ export class Input {
     this.canvas = canvas;
     this.onKeyDown = (e) => {
       this.keys.add(e.code);
-      if (!e.repeat) {
+      const blocked = isEditable(e.target) || e.ctrlKey || e.metaKey || e.altKey;
+      if (!e.repeat && !blocked) {
         if (e.code === 'KeyF') this.interactPressed = true;
         if (e.code === 'Escape') this.pausePressed = true;
         if (e.code === 'KeyX') this.usePressed = true;
         if (e.code === 'KeyR') this.recruitPressed = true;
         if (e.code === 'KeyG') this.pickpocketPressed = true;
         if (e.code === 'KeyB') this.skatePressed = true;
-        if (e.code === 'KeyI' || e.code === 'Tab') this.inventoryPressed = true;
+        if (e.code === 'KeyI' || (this.captureTab && e.code === 'Tab')) this.inventoryPressed = true;
+        if (e.code === 'KeyM') this.mutePressed = true;
         if (e.code === 'Space') this.jumpPressed = true;
+      } else if (!e.repeat && e.code === 'Escape' && !isEditable(e.target)) {
+        this.pausePressed = true;
       }
-      if (this.gameplay && this.shouldPrevent(e)) e.preventDefault();
+      if ((this.captureTab && e.code === 'Tab') || (this.gameplay && !blocked && this.shouldPrevent(e))) {
+        e.preventDefault();
+      }
     };
     this.onKeyUp = (e) => {
       this.keys.delete(e.code);
-      if (this.gameplay && this.shouldPrevent(e)) e.preventDefault();
+      const blocked = isEditable(e.target) || e.ctrlKey || e.metaKey || e.altKey;
+      if ((this.captureTab && e.code === 'Tab') || (this.gameplay && !blocked && this.shouldPrevent(e))) {
+        e.preventDefault();
+      }
     };
     this.onMouseMove = (e) => {
       if (this.pointerLocked) {
@@ -75,6 +96,7 @@ export class Input {
       if ((e as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } }).sourceCapabilities?.firesTouchEvents) {
         return;
       }
+      if (this.gameplay && !this.pointerLocked) this.requestLock();
       if (this.lookFallback && !this.pointerLocked) {
         this.dragging = true;
         this.dragDist = 0;
@@ -94,11 +116,16 @@ export class Input {
     };
     this.onLockChange = () => {
       this.pointerLocked = document.pointerLockElement === this.canvas;
-      if (this.pointerLocked) this.lookFallback = false;
-      else {
-        this.keys.clear();
-        this.lookFallback = true;
+      if (this.pointerLocked) {
+        this.programmaticUnlock = false;
+        this.lookFallback = false;
+        return;
       }
+      const wasProgrammatic = this.programmaticUnlock;
+      this.programmaticUnlock = false;
+      this.keys.clear();
+      this.lookFallback = true;
+      if (this.gameplay && !wasProgrammatic) this.pausePressed = true;
     };
     this.onBlur = () => this.keys.clear();
     this.onVisibility = () => {
@@ -116,7 +143,7 @@ export class Input {
   }
 
   private shouldPrevent(e: KeyboardEvent): boolean {
-    if (e.code === 'Space' || e.code === 'Tab') return true;
+    if (e.code === 'Space') return true;
     if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey) return true;
     return e.code === 'AltLeft' || e.code === 'AltRight' || e.code === 'ControlLeft' || e.code === 'ControlRight';
   }
@@ -134,7 +161,9 @@ export class Input {
   }
 
   exitLock(): void {
-    if (document.pointerLockElement) document.exitPointerLock();
+    if (!document.pointerLockElement) return;
+    this.programmaticUnlock = true;
+    document.exitPointerLock();
   }
 
   axis(): { x: number; z: number } {
@@ -196,6 +225,7 @@ export class Input {
     this.jumpPressed = false;
     this.skatePressed = false;
     this.inventoryPressed = false;
+    this.mutePressed = false;
   }
 
   dispose(): void {

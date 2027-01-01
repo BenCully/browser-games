@@ -15,7 +15,7 @@ export interface TouchPlayState {
 const FULL_SWIPE_DEG = 150;
 const MOUSE_YAW = 0.0024;
 const MOUSE_PITCH = 0.002;
-const PITCH_RANGE = 0.62;
+const PITCH_RANGE = 1.1;
 const SKATE_TAP_MS = 220;
 
 export class TouchControls {
@@ -77,6 +77,7 @@ export class TouchControls {
         <button type="button" data-act="crew">CREW</button>
         <button type="button" data-act="lift">LIFT</button>
         <button type="button" data-act="pause">II</button>
+        <button type="button" data-act="mute" id="touch-mute">MUTE</button>
         <button type="button" data-act="drawer-close">CLOSE</button>
       </div>
       <p class="touch-hint">Stick moves. Right side looks. MORE for bag and extras.</p>
@@ -103,6 +104,11 @@ export class TouchControls {
 
   setSensitivity(value: number): void {
     this.sensitivity = Number.isFinite(value) ? Math.min(2, Math.max(0.5, value)) : 1;
+  }
+
+  setMuted(muted: boolean): void {
+    const btn = this.root.querySelector('#touch-mute');
+    if (btn) btn.textContent = muted ? 'UNMUTE' : 'MUTE';
   }
 
   setPlayState(state: TouchPlayState): void {
@@ -306,6 +312,7 @@ export class TouchControls {
         if (act === 'crew') this.input.recruitPressed = true;
         if (act === 'use') this.input.usePressed = true;
         if (act === 'pause') this.input.pausePressed = true;
+        if (act === 'mute') this.input.mutePressed = true;
         if (act === 'inv') {
           this.input.inventoryPressed = true;
           this.setDrawer(false);
