@@ -37,6 +37,9 @@ let manifestLoad: Promise<void> | null = null;
 let current: AudioBufferSourceNode | null = null;
 let crackle: AudioBufferSourceNode | null = null;
 let speakSeq = 0;
+let finishSpeak: (() => void) | null = null;
+let speakTimer: number | null = null;
+let activeUtterance: SpeechSynthesisUtterance | null = null;
 const MAX_VOICE_BUFFERS = 64;
 const buffers = new Map<string, AudioBuffer>();
 const bufferLoads = new Map<string, Promise<AudioBuffer | null>>();
@@ -136,9 +139,31 @@ function disconnectLive(): void {
   liveNodes.length = 0;
 }
 
-function playClip(buffer: AudioBuffer, fx: string): void {
-  if (!ctx) return;
-  stopSpeaking();
+function estimateSpeechMs(text: string): number {
+  return Math.max(900, Math.min(14000, text.length * 65));
+}
+
+function clearSpeakTimer(): void {
+  if (speakTimer == null) return;
+  window.clearTimeout(speakTimer);
+  speakTimer = null;
+}
+
+function armSpeakTimeout(done: () => void, ms: number): void {
+  clearSpeakTimer();
+  speakTimer = window.setTimeout(() => {
+    speakTimer = null;
+    haltPlayback();
+    done();
+  }, ms);
+}
+
+function playClip(buffer: AudioBuffer, fx: string, onEnded: () => void): number {
+  if (!ctx) {
+    onEnded();
+    return 0;
+  }
+  haltPlayback();
   if (ctx.state === 'suspended') void resumeAudioContext(ctx);
   const src = ctx.createBufferSource();
   src.buffer = buffer;
@@ -205,6 +230,7 @@ function playClip(buffer: AudioBuffer, fx: string): void {
   limiter.connect(ctx.destination);
   src.start();
   current = src;
+  const durationMs = Math.max(400, (buffer.duration / src.playbackRate.value) * 1000);
   src.addEventListener('ended', () => {
     if (current !== src) return;
     current = null;
@@ -217,47 +243,114 @@ function playClip(buffer: AudioBuffer, fx: string): void {
       crackle = null;
     }
     disconnectLive();
+    onEnded();
   });
+  return durationMs;
 }
 
-function speakFallback(text: string, profileKey: string): void {
-  if (!('speechSynthesis' in window)) return;
+function speakFallback(text: string, profileKey: string, onEnded: () => void): number {
+  const durationMs = estimateSpeechMs(text);
+  if (!('speechSynthesis' in window)) {
+    armSpeakTimeout(onEnded, durationMs);
+    return durationMs;
+  }
   try {
-    window.speechSynthesis.cancel();
+    const cancelled = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+    if (cancelled) window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
+    activeUtterance = u;
     const p = PROFILES[profileKey] ?? PROFILES.civilian!;
     u.pitch = p.pitch;
     u.rate = p.rate;
     u.volume = p.volume ?? 0.9;
-    window.speechSynthesis.speak(u);
+    u.onend = () => {
+      if (activeUtterance === u) activeUtterance = null;
+      onEnded();
+    };
+    u.onerror = () => {
+      if (activeUtterance === u) activeUtterance = null;
+      onEnded();
+    };
+    const start = () => {
+      if (activeUtterance !== u) return;
+      window.speechSynthesis.speak(u);
+    };
+    if (cancelled) window.setTimeout(start, 0);
+    else start();
   } catch {
-    // ignore
+    armSpeakTimeout(onEnded, durationMs);
   }
+  return durationMs;
 }
 
-export function speak(text: string, profileKey = 'civilian'): void {
-  if (!unlocked) return;
+export function speak(
+  text: string,
+  profileKey = 'civilian',
+  onStart?: (durationMs: number) => void,
+): Promise<void> {
+  stopSpeaking();
   const seq = ++speakSeq;
-  void (async () => {
-    await loadManifest();
-    if (seq !== speakSeq) return;
-    const clip = manifest?.[text];
-    if (clip && ctx) {
-      const buf = await loadBuffer(clip.file);
-      if (seq !== speakSeq) return;
-      if (buf) {
-        if (ctx.state === 'suspended') await resumeAudioContext(ctx);
-        if (seq !== speakSeq) return;
-        playClip(buf, clip.fx);
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearSpeakTimer();
+      if (finishSpeak === done) finishSpeak = null;
+      if (activeUtterance) activeUtterance = null;
+      resolve();
+    };
+    finishSpeak = done;
+    void (async () => {
+      if (!unlocked) {
+        const durationMs = estimateSpeechMs(text);
+        onStart?.(durationMs);
+        armSpeakTimeout(done, durationMs);
         return;
       }
-    }
-    if (seq === speakSeq) speakFallback(text, profileKey);
-  })();
+      await loadManifest();
+      if (seq !== speakSeq) {
+        done();
+        return;
+      }
+      const clip = manifest?.[text];
+      if (clip && ctx) {
+        const buf = await loadBuffer(clip.file);
+        if (seq !== speakSeq) {
+          done();
+          return;
+        }
+        if (buf) {
+          if (ctx.state !== 'running') await resumeAudioContext(ctx);
+          if (seq !== speakSeq) {
+            done();
+            return;
+          }
+          if (ctx.state !== 'running') {
+            const durationMs = Math.max(400, buf.duration * 1000);
+            onStart?.(durationMs);
+            armSpeakTimeout(done, durationMs + 900);
+            return;
+          }
+          const durationMs = playClip(buf, clip.fx, done);
+          onStart?.(durationMs);
+          armSpeakTimeout(done, durationMs + 900);
+          return;
+        }
+      }
+      if (seq !== speakSeq) {
+        done();
+        return;
+      }
+      const durationMs = speakFallback(text, profileKey, done);
+      onStart?.(durationMs);
+      armSpeakTimeout(done, durationMs + 900);
+    })();
+  });
 }
 
-export function stopSpeaking(): void {
-  speakSeq += 1;
+function haltPlayback(): void {
+  clearSpeakTimer();
   if (current) {
     try {
       current.stop();
@@ -275,5 +368,16 @@ export function stopSpeaking(): void {
     crackle = null;
   }
   disconnectLive();
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  activeUtterance = null;
+  if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+export function stopSpeaking(): void {
+  speakSeq += 1;
+  haltPlayback();
+  const done = finishSpeak;
+  finishSpeak = null;
+  done?.();
 }
