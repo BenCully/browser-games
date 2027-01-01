@@ -109,12 +109,17 @@ export class Player {
       this.regenLeft = Math.max(0, this.regenLeft - dt);
       this.hp = Math.min(this.maxHp, this.hp + this.regenRate * dt);
     }
-    this.crouching = opts.crouch && this.vy <= 0.05 && !this.skating;
     this.maxStamina = 100 + opts.sprintRank * 25;
     if (this.stamina <= 0) this.exhausted = true;
     if (!opts.sprint || this.stamina >= 20) this.exhausted = false;
     if (opts.skate && this.hasBoard && this.bailTimer <= 0) this.skating = !this.skating;
-    if (this.skating && (this.crouching || !this.hasBoard)) this.skating = false;
+    if (this.skating && opts.crouch) {
+      this.skating = false;
+      this.boardVx *= 0.25;
+      this.boardVz *= 0.25;
+    }
+    if (!this.hasBoard) this.skating = false;
+    this.crouching = opts.crouch && this.vy <= 0.05 && !this.skating;
 
     const wantsSprint =
       opts.sprint &&

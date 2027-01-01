@@ -263,14 +263,44 @@ export interface GameSettings {
   gfx: GfxMode;
   profanity: boolean;
   touchSens: number;
+  mouseSens: number;
+  masterVol: number;
+  sfxVol: number;
+  voiceVol: number;
+  muted: boolean;
 }
 
 const SETTINGS_KEY = 'comedown_settings_v1';
 
+export function defaultSettings(mobile = false): GameSettings {
+  return {
+    gfx: mobile ? 'low' : 'full',
+    profanity: true,
+    touchSens: 1,
+    mouseSens: 1,
+    masterVol: 1,
+    sfxVol: 1,
+    voiceVol: 1,
+    muted: false,
+  };
+}
+
 export function clampTouchSens(value: unknown): number {
+  return Math.round(clampRange(value, 0.5, 2, 1) * 10) / 10;
+}
+
+export function clampMouseSens(value: unknown): number {
+  return Math.round(clampRange(value, 0.4, 2.5, 1) * 10) / 10;
+}
+
+export function clampVolume(value: unknown, fallback = 1): number {
+  return clampRange(value, 0, 1, fallback);
+}
+
+function clampRange(value: unknown, min: number, max: number, fallback: number): number {
   const n = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(n)) return 1;
-  return Math.min(2, Math.max(0.5, Math.round(n * 10) / 10));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n * 100) / 100));
 }
 
 export function loadSettings(): GameSettings {
@@ -279,12 +309,21 @@ export function loadSettings(): GameSettings {
     const mobile =
       typeof window !== 'undefined' &&
       (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
-    if (!raw) return { gfx: mobile ? 'low' : 'full', profanity: true, touchSens: 1 };
+    if (!raw) return defaultSettings(mobile);
     const data = JSON.parse(raw) as Partial<GameSettings>;
     const gfx = data.gfx === 'low' || data.gfx === 'off' ? data.gfx : 'full';
-    return { gfx, profanity: data.profanity !== false, touchSens: clampTouchSens(data.touchSens ?? 1) };
+    return {
+      gfx,
+      profanity: data.profanity !== false,
+      touchSens: clampTouchSens(data.touchSens ?? 1),
+      mouseSens: clampMouseSens(data.mouseSens ?? 1),
+      masterVol: clampVolume(data.masterVol ?? 1),
+      sfxVol: clampVolume(data.sfxVol ?? 1),
+      voiceVol: clampVolume(data.voiceVol ?? 1),
+      muted: data.muted === true,
+    };
   } catch {
-    return { gfx: 'full', profanity: true, touchSens: 1 };
+    return defaultSettings(false);
   }
 }
 

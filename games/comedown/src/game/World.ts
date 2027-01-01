@@ -51,6 +51,7 @@ export class World {
   readonly colliders: AABB[] = [];
   readonly interactables: Interactable[] = [];
   readonly lights: StreetLight[] = [];
+  private trapBulb: THREE.Mesh | null = null;
   readonly occluders: THREE.Mesh[] = [];
   readonly bounds = { min: -48, max: 48 };
   readonly interiors: Array<{ minX: number; maxX: number; minZ: number; maxZ: number }> = [
@@ -1133,6 +1134,27 @@ export class World {
     this.fadeCam = { camX, camZ, playerX, playerZ };
   }
 
+  syncTrapBulb(camX: number, camY: number, camZ: number, playerX: number, playerZ: number): void {
+    if (!this.trapBulb) return;
+    const inRoom = playerX > 38.4 && playerX < 45.8 && playerZ > -32.4 && playerZ < -24.0;
+    const dist = Math.hypot(
+      camX - this.trapBulb.position.x,
+      camY - this.trapBulb.position.y,
+      camZ - this.trapBulb.position.z,
+    );
+    this.trapBulb.visible = !inRoom && dist > 0.95;
+  }
+
+  trapBulbState(): { visible: boolean; x: number; y: number; z: number } | null {
+    if (!this.trapBulb) return null;
+    return {
+      visible: this.trapBulb.visible,
+      x: this.trapBulb.position.x,
+      y: this.trapBulb.position.y,
+      z: this.trapBulb.position.z,
+    };
+  }
+
   private fadeCam = { camX: 0, camZ: 8, playerX: 0, playerZ: 6 };
 
   private fadeOccluders(): void {
@@ -1330,12 +1352,13 @@ export class World {
     } else if (spec.kind === 'traphouse') {
       this.addBox(cx, 0.28, cz + 2.2, 1.6, 0.5, 0.7, this.mat(0x3a2a22), false);
       const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 8, 6),
+        new THREE.SphereGeometry(0.07, 8, 6),
         new THREE.MeshStandardMaterial({ color: 0xffc090, emissive: 0xff8040, emissiveIntensity: 1.1 }),
       );
-      bulb.position.set(cx, 2.9, cz);
+      bulb.position.set(cx, 3.34, cz);
       bulb.userData.dynamic = true;
       this.scene.add(bulb);
+      this.trapBulb = bulb;
     } else {
       this.addBox(cx + (east ? 0.4 : -0.4), 0.45, cz - 1.6, 0.7, 0.9, 0.7, this.mat(0x3a3030));
       this.addBox(cx + (east ? 0.4 : -0.4), 1.15, cz - 1.6, 0.55, 0.5, 0.55, this.mat(0x2a2420), false);
@@ -1366,7 +1389,7 @@ export class World {
     sign.userData.dynamic = true;
     this.scene.add(sign);
     const lamp = new THREE.PointLight(spec.accent, 4.5, 9, 2);
-    lamp.position.set(cx, 2.7, cz);
+    lamp.position.set(cx, spec.kind === 'traphouse' ? 3.15 : 2.7, cz);
     this.scene.add(lamp);
     this.shopLights.push(lamp);
 

@@ -32,6 +32,7 @@ const PROFILES: Record<string, VoiceProfile> = {
 
 let unlocked = false;
 let ctx: AudioContext | null = null;
+let voiceGain: GainNode | null = null;
 let manifest: Record<string, ClipInfo> | null = null;
 let manifestLoad: Promise<void> | null = null;
 let current: AudioBufferSourceNode | null = null;
@@ -40,6 +41,7 @@ let speakSeq = 0;
 let finishSpeak: (() => void) | null = null;
 let speakTimer: number | null = null;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
+let voiceMix = 1;
 const MAX_VOICE_BUFFERS = 64;
 const buffers = new Map<string, AudioBuffer>();
 const bufferLoads = new Map<string, Promise<AudioBuffer | null>>();
@@ -55,9 +57,32 @@ function rememberBuffer(file: string, buf: AudioBuffer): void {
   }
 }
 
+function ensureVoiceGain(audio: AudioContext): GainNode {
+  if (!voiceGain || voiceGain.context !== audio) {
+    voiceGain = audio.createGain();
+    voiceGain.gain.value = voiceMix;
+    voiceGain.connect(audio.destination);
+  }
+  return voiceGain;
+}
+
+export function setVoiceMix(value: number): void {
+  voiceMix = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1;
+  if (voiceGain) {
+    if (voiceMix <= 0) voiceGain.gain.setValueAtTime(0, voiceGain.context.currentTime);
+    else voiceGain.gain.setTargetAtTime(voiceMix, voiceGain.context.currentTime, 0.02);
+  }
+  if (activeUtterance) activeUtterance.volume = voiceMix * 0.9;
+}
+
+export function voiceMixValue(): number {
+  return voiceMix;
+}
+
 export function unlockSpeech(): void {
   unlocked = true;
   if (!ctx) ctx = getAudioContext();
+  ensureVoiceGain(ctx);
   void resumeAudioContext(ctx);
   if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
   void loadManifest();
@@ -227,7 +252,7 @@ function playClip(buffer: AudioBuffer, fx: string, onEnded: () => void): number 
   lp.connect(wet);
   gain.connect(limiter);
   wet.connect(limiter);
-  limiter.connect(ctx.destination);
+  limiter.connect(ensureVoiceGain(ctx));
   src.start();
   current = src;
   const durationMs = Math.max(400, (buffer.duration / src.playbackRate.value) * 1000);
@@ -262,7 +287,7 @@ function speakFallback(text: string, profileKey: string, onEnded: () => void): n
     const p = PROFILES[profileKey] ?? PROFILES.civilian!;
     u.pitch = p.pitch;
     u.rate = p.rate;
-    u.volume = p.volume ?? 0.9;
+    u.volume = (p.volume ?? 0.9) * voiceMix;
     u.onend = () => {
       if (activeUtterance === u) activeUtterance = null;
       onEnded();

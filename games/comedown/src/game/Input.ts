@@ -12,6 +12,7 @@ export class Input {
   jumpPressed = false;
   skatePressed = false;
   inventoryPressed = false;
+  mutePressed = false;
   touchMove = { x: 0, z: 0 };
   touchSprint = false;
   touchCrouch = false;
@@ -46,13 +47,14 @@ export class Input {
         if (e.code === 'KeyG') this.pickpocketPressed = true;
         if (e.code === 'KeyB') this.skatePressed = true;
         if (e.code === 'KeyI' || e.code === 'Tab') this.inventoryPressed = true;
+        if (e.code === 'KeyM') this.mutePressed = true;
         if (e.code === 'Space') this.jumpPressed = true;
       }
-      if (this.gameplay && this.shouldPrevent(e)) e.preventDefault();
+      if (e.code === 'Tab' || (this.gameplay && this.shouldPrevent(e))) e.preventDefault();
     };
     this.onKeyUp = (e) => {
       this.keys.delete(e.code);
-      if (this.gameplay && this.shouldPrevent(e)) e.preventDefault();
+      if (e.code === 'Tab' || (this.gameplay && this.shouldPrevent(e))) e.preventDefault();
     };
     this.onMouseMove = (e) => {
       if (this.pointerLocked) {
@@ -75,6 +77,7 @@ export class Input {
       if ((e as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } }).sourceCapabilities?.firesTouchEvents) {
         return;
       }
+      if (this.gameplay && !this.pointerLocked) this.requestLock();
       if (this.lookFallback && !this.pointerLocked) {
         this.dragging = true;
         this.dragDist = 0;
@@ -196,6 +199,7 @@ export class Input {
     this.jumpPressed = false;
     this.skatePressed = false;
     this.inventoryPressed = false;
+    this.mutePressed = false;
   }
 
   dispose(): void {

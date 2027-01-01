@@ -26,10 +26,10 @@ npm run preview
 | Input | Action |
 |-------|--------|
 | WASD | Move |
-| Mouse | Look (click the canvas to lock pointer) |
+| Mouse | Look (move to look; click the canvas to lock pointer) |
 | Shift | Sprint |
 | Space | Jump |
-| Alt (Option), Cmd, C, or Ctrl | Crouch |
+| Alt (Option), Cmd, C, or Ctrl | Crouch / step off the skateboard |
 | Q / E | Lean left / right |
 | F | Interact / talk / loot / stash |
 | Click | Attack |
@@ -37,12 +37,13 @@ npm run preview
 | X | Use product (restores HP) |
 | R | Recruit / cycle crew orders |
 | B | Ride or step off the skateboard |
-| I / Tab | Inventory |
-| Esc | Pause |
+| I / Tab | Inventory, or close shop / stash / encounter overlays |
+| M | Mute / unmute |
+| Esc | Pause, or back out of menus and overlays |
 
 Mobile: left stick moves, drag the right side to look, and on-screen buttons cover interact, attack, jump, sprint, crouch, lean, skate, use, inventory, and pause. Landscape is the better fit.
 
-Settings on the title screen and pause menu control graphics (Full / Low / Off) and **PROFANITY ON/OFF**. Off swaps in cleaner recorded lines.
+Settings on the title screen and pause menu control graphics (Full / Low / Off), **PROFANITY ON/OFF**, master / SFX / voice volume, mute, mouse look, and touch look. Off swaps in cleaner recorded lines. Volume, mute, and sensitivity persist separately from the night save.
 
 ## How to survive
 
@@ -52,7 +53,7 @@ Settings on the title screen and pause menu control graphics (Full / Low / Off) 
 - You start with fists. Bats, pipes, knives, and a Saturday Special are hidden around the block — or take one off someone you beat. Clip Joint, south of the block, sells a pistol, shotgun, and SMG plus ammo. Guns need rounds.
 - Owl Mart on the west edge sells chips, soda, smokes, and scratchers (three scratchers a night). Use them from pockets (I). The back room on the east side sells a heavier bag cheaper, with the same undercover risk, and may ask you to drop a sealed bag at Owl Mart. Fade Or Die, southeast, sells a $25 fade that sweetens prices for the night.
 - Weeds, rats, and alley junk dress the block. Rats scatter if you get close or sprint. Dumpsters block you. Litter does not.
-- Skateboards sit by the court and the alley. Press B to ride. Crash at speed and you bail.
+- Skateboards sit by the court and the alley. Press B to ride. Crouch to step off. Crash at speed and you bail.
 - People you drop stay down for a while, drop cash, raise heat, and the block reacts. They come back so the street does not empty.
 - Cops patrol. Heat rises when you steal or swing on the wrong people. Get caught and they take cash and product.
 - XP comes from deals, fights, scrapping, and staying alive. Level up to unlock weapon perks, a stash, armor, sprint, cop tells, and a crew.

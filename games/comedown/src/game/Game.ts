@@ -1,8 +1,17 @@
 import * as THREE from 'three';
 import { AudioEngine } from '../audio/AudioEngine';
-import { speak, stopSpeaking, unlockSpeech } from '../audio/Voice';
+import { setVoiceMix, speak, stopSpeaking, unlockSpeech, voiceMixValue } from '../audio/Voice';
 import { lineType, pickLine } from '../data/lines';
-import { loadSettings, saveSettings, TapeLook, type GameSettings, type GfxMode } from './Look';
+import {
+  clampMouseSens,
+  clampTouchSens,
+  clampVolume,
+  loadSettings,
+  saveSettings,
+  TapeLook,
+  type GameSettings,
+  type GfxMode,
+} from './Look';
 import { draftPerks, levelFromXp, PERKS, type PerkId } from '../data/perks';
 import {
   BUYER_DEMAND_SEC,
@@ -153,7 +162,7 @@ export class Game {
     this.ui = new UI(uiRoot);
     this.input = new Input(canvas);
     this.touch = new TouchControls(uiRoot, this.input);
-    this.touch.setSensitivity(this.settings.touchSens);
+    this.applyMix();
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 180);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -236,11 +245,20 @@ export class Game {
     };
     this.ui.onSettingsChange = (next) => {
       const gfxChanged = next.gfx !== this.settings.gfx;
-      this.settings = next;
-      saveSettings(next);
-      this.touch.setSensitivity(next.touchSens);
-      if (gfxChanged) this.applyGfx(next.gfx);
+      this.settings = {
+        ...next,
+        touchSens: clampTouchSens(next.touchSens),
+        mouseSens: clampMouseSens(next.mouseSens),
+        masterVol: clampVolume(next.masterVol),
+        sfxVol: clampVolume(next.sfxVol),
+        voiceVol: clampVolume(next.voiceVol),
+        muted: !!next.muted,
+      };
+      saveSettings(this.settings);
+      this.applyMix();
+      if (gfxChanged) this.applyGfx(this.settings.gfx);
     };
+    this.ui.onMuteToggle = () => this.toggleMute();
     this.touch.onModeChange = () => {
       this.mobile = this.touch.armed;
       this.applyGfx(this.settings.gfx);
@@ -251,6 +269,62 @@ export class Game {
   private async unlockMedia(): Promise<void> {
     unlockSpeech();
     await this.audio.unlock();
+    this.applyMix();
+  }
+
+  private applyMix(): void {
+    this.audio.setMix(this.settings.masterVol, this.settings.sfxVol, this.settings.muted);
+    const voice = this.settings.muted ? 0 : this.settings.masterVol * this.settings.voiceVol;
+    setVoiceMix(voice);
+    this.touch.setSensitivity(this.settings.touchSens);
+    this.touch.setMuted(this.settings.muted);
+    this.ui.setMuted(this.settings.muted);
+    this.ui.syncSettingsMute(this.settings.muted);
+  }
+
+  private toggleMute(): void {
+    this.settings = { ...this.settings, muted: !this.settings.muted };
+    saveSettings(this.settings);
+    this.applyMix();
+  }
+
+  private handleEscape(): void {
+    if (this.fading) {
+      this.fading = false;
+      this.bumpSession();
+      this.mode = 'pause';
+      this.simAcc = 0;
+      this.syncWorldAudio();
+      this.input.exitLock();
+      this.persist();
+      this.ui.showPause();
+      return;
+    }
+    if (this.ui.overlayKind === 'settings' || this.ui.overlayKind === 'controls') {
+      this.ui.onBackTitle?.();
+      return;
+    }
+    if (this.mode === 'play') {
+      this.pause();
+      return;
+    }
+    if (this.mode === 'pause') {
+      this.resume();
+      return;
+    }
+    if (
+      this.mode === 'overlay' &&
+      ['inventory', 'gunshop', 'bodega', 'trap', 'barber', 'stash', 'encounter'].includes(this.ui.overlayKind)
+    ) {
+      this.closePlayOverlay();
+    }
+  }
+
+  private closePlayOverlay(): void {
+    if (['gunshop', 'bodega', 'trap', 'barber', 'encounter'].includes(this.ui.overlayKind)) this.flushShopSpeech();
+    this.input.inventoryPressed = false;
+    this.clearPendingPlayInput();
+    this.resume();
   }
 
   private startNew(): void {
@@ -502,7 +576,7 @@ export class Game {
       return;
     }
     this.input.touchPlay = false;
-    this.input.requestLock();
+    this.input.lookFallback = true;
   }
 
   private syncWorldAudio(): void {
@@ -2132,11 +2206,17 @@ export class Game {
     const sideX = Math.cos(this.camYaw);
     const sideZ = -Math.sin(this.camYaw);
     const headY = py + (this.player.crouching ? 1.02 : 1.48);
-    const lookY = py + (this.player.crouching ? 0.78 : 1.28);
+    const lookLift = Math.max(0, -this.camPitch) * 2.8;
+    const lookY = py + (this.player.crouching ? 0.78 : 1.28) + lookLift;
     const height = py + 2.05 + this.camPitch * 1.15 - crouchDrop;
     const leanSide = this.leanAmt * 1.45;
 
-    const cy = Math.min(height, lookY + 1.45);
+    let cy = Math.max(py + 0.52, Math.min(height, lookY + 1.45));
+    for (const room of this.world.interiors) {
+      if (px > room.minX && px < room.maxX && pz > room.minZ && pz < room.maxZ) {
+        cy = Math.min(cy, 3.12);
+      }
+    }
     const hit = cameraSphere(
       px,
       headY,
@@ -2181,6 +2261,7 @@ export class Game {
       }
     }
     this.world.fadeFrom(this.camX, this.camZ, px, pz);
+    this.world.syncTrapBulb(this.camX, this.camY, this.camZ, px, pz);
     this.camera.up.set(0, 1, 0);
     this.camera.position.set(this.camX, this.camY, this.camZ);
     this.camera.lookAt(
@@ -2265,7 +2346,7 @@ export class Game {
     this.wasCrouch = this.player.crouching;
     if (!this.player.skating && wasSkating && this.player.bailTimer > wasBail) {
       this.audio.sfxBail();
-      this.say(null, 'player_skate', 'player');
+      this.say(null, 'player_hit', 'player');
     }
     this.wheelCd -= dt;
     if (this.player.skating && this.wheelCd <= 0) {
@@ -2369,33 +2450,14 @@ export class Game {
     this.syncWorldAudio();
     this.latchPlayInput();
 
-    if (this.input.pausePressed) {
-      if (this.fading) {
-        this.fading = false;
-        this.bumpSession();
-        this.mode = 'pause';
-        this.simAcc = 0;
-        this.syncWorldAudio();
-        this.input.exitLock();
-        this.persist();
-        this.ui.showPause();
-      } else if (this.mode === 'play') this.pause();
-      else if (this.mode === 'pause') this.resume();
-      else if (
-        this.mode === 'overlay' &&
-        ['inventory', 'gunshop', 'bodega', 'trap', 'barber', 'stash', 'encounter'].includes(this.ui.overlayKind)
-      ) {
-        if (['gunshop', 'bodega', 'trap', 'barber', 'encounter'].includes(this.ui.overlayKind)) this.flushShopSpeech();
-        this.resume();
-      }
-    }
+    if (this.input.mutePressed) this.toggleMute();
+    if (this.input.pausePressed) this.handleEscape();
     if (
       this.input.inventoryPressed &&
       this.mode === 'overlay' &&
-      ['inventory', 'bodega', 'trap', 'barber', 'gunshop'].includes(this.ui.overlayKind)
+      ['inventory', 'bodega', 'trap', 'barber', 'gunshop', 'stash', 'encounter'].includes(this.ui.overlayKind)
     ) {
-      if (['bodega', 'trap', 'barber', 'gunshop'].includes(this.ui.overlayKind)) this.flushShopSpeech();
-      this.resume();
+      this.closePlayOverlay();
       this.input.inventoryPressed = false;
     }
 
@@ -2408,8 +2470,9 @@ export class Game {
         this.clearPendingPlayInput();
       } else {
         const mouse = this.input.consumeMouse();
-        this.camYaw -= mouse.dx * 0.0024;
-        this.camPitch = Math.max(0.08, Math.min(0.7, this.camPitch + mouse.dy * 0.002));
+        const lookSens = this.input.touchPlay ? 1 : this.settings.mouseSens;
+        this.camYaw -= mouse.dx * 0.0024 * lookSens;
+        this.camPitch = Math.max(-0.38, Math.min(0.72, this.camPitch + mouse.dy * 0.002 * lookSens));
         this.simAcc += frameDt;
         let steps = 0;
         const maxSteps = 15;
@@ -2570,6 +2633,12 @@ export class Game {
         grounded: this.player.grounded,
         cam: { x: this.camera.position.x, y: this.camera.position.y, z: this.camera.position.z },
         camYaw: this.camYaw,
+        camPitch: this.camPitch,
+        lookY: this.camera.getWorldDirection(new THREE.Vector3()).y,
+        settings: { ...this.settings },
+        audio: { ...this.audio.mixState(), voice: voiceMixValue() },
+        trapBulb: this.world.trapBulbState(),
+        speechOccluded: this.ui.speechOccluded(),
         crouching: this.player.crouching,
         stamina: this.player.stamina,
         skating: this.player.skating,
@@ -2583,6 +2652,7 @@ export class Game {
         prompt: this.promptText(),
         speech: {
           visible: this.ui.speechVisible(),
+          occluded: this.ui.speechOccluded(),
           ...this.ui.speechText(),
           queue: this.speechQueue.map((item) => ({ who: item.who, line: item.line })),
           heard: [...this.speechHeard],
@@ -2661,6 +2731,23 @@ export class Game {
       },
       look: (yaw: number) => {
         this.camYaw = yaw;
+      },
+      setPitch: (pitch: number) => {
+        this.camPitch = Math.max(-0.38, Math.min(0.72, pitch));
+      },
+      nudgeLook: (dx: number, dy: number) => {
+        this.input.mouseDX += dx;
+        this.input.mouseDY += dy;
+      },
+      applySettings: (partial: Partial<GameSettings>) => {
+        this.ui.onSettingsChange?.({ ...this.settings, ...partial });
+      },
+      ride: (vx: number, vz: number) => {
+        this.player.setBoard(true, this.scene);
+        this.toonBoard();
+        this.player.skating = true;
+        this.player.boardVx = vx;
+        this.player.boardVz = vz;
       },
       stage: (name: string) => {
         const n = this.npcs.find((npc) => npc.name === name);

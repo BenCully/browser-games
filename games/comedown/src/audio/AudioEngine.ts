@@ -3,11 +3,16 @@ import { getAudioContext, resumeAudioContext, suspendAudioContext } from './cont
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
+  private userMaster: GainNode | null = null;
   private ambientNodes: AudioNode[] = [];
   private started = false;
   private worldActive = false;
   private worldTimer: number | null = null;
   private worldArmedOnce = false;
+  private masterVol = 1;
+  private sfxVol = 1;
+  private muted = false;
 
   ready(): boolean {
     return this.ctx?.state === 'running';
@@ -17,16 +22,55 @@ export class AudioEngine {
     if (!this.ctx) {
       this.ctx = getAudioContext();
       this.master = this.ctx.createGain();
+      this.sfxGain = this.ctx.createGain();
+      this.userMaster = this.ctx.createGain();
       this.master.gain.value = 0.35;
-      this.master.connect(this.ctx.destination);
+      this.master.connect(this.sfxGain);
+      this.sfxGain.connect(this.userMaster);
+      this.userMaster.connect(this.ctx.destination);
+      this.applyUserGains();
     }
     await resumeAudioContext(this.ctx);
     if (!this.started) {
       this.started = true;
       this.startAmbient();
     }
-    if (this.master) this.master.gain.value = this.worldActive ? 0.35 : 0;
+    this.applyWorldGain(false);
     this.armWorld();
+  }
+
+  setMix(masterVol: number, sfxVol: number, muted: boolean): void {
+    this.masterVol = masterVol;
+    this.sfxVol = sfxVol;
+    this.muted = muted;
+    this.applyUserGains();
+  }
+
+  mixState(): { master: number; sfx: number; user: number; muted: boolean; world: number } {
+    return {
+      master: this.userMaster?.gain.value ?? (this.muted ? 0 : this.masterVol),
+      sfx: this.sfxGain?.gain.value ?? this.sfxVol,
+      user: this.muted ? 0 : this.masterVol,
+      muted: this.muted,
+      world: this.master?.gain.value ?? (this.worldActive ? 0.35 : 0),
+    };
+  }
+
+  private applyUserGains(): void {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (this.sfxGain) this.sfxGain.gain.setTargetAtTime(this.sfxVol, now, 0.02);
+    if (this.userMaster) {
+      if (this.muted) this.userMaster.gain.setValueAtTime(0, now);
+      else this.userMaster.gain.setTargetAtTime(this.masterVol, now, 0.02);
+    }
+  }
+
+  private applyWorldGain(smooth: boolean): void {
+    if (!this.ctx || !this.master) return;
+    const target = this.worldActive ? 0.35 : 0;
+    if (smooth) this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.03);
+    else this.master.gain.value = target;
   }
 
   setWorldActive(active: boolean): void {
@@ -43,13 +87,13 @@ export class AudioEngine {
       const ctx = this.ctx;
       void resumeAudioContext(ctx).then(() => {
         if (!this.worldActive || !this.master || this.ctx !== ctx) return;
-        this.master.gain.setTargetAtTime(0.35, ctx.currentTime, 0.03);
+        this.applyWorldGain(true);
         this.armWorld();
       });
       return;
     }
     this.clearWorldTimer();
-    this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+    this.applyWorldGain(true);
     if (typeof document !== 'undefined' && document.hidden) {
       void suspendAudioContext(this.ctx);
     }
