@@ -52,6 +52,8 @@ export class NPC {
   navStuckFlips = 0;
   navLastX = 0;
   navLastZ = 0;
+  navWindowT = 0;
+  fleeDetourT = 0;
   navSide = Math.random() < 0.5 ? 1 : -1;
 
   constructor(scene: THREE.Scene, role: NpcRole, x: number, z: number, name: string) {
@@ -63,6 +65,8 @@ export class NPC {
     this.targetZ = z;
     this.homeX = x;
     this.homeZ = z;
+    this.navLastX = x;
+    this.navLastZ = z;
     this.name = name;
     this.voiceKey = voiceFor(role);
     this.maxHp = role === 'cop_patrol' || role === 'rival' ? 55 : role === 'gun_clerk' ? 48 : 36;
@@ -281,6 +285,10 @@ export class NPC {
         this.pickCd = 0;
         this.navStuckT = 0;
         this.navStuckFlips = 0;
+        this.navWindowT = 0;
+        this.fleeDetourT = 0;
+        this.navLastX = this.x;
+        this.navLastZ = this.z;
         this.mesh.rotation.x = 0;
         this.resolveMove(colliders, bounds);
         if (this.recruited) this.state = this.job === 'follow' ? 'follow' : 'work';
@@ -300,6 +308,19 @@ export class NPC {
     const d2p = dist2(this.x, this.z, playerX, playerZ);
     if (this.role === 'cop_patrol' && heat >= 35 && d2p < 28 * 28 * notice * notice) this.state = 'chase';
     if (this.recruited && this.job === 'follow') this.state = 'follow';
+    this.fleeDetourT = Math.max(0, this.fleeDetourT - dt);
+    if (
+      this.staysNearPost() &&
+      (this.role === 'bodega_clerk' || this.role === 'trap_dealer' || this.role === 'barber' || this.role === 'gun_clerk' || this.role === 'clerk') &&
+      (this.state === 'fight' || this.state === 'chase')
+    ) {
+      const homeD2 = dist2(this.x, this.z, this.homeX, this.homeZ);
+      if (d2p > 24 * 24 || homeD2 > 30 * 30) {
+        this.state = 'wander';
+        this.targetX = this.homeX;
+        this.targetZ = this.homeZ;
+      }
+    }
 
     let tx = this.targetX;
     let tz = this.targetZ;
@@ -314,8 +335,13 @@ export class NPC {
       tz = playerZ;
       spd = this.state === 'chase' ? 4.6 : 3.6;
     } else if (this.state === 'flee') {
-      tx = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.x + (this.x - playerX)));
-      tz = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.z + (this.z - playerZ)));
+      if (this.fleeDetourT > 0 && dist2(this.x, this.z, this.targetX, this.targetZ) > 0.6) {
+        tx = this.targetX;
+        tz = this.targetZ;
+      } else {
+        tx = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.x + (this.x - playerX)));
+        tz = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.z + (this.z - playerZ)));
+      }
       spd = 4.2;
     } else if (this.state === 'work') {
       spd = 3.2;
@@ -355,8 +381,6 @@ export class NPC {
     const dist = Math.hypot(dx, dz);
     const goalDist = Math.hypot(tx - this.x, tz - this.z);
     const moving = dist > 0.08 && goalDist > 0.15;
-    const beforeX = this.x;
-    const beforeZ = this.z;
     if (moving) {
       const mx = (dx / dist) * spd * dt;
       const mz = (dz / dist) * spd * dt;
@@ -369,30 +393,41 @@ export class NPC {
       this.yaw = Math.atan2(dx, dz);
       this.walkT += dt;
     }
-    const traveled = Math.hypot(this.x - beforeX, this.z - beforeZ);
-    if (moving && traveled < spd * dt * 0.18) {
-      this.navStuckT += dt;
-      if (this.navStuckT > 0.55) {
-        this.navSide *= -1;
-        this.navStuckT = 0;
-        this.navStuckFlips += 1;
-        if (this.navStuckFlips >= 3) {
-          this.navStuckFlips = 0;
-          if (this.state === 'wander' || this.state === 'idle') this.pickWander(bounds, colliders);
-          else if (this.state === 'flee') {
-            const side = this.navSide;
-            this.targetX = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.x - (this.z - playerZ) * side * 4));
-            this.targetZ = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.z + (this.x - playerX) * side * 4));
+    this.navWindowT += dt;
+    if (this.navWindowT >= 0.5) {
+      const net = Math.hypot(this.x - this.navLastX, this.z - this.navLastZ);
+      if (moving && net < 0.35) {
+        this.navStuckT += this.navWindowT;
+        if (this.navStuckT > 0.55) {
+          this.navSide *= -1;
+          this.navStuckT = 0;
+          this.navStuckFlips += 1;
+          if (this.navStuckFlips >= 3) {
+            this.navStuckFlips = 0;
+            if (this.state === 'wander' || this.state === 'idle') this.pickWander(bounds, colliders);
+            else if (this.state === 'flee') {
+              const side = this.navSide;
+              let px = -(this.z - playerZ);
+              let pz = this.x - playerX;
+              const plen = Math.hypot(px, pz) || 1;
+              px /= plen;
+              pz /= plen;
+              this.targetX = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.x + px * side * 4));
+              this.targetZ = Math.max(bounds.min + 1.2, Math.min(bounds.max - 1.2, this.z + pz * side * 4));
+              this.fleeDetourT = 1.4;
+            }
           }
         }
+      } else if (net >= 0.35) {
+        this.navStuckT = 0;
+        this.navStuckFlips = 0;
       }
-    } else {
-      this.navStuckT = 0;
-      this.navStuckFlips = 0;
       this.navLastX = this.x;
       this.navLastZ = this.z;
+      this.navWindowT = 0;
     }
-    if (!leavingPost && (this.role === 'bodega_clerk' || this.role === 'trap_dealer' || this.role === 'barber')) {
+    const atPost = Math.hypot(this.x - this.homeX, this.z - this.homeZ) < 1.8;
+    if (!leavingPost && atPost && (this.role === 'bodega_clerk' || this.role === 'trap_dealer' || this.role === 'barber')) {
       if (this.role === 'bodega_clerk') this.x = Math.min(this.x, this.homeX + 0.15);
       else this.x = Math.max(this.x, this.homeX - 0.15);
       this.resolveMove(colliders, bounds);

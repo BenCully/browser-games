@@ -38,6 +38,8 @@ let current: AudioBufferSourceNode | null = null;
 let crackle: AudioBufferSourceNode | null = null;
 let speakSeq = 0;
 let finishSpeak: (() => void) | null = null;
+let speakTimer: number | null = null;
+let activeUtterance: SpeechSynthesisUtterance | null = null;
 const MAX_VOICE_BUFFERS = 64;
 const buffers = new Map<string, AudioBuffer>();
 const bufferLoads = new Map<string, Promise<AudioBuffer | null>>();
@@ -138,7 +140,22 @@ function disconnectLive(): void {
 }
 
 function estimateSpeechMs(text: string): number {
-  return Math.max(1400, Math.min(7200, 700 + text.length * 52));
+  return Math.max(900, Math.min(14000, text.length * 65));
+}
+
+function clearSpeakTimer(): void {
+  if (speakTimer == null) return;
+  window.clearTimeout(speakTimer);
+  speakTimer = null;
+}
+
+function armSpeakTimeout(done: () => void, ms: number): void {
+  clearSpeakTimer();
+  speakTimer = window.setTimeout(() => {
+    speakTimer = null;
+    haltPlayback();
+    done();
+  }, ms);
 }
 
 function playClip(buffer: AudioBuffer, fx: string, onEnded: () => void): number {
@@ -213,7 +230,7 @@ function playClip(buffer: AudioBuffer, fx: string, onEnded: () => void): number 
   limiter.connect(ctx.destination);
   src.start();
   current = src;
-  const durationMs = Math.max(400, buffer.duration * 1000);
+  const durationMs = Math.max(400, (buffer.duration / src.playbackRate.value) * 1000);
   src.addEventListener('ended', () => {
     if (current !== src) return;
     current = null;
@@ -234,21 +251,34 @@ function playClip(buffer: AudioBuffer, fx: string, onEnded: () => void): number 
 function speakFallback(text: string, profileKey: string, onEnded: () => void): number {
   const durationMs = estimateSpeechMs(text);
   if (!('speechSynthesis' in window)) {
-    setTimeout(onEnded, durationMs);
+    armSpeakTimeout(onEnded, durationMs);
     return durationMs;
   }
   try {
-    window.speechSynthesis.cancel();
+    const cancelled = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+    if (cancelled) window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
+    activeUtterance = u;
     const p = PROFILES[profileKey] ?? PROFILES.civilian!;
     u.pitch = p.pitch;
     u.rate = p.rate;
     u.volume = p.volume ?? 0.9;
-    u.onend = () => onEnded();
-    u.onerror = () => onEnded();
-    window.speechSynthesis.speak(u);
+    u.onend = () => {
+      if (activeUtterance === u) activeUtterance = null;
+      onEnded();
+    };
+    u.onerror = () => {
+      if (activeUtterance === u) activeUtterance = null;
+      onEnded();
+    };
+    const start = () => {
+      if (activeUtterance !== u) return;
+      window.speechSynthesis.speak(u);
+    };
+    if (cancelled) window.setTimeout(start, 0);
+    else start();
   } catch {
-    setTimeout(onEnded, durationMs);
+    armSpeakTimeout(onEnded, durationMs);
   }
   return durationMs;
 }
@@ -258,13 +288,16 @@ export function speak(
   profileKey = 'civilian',
   onStart?: (durationMs: number) => void,
 ): Promise<void> {
+  stopSpeaking();
   const seq = ++speakSeq;
   return new Promise((resolve) => {
     let settled = false;
     const done = () => {
       if (settled) return;
       settled = true;
+      clearSpeakTimer();
       if (finishSpeak === done) finishSpeak = null;
+      if (activeUtterance) activeUtterance = null;
       resolve();
     };
     finishSpeak = done;
@@ -272,7 +305,7 @@ export function speak(
       if (!unlocked) {
         const durationMs = estimateSpeechMs(text);
         onStart?.(durationMs);
-        setTimeout(done, durationMs);
+        armSpeakTimeout(done, durationMs);
         return;
       }
       await loadManifest();
@@ -288,14 +321,20 @@ export function speak(
           return;
         }
         if (buf) {
-          if (ctx.state === 'suspended') await resumeAudioContext(ctx);
+          if (ctx.state !== 'running') await resumeAudioContext(ctx);
           if (seq !== speakSeq) {
             done();
             return;
           }
+          if (ctx.state !== 'running') {
+            const durationMs = Math.max(400, buf.duration * 1000);
+            onStart?.(durationMs);
+            armSpeakTimeout(done, durationMs + 900);
+            return;
+          }
           const durationMs = playClip(buf, clip.fx, done);
           onStart?.(durationMs);
-          setTimeout(done, durationMs + 900);
+          armSpeakTimeout(done, durationMs + 900);
           return;
         }
       }
@@ -305,12 +344,13 @@ export function speak(
       }
       const durationMs = speakFallback(text, profileKey, done);
       onStart?.(durationMs);
-      setTimeout(done, durationMs + 900);
+      armSpeakTimeout(done, durationMs + 900);
     })();
   });
 }
 
 function haltPlayback(): void {
+  clearSpeakTimer();
   if (current) {
     try {
       current.stop();
@@ -328,7 +368,10 @@ function haltPlayback(): void {
     crackle = null;
   }
   disconnectLive();
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  activeUtterance = null;
+  if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+    window.speechSynthesis.cancel();
+  }
 }
 
 export function stopSpeaking(): void {

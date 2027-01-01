@@ -5,6 +5,7 @@ export interface NavNeighbor {
   x: number;
   z: number;
   radius: number;
+  state?: string;
 }
 
 interface ShopNav {
@@ -110,6 +111,21 @@ const SHOPS: ShopNav[] = [
   },
 ];
 
+interface SteerCache {
+  goalX: number;
+  goalZ: number;
+  x: number;
+  z: number;
+  wayX: number;
+  wayZ: number;
+  age: number;
+}
+
+const steerCache = new Map<number, SteerCache>();
+
+let navSlabMin = 0;
+let navSlabMax = 1;
+
 function blocksNpc(box: AABB, feetY: number, height = 1.6): boolean {
   const top = box.maxY ?? 8;
   const bottom = box.minY ?? 0;
@@ -123,8 +139,12 @@ function dist(ax: number, az: number, bx: number, bz: number): number {
   return Math.hypot(ax - bx, az - bz);
 }
 
-function clipSlab(origin: number, dir: number, min: number, max: number): { ok: boolean; tmin: number; tmax: number } {
-  if (Math.abs(dir) < 1e-8) return { ok: origin >= min && origin <= max, tmin: 0, tmax: 1 };
+function clipSlab(origin: number, dir: number, min: number, max: number): boolean {
+  if (Math.abs(dir) < 1e-8) {
+    navSlabMin = 0;
+    navSlabMax = 1;
+    return origin >= min && origin <= max;
+  }
   let t1 = (min - origin) / dir;
   let t2 = (max - origin) / dir;
   if (t1 > t2) {
@@ -132,28 +152,32 @@ function clipSlab(origin: number, dir: number, min: number, max: number): { ok: 
     t1 = t2;
     t2 = tmp;
   }
-  return { ok: true, tmin: t1, tmax: t2 };
+  navSlabMin = t1;
+  navSlabMax = t2;
+  return true;
 }
 
-function segmentHitsBox(x0: number, z0: number, x1: number, z1: number, box: AABB, pad: number): boolean {
+function segmentHitT(x0: number, z0: number, x1: number, z1: number, box: AABB, pad: number): number {
   const minX = box.minX - pad;
   const maxX = box.maxX + pad;
   const minZ = box.minZ - pad;
   const maxZ = box.maxZ + pad;
+  if (Math.max(x0, x1) < minX || Math.min(x0, x1) > maxX || Math.max(z0, z1) < minZ || Math.min(z0, z1) > maxZ) {
+    return -1;
+  }
   let tmin = 0;
   let tmax = 1;
   const dx = x1 - x0;
   const dz = z1 - z0;
-  const sx = clipSlab(x0, dx, minX, maxX);
-  if (!sx.ok) return false;
-  tmin = Math.max(tmin, sx.tmin);
-  tmax = Math.min(tmax, sx.tmax);
-  if (tmin > tmax) return false;
-  const sz = clipSlab(z0, dz, minZ, maxZ);
-  if (!sz.ok) return false;
-  tmin = Math.max(tmin, sz.tmin);
-  tmax = Math.min(tmax, sz.tmax);
-  return tmin <= tmax && tmax >= 0 && tmin <= 1;
+  if (!clipSlab(x0, dx, minX, maxX)) return -1;
+  tmin = Math.max(tmin, navSlabMin);
+  tmax = Math.min(tmax, navSlabMax);
+  if (tmin > tmax) return -1;
+  if (!clipSlab(z0, dz, minZ, maxZ)) return -1;
+  tmin = Math.max(tmin, navSlabMin);
+  tmax = Math.min(tmax, navSlabMax);
+  if (tmin > tmax || tmax < 0 || tmin > 1) return -1;
+  return tmin;
 }
 
 export function pointBlocked(
@@ -182,7 +206,7 @@ export function pathClear(
   const pad = radius + 0.04;
   for (const box of colliders) {
     if (!blocksNpc(box, feetY)) continue;
-    if (segmentHitsBox(x0, z0, x1, z1, box, pad)) return false;
+    if (segmentHitT(x0, z0, x1, z1, box, pad) >= 0) return false;
   }
   return true;
 }
@@ -197,18 +221,14 @@ function firstBlocker(
   feetY: number,
 ): AABB | null {
   let best: AABB | null = null;
-  let bestD = Infinity;
+  let bestT = Infinity;
   const pad = radius + 0.04;
   for (const box of colliders) {
     if (!blocksNpc(box, feetY)) continue;
-    if (!segmentHitsBox(x0, z0, x1, z1, box, pad)) continue;
-    const cx = (box.minX + box.maxX) * 0.5;
-    const cz = (box.minZ + box.maxZ) * 0.5;
-    const d = dist(x0, z0, cx, cz);
-    if (d < bestD) {
-      bestD = d;
-      best = box;
-    }
+    const t = segmentHitT(x0, z0, x1, z1, box, pad);
+    if (t < 0 || t >= bestT) continue;
+    bestT = t;
+    best = box;
   }
   return best;
 }
@@ -220,9 +240,36 @@ function shopForHome(homeX: number, homeZ: number): ShopNav | null {
   return null;
 }
 
+function shopForRoute(x: number, z: number, goalX: number, goalZ: number, homeX: number, homeZ: number): ShopNav | null {
+  for (const shop of SHOPS) {
+    if (shop.inside(x, z)) return shop;
+  }
+  for (const shop of SHOPS) {
+    if (shop.inside(goalX, goalZ)) return shop;
+  }
+  const home = shopForHome(homeX, homeZ);
+  if (home && dist(goalX, goalZ, homeX, homeZ) < 8 && dist(x, z, home.homeX, home.homeZ) < 22) return home;
+  return null;
+}
+
 function onClerkSide(shop: ShopNav, x: number, z: number): boolean {
+  if (!shop.inside(x, z)) return false;
   const v = shop.clerkAxis === 'x' ? x : z;
   return shop.clerkSign > 0 ? v >= shop.clerkLimit : v <= shop.clerkLimit;
+}
+
+function nearestPair(shop: ShopNav, x: number, z: number): { behind: { x: number; z: number }; customer: { x: number; z: number } } {
+  let end = 0;
+  let best = Infinity;
+  for (let i = 0; i < shop.behind.length; i++) {
+    const p = shop.behind[i]!;
+    const d = dist(x, z, p.x, p.z);
+    if (d < best) {
+      best = d;
+      end = i;
+    }
+  }
+  return { behind: shop.behind[end]!, customer: shop.customer[end]! };
 }
 
 function shopWaypoint(
@@ -235,35 +282,32 @@ function shopWaypoint(
   radius: number,
   colliders: AABB[],
   feetY: number,
-  leavingPost: boolean,
 ): { x: number; z: number } | null {
-  const shop = shopForHome(homeX, homeZ);
-  if (!shop || !leavingPost) return null;
+  const shop = shopForRoute(x, z, goalX, goalZ, homeX, homeZ);
+  if (!shop) return null;
 
-  const clerkHere = onClerkSide(shop, x, z);
-  const clerkGoal = onClerkSide(shop, goalX, goalZ);
+  const clerk = shopForHome(homeX, homeZ) === shop;
+  const clerkHere = clerk && onClerkSide(shop, x, z);
+  const clerkGoal = clerk && onClerkSide(shop, goalX, goalZ);
+  const { behind, customer } = nearestPair(shop, x, z);
+
   if (clerkHere && !clerkGoal) {
     const along = shop.clerkAxis === 'x' ? z : x;
     const inGap = along < shop.counterMin - 0.18 || along > shop.counterMax + 0.18;
-    let end = 0;
-    let best = Infinity;
-    for (let i = 0; i < shop.behind.length; i++) {
-      const p = shop.behind[i]!;
-      const d = dist(x, z, p.x, p.z);
-      if (d < best) {
-        best = d;
-        end = i;
-      }
-    }
-    const behind = shop.behind[end]!;
-    const customer = shop.customer[end]!;
     if (!inGap && dist(x, z, behind.x, behind.z) > 0.55) return behind;
-    if (dist(x, z, customer.x, customer.z) > 0.42) return customer;
     return customer;
   }
 
   const insideHere = shop.inside(x, z);
   const insideGoal = shop.inside(goalX, goalZ);
+
+  if (clerk && !clerkHere && clerkGoal && insideHere) {
+    if (dist(x, z, customer.x, customer.z) > 0.55 && !pathClear(x, z, behind.x, behind.z, radius, colliders, feetY)) {
+      return customer;
+    }
+    return behind;
+  }
+
   if (insideHere && !insideGoal) {
     if (pathClear(x, z, shop.doorOut.x, shop.doorOut.z, radius, colliders, feetY)) return shop.doorOut;
     const aligned =
@@ -304,9 +348,11 @@ function pickCorner(
   for (const corner of cornerWaypoints(box, radius)) {
     if (corner.x < bounds.min + radius || corner.x > bounds.max - radius) continue;
     if (corner.z < bounds.min + radius || corner.z > bounds.max - radius) continue;
-    if (pointBlocked(corner.x, corner.z, radius * 0.8, colliders, feetY)) continue;
+    if (dist(x, z, corner.x, corner.z) < radius * 0.75) continue;
+    if (pointBlocked(corner.x, corner.z, radius + 0.02, colliders, feetY)) continue;
     const reach = pathClear(x, z, corner.x, corner.z, radius, colliders, feetY) ? 0 : 2.4;
-    const score = dist(x, z, corner.x, corner.z) + dist(corner.x, corner.z, goalX, goalZ) + reach;
+    const onward = pathClear(corner.x, corner.z, goalX, goalZ, radius, colliders, feetY) ? 0 : 8;
+    const score = dist(x, z, corner.x, corner.z) + dist(corner.x, corner.z, goalX, goalZ) + reach + onward;
     if (score < bestScore) {
       bestScore = score;
       best = corner;
@@ -339,6 +385,13 @@ function localAvoid(
   return { x: -dirZ * side, z: dirX * side };
 }
 
+function nearDoorway(x: number, z: number): boolean {
+  for (const shop of SHOPS) {
+    if (dist(x, z, shop.doorIn.x, shop.doorIn.z) < 2.2 || dist(x, z, shop.doorOut.x, shop.doorOut.z) < 2.2) return true;
+  }
+  return false;
+}
+
 function separateSteer(
   x: number,
   z: number,
@@ -350,16 +403,17 @@ function separateSteer(
 ): { x: number; z: number } {
   let sx = dirX;
   let sz = dirZ;
+  const weight = nearDoorway(x, z) ? 0.28 : 1.15;
   for (const other of neighbors) {
-    if (other.id === id) continue;
+    if (other.id === id || other.state === 'down') continue;
     const dx = x - other.x;
     const dz = z - other.z;
     const d = Math.hypot(dx, dz);
     const min = radius + other.radius + 0.18;
     if (d <= 0.001 || d >= min + 0.85) continue;
     const push = (min + 0.85 - d) / (min + 0.85);
-    sx += (dx / d) * push * 1.15;
-    sz += (dz / d) * push * 1.15;
+    sx += (dx / d) * push * weight;
+    sz += (dz / d) * push * weight;
   }
   const len = Math.hypot(sx, sz) || 1;
   return { x: sx / len, z: sz / len };
@@ -385,31 +439,51 @@ export function steerTarget(opts: {
   let goalX = opts.goalX;
   let goalZ = opts.goalZ;
 
-  const shop = shopWaypoint(
-    opts.homeX,
-    opts.homeZ,
-    x,
-    z,
-    goalX,
-    goalZ,
-    radius,
-    colliders,
-    y,
-    opts.leavingPost,
-  );
-  if (shop) {
-    goalX = shop.x;
-    goalZ = shop.z;
+  const cached = steerCache.get(opts.id);
+  let usedCache = false;
+  if (cached) {
+    cached.age += 1;
+    const goalMoved = dist(cached.goalX, cached.goalZ, opts.goalX, opts.goalZ) > 0.4;
+    const selfMoved = dist(cached.x, cached.z, x, z) > 0.5;
+    if (
+      !goalMoved &&
+      cached.age < 7 &&
+      dist(x, z, cached.wayX, cached.wayZ) > 0.35 &&
+      pathClear(x, z, cached.wayX, cached.wayZ, radius, colliders, y)
+    ) {
+      goalX = cached.wayX;
+      goalZ = cached.wayZ;
+      usedCache = true;
+    } else if (selfMoved) {
+      cached.age = 99;
+    }
   }
-  if (!pathClear(x, z, goalX, goalZ, radius, colliders, y)) {
-    const blocker = firstBlocker(x, z, goalX, goalZ, radius, colliders, y);
-    if (blocker) {
-      const corner = pickCorner(x, z, goalX, goalZ, radius, blocker, colliders, bounds, y);
-      if (corner) {
-        goalX = corner.x;
-        goalZ = corner.z;
+
+  if (!usedCache) {
+    const shop = shopWaypoint(opts.homeX, opts.homeZ, x, z, goalX, goalZ, radius, colliders, y);
+    if (shop) {
+      goalX = shop.x;
+      goalZ = shop.z;
+    }
+    if (!pathClear(x, z, goalX, goalZ, radius, colliders, y)) {
+      const blocker = firstBlocker(x, z, goalX, goalZ, radius, colliders, y);
+      if (blocker) {
+        const corner = pickCorner(x, z, goalX, goalZ, radius, blocker, colliders, bounds, y);
+        if (corner) {
+          goalX = corner.x;
+          goalZ = corner.z;
+        }
       }
     }
+    steerCache.set(opts.id, {
+      goalX: opts.goalX,
+      goalZ: opts.goalZ,
+      x,
+      z,
+      wayX: goalX,
+      wayZ: goalZ,
+      age: 0,
+    });
   }
 
   let dx = goalX - x;
@@ -418,10 +492,13 @@ export function steerTarget(opts: {
   if (len < 1e-4) return { x: goalX, z: goalZ };
   dx /= len;
   dz /= len;
-  const avoided = pathClear(x, z, goalX, goalZ, radius, colliders, y)
-    ? { x: dx, z: dz }
-    : localAvoid(x, z, dx, dz, radius, colliders, y, opts.side);
-  const spaced = separateSteer(x, z, avoided.x, avoided.z, radius, opts.id, opts.neighbors);
+
+  const spaced = separateSteer(x, z, dx, dz, radius, opts.id, opts.neighbors);
+  const spacedClear = pathClear(x, z, x + spaced.x * 1.15, z + spaced.z * 1.15, radius, colliders, y);
+  const steered = spacedClear ? spaced : { x: dx, z: dz };
+  const goalClear = pathClear(x, z, goalX, goalZ, radius, colliders, y);
+  const avoided =
+    goalClear && spacedClear ? steered : localAvoid(x, z, steered.x, steered.z, radius, colliders, y, opts.side);
   const step = Math.min(len, 1.35);
-  return { x: x + spaced.x * step, z: z + spaced.z * step };
+  return { x: x + avoided.x * step, z: z + avoided.z * step };
 }

@@ -57,6 +57,7 @@ export class UI {
   private staVal: HTMLElement;
   private meta: HTMLElement;
   overlayKind: OverlayKind = 'title';
+  private fadeSeq = 0;
 
   onNewGame: (() => void) | null = null;
   onContinue: (() => void) | null = null;
@@ -221,24 +222,27 @@ export class UI {
     window.setTimeout(() => el.remove(), 2800);
   }
 
+  clearFade(): void {
+    this.fadeSeq += 1;
+    this.fade.classList.remove('on');
+  }
+
   async fadeBlack(holdMs: number, alive: () => boolean = () => true): Promise<boolean> {
+    const seq = ++this.fadeSeq;
     this.fade.classList.add('on');
     await wait(700);
-    if (!alive()) {
-      this.fade.classList.remove('on');
+    if (seq !== this.fadeSeq || !alive()) {
+      if (seq === this.fadeSeq) this.fade.classList.remove('on');
       return false;
     }
     await wait(holdMs);
-    if (!alive()) {
-      this.fade.classList.remove('on');
+    if (seq !== this.fadeSeq || !alive()) {
+      if (seq === this.fadeSeq) this.fade.classList.remove('on');
       return false;
     }
     this.fade.classList.remove('on');
     await wait(700);
-    if (!alive()) {
-      this.fade.classList.remove('on');
-      return false;
-    }
+    if (seq !== this.fadeSeq || !alive()) return false;
     return true;
   }
 
@@ -460,7 +464,6 @@ export class UI {
   ): void {
     this.overlayKind = kind;
     this.overlay.classList.add('visible');
-    this.speech.classList.remove('visible');
     this.card.innerHTML = `
       <p class="logo" style="font-size:2.3rem">${title}</p>
       <p class="blurb">${blurb}</p>

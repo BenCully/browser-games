@@ -272,6 +272,7 @@ export class Game {
   private bumpSession(): void {
     this.session += 1;
     this.fading = false;
+    this.ui.clearFade();
     this.clearSpeech();
   }
 
@@ -680,11 +681,17 @@ export class Game {
   }
 
   private enqueueSpeech(who: string, line: string, profile: string, priority: number): void {
+    if (this.mode === 'pause' || this.mode === 'title') return;
+    if (this.mode === 'dead' && priority < 4) return;
     if (priority === 0 && (this.speechBusy || this.speechQueue.length > 0)) return;
     if (priority === 2 && (this.speechCurrentPriority === 2 || this.speechQueue.some((item) => item.priority === 2))) {
       return;
     }
-    if (priority >= 2 && this.speechBusy && this.speechCurrentPriority === 0) {
+    const preempt =
+      (priority === 4 && this.speechBusy && this.speechCurrentPriority < 4) ||
+      (priority >= 3 && this.speechBusy && this.speechCurrentPriority <= 1) ||
+      (priority >= 2 && this.speechBusy && this.speechCurrentPriority === 0);
+    if (preempt) {
       this.speechGen += 1;
       stopSpeaking();
       this.speechBusy = false;
@@ -729,6 +736,18 @@ export class Game {
     this.speechCurrentPriority = 0;
     stopSpeaking();
     this.ui.hideSpeech();
+  }
+
+  private flushShopSpeech(): void {
+    this.speechQueue = this.speechQueue.filter((item) => item.priority >= 4);
+    if (this.speechBusy && this.speechCurrentPriority < 4) {
+      this.speechGen += 1;
+      stopSpeaking();
+      this.speechBusy = false;
+      this.speechCurrentPriority = 0;
+      this.ui.hideSpeech();
+    }
+    void this.pumpSpeech();
   }
 
   private sayNpc(npc: NPC, ctx: string): void {
@@ -1317,6 +1336,7 @@ export class Game {
   private resolveGunShop(choice: string): void {
     const clerk = this.npcs.find((n) => n.role === 'gun_clerk') ?? null;
     if (choice === 'leave') {
+      this.flushShopSpeech();
       this.resume();
       return;
     }
@@ -1427,6 +1447,7 @@ export class Game {
 
   private resolveBodega(choice: string): void {
     if (choice === 'leave') {
+      this.flushShopSpeech();
       this.resume();
       return;
     }
@@ -1497,6 +1518,7 @@ export class Game {
   private resolveTrap(choice: string): void {
     const dealer = this.npcs.find((n) => n.role === 'trap_dealer') ?? null;
     if (choice === 'leave') {
+      this.flushShopSpeech();
       this.resume();
       return;
     }
@@ -1541,6 +1563,7 @@ export class Game {
   private resolveBarber(choice: string): void {
     const barber = this.npcs.find((n) => n.role === 'barber') ?? null;
     if (choice === 'leave') {
+      this.flushShopSpeech();
       this.resume();
       return;
     }
@@ -2254,11 +2277,8 @@ export class Game {
       animateWalk(this.portrait.npc.mesh, this.time, false);
     } else {
       this.barkGlobal = Math.max(0, this.barkGlobal - dt);
-      const neighbors = this.npcs
-        .filter((npc) => npc.state !== 'down')
-        .map((npc) => ({ id: npc.id, x: npc.x, z: npc.z, radius: npc.radius }));
       for (const n of this.npcs) {
-        n.update(dt, this.player.x, this.player.z, this.world.colliders, this.world.bounds, this.save.heat, notice, neighbors);
+        n.update(dt, this.player.x, this.player.z, this.world.colliders, this.world.bounds, this.save.heat, notice, this.npcs);
         if (
           n.state !== 'down' &&
           this.barkGlobal <= 0 &&
@@ -2301,8 +2321,9 @@ export class Game {
       if (n.state === 'down') continue;
       n.resolveMove(this.world.colliders, this.world.bounds);
       const posting = n.state !== 'fight' && n.state !== 'chase' && n.state !== 'flee' && n.state !== 'follow';
-      if (posting && n.role === 'bodega_clerk') n.x = Math.min(n.x, n.homeX + 0.15);
-      if (posting && (n.role === 'trap_dealer' || n.role === 'barber')) n.x = Math.max(n.x, n.homeX - 0.15);
+      const atPost = Math.hypot(n.x - n.homeX, n.z - n.homeZ) < 1.8;
+      if (posting && atPost && n.role === 'bodega_clerk') n.x = Math.min(n.x, n.homeX + 0.15);
+      if (posting && atPost && (n.role === 'trap_dealer' || n.role === 'barber')) n.x = Math.max(n.x, n.homeX - 0.15);
       if (posting) n.resolveMove(this.world.colliders, this.world.bounds);
       n.sync();
     }
@@ -2321,6 +2342,7 @@ export class Game {
     }
     this.updateCombat(dt);
     this.updatePassive(dt);
+    if (this.mode !== 'play') return;
     this.updateBumps(dt);
     this.lastAutosave += dt;
     if (this.lastAutosave > 8) {
@@ -2355,6 +2377,7 @@ export class Game {
         this.simAcc = 0;
         this.syncWorldAudio();
         this.input.exitLock();
+        this.persist();
         this.ui.showPause();
       } else if (this.mode === 'play') this.pause();
       else if (this.mode === 'pause') this.resume();
@@ -2362,6 +2385,7 @@ export class Game {
         this.mode === 'overlay' &&
         ['inventory', 'gunshop', 'bodega', 'trap', 'barber', 'stash', 'encounter'].includes(this.ui.overlayKind)
       ) {
+        if (['gunshop', 'bodega', 'trap', 'barber', 'encounter'].includes(this.ui.overlayKind)) this.flushShopSpeech();
         this.resume();
       }
     }
@@ -2370,6 +2394,7 @@ export class Game {
       this.mode === 'overlay' &&
       ['inventory', 'bodega', 'trap', 'barber', 'gunshop'].includes(this.ui.overlayKind)
     ) {
+      if (['bodega', 'trap', 'barber', 'gunshop'].includes(this.ui.overlayKind)) this.flushShopSpeech();
       this.resume();
       this.input.inventoryPressed = false;
     }
