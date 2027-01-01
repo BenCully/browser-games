@@ -191,14 +191,6 @@ export class UI {
     });
   }
 
-  setTapeTime(seconds: number, visible: boolean): void {
-    const s = Math.floor(seconds);
-    const hh = String(Math.floor(s / 3600)).padStart(2, '0');
-    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-    const ss = String(s % 60).padStart(2, '0');
-    this.setTapeLabel(`${hh}:${mm}:${ss}`, visible);
-  }
-
   setTapeLabel(label: string, visible: boolean): void {
     if (!this.tape) return;
     if (label === this.lastTapeLabel && visible === this.lastTapeVisible) return;
@@ -395,6 +387,10 @@ export class UI {
     el.textContent = text;
     this.toast.appendChild(el);
     window.setTimeout(() => el.remove(), 2800);
+  }
+
+  clearToasts(): void {
+    this.toast.replaceChildren();
   }
 
   clearFade(): void {

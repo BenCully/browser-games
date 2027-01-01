@@ -10,8 +10,10 @@ export interface NightSaveFields {
   atDawn: boolean;
   nightCash0: number;
   nightXp0: number;
+  nightCashEarned: number;
   nightBags: number;
   nightFights: number;
+  nightFightIds: string[];
 }
 
 export const DEFAULT_NIGHT: NightSaveFields = {
@@ -20,8 +22,10 @@ export const DEFAULT_NIGHT: NightSaveFields = {
   atDawn: false,
   nightCash0: 0,
   nightXp0: 0,
+  nightCashEarned: 0,
   nightBags: 0,
   nightFights: 0,
+  nightFightIds: [],
 };
 
 export function clampNightClock(value: unknown, fallback = 0): number {
@@ -54,39 +58,46 @@ export function formatNightTape(clock: number, nightIndex: number): string {
   return `N${night}  ${formatNightClock(clock)}`;
 }
 
-/** Heat decay per second. Late night holds heat longer. */
-export function heatDecayPerSec(progress: number): number {
-  const t = Math.max(0, Math.min(1, progress));
-  return 2.4 - t * 1.25;
+function nightRank(nightIndex: number): number {
+  return Math.min(4, Math.max(0, Math.floor(nightIndex) - 1));
 }
 
-/** Passive street heat as the night gets meaner. */
-export function heatCreepPerSec(progress: number): number {
+/** Heat decay per second. Late night and later nights hold heat longer. */
+export function heatDecayPerSec(progress: number, nightIndex = 1): number {
+  const t = Math.max(0, Math.min(1, progress));
+  return Math.max(0.7, 2.4 - t * 1.25 - nightRank(nightIndex) * 0.12);
+}
+
+/**
+ * Passive street heat floor. Escalation raises the floor a little, but it stays
+ * well below the cop chase threshold so a 0-crime player is never wanted.
+ */
+export function nightHeatFloor(progress: number, nightIndex = 1): number {
   const t = Math.max(0, Math.min(1, progress));
   if (t < 0.22) return 0;
-  return (t - 0.22) * 2.4;
+  const cap = Math.min(12, 10 + nightRank(nightIndex));
+  return Math.min(cap, 4 + (t - 0.22) * 7 + nightRank(nightIndex));
 }
 
-/** Street heat floor so a quiet player still feels the night tighten. Stays below cop chase. */
-export function nightHeatFloor(progress: number): number {
+export function copHeatThreshold(progress: number, nightIndex = 1): number {
   const t = Math.max(0, Math.min(1, progress));
-  if (t < 0.22) return 0;
-  return Math.min(12, 5 + (t - 0.22) * 9);
+  return Math.max(20, 35 - t * 14 - nightRank(nightIndex) * 2);
 }
 
-export function copHeatThreshold(progress: number): number {
+export function copNoticeRange(progress: number, nightIndex = 1): number {
   const t = Math.max(0, Math.min(1, progress));
-  return 35 - t * 16;
+  return 28 + t * 12 + nightRank(nightIndex) * 2;
 }
 
-export function copNoticeRange(progress: number): number {
+export function nightEventEvery(progress: number, nightIndex = 1): number {
   const t = Math.max(0, Math.min(1, progress));
-  return 28 + t * 12;
+  return Math.max(28, 88 - t * 50 - nightRank(nightIndex) * 6);
 }
 
-export function nightEventEvery(progress: number): number {
+/** Crimes heat the block faster later in the night and on later nights. */
+export function crimeHeatMul(progress: number, nightIndex = 1): number {
   const t = Math.max(0, Math.min(1, progress));
-  return 88 - t * 50;
+  return 1 + t * 0.35 + nightRank(nightIndex) * 0.1;
 }
 
 export function nightBand(progress: number): 'early' | 'mid' | 'late' {
@@ -109,18 +120,29 @@ export function dawnOneLiner(nightIndex: number, cashEarned: number, fights: num
   return DAWN_LINES[i]!;
 }
 
-/** Localhost-only night clock multiplier for QA. Live hosts always run at 1×. */
-export function readQaNightScale(hostname: string, search: string): number {
-  if (hostname !== 'localhost' && hostname !== '127.0.0.1') return 1;
+function isLocalHost(hostname: string): boolean {
+  const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+}
+
+/** Localhost-only night clock multiplier for QA. Production builds always run at 1×. */
+export function readQaNightScale(hostname: string, search: string, dev = true): number {
+  if (!dev) return 1;
+  if (!isLocalHost(hostname)) return 1;
   const n = Number(new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('qaNight'));
   if (!Number.isFinite(n) || n <= 1) return 1;
   return Math.min(120, n);
 }
 
-export function readNightFields(raw: Record<string, unknown> | null | undefined, playTime: number): NightSaveFields {
+export function readNightFields(
+  raw: Record<string, unknown> | null | undefined,
+  playTime: number,
+): NightSaveFields {
   const src = raw ?? {};
   const hasClock = typeof src.nightClock === 'number' && Number.isFinite(src.nightClock);
   const derived = Math.max(0, Math.min(NIGHT_REAL_SEC * 0.92, playTime));
+  const cash = typeof src.cash === 'number' && Number.isFinite(src.cash) ? src.cash : 0;
+  const xp = typeof src.xp === 'number' && Number.isFinite(src.xp) ? src.xp : 0;
   return {
     nightClock: hasClock ? clampNightClock(src.nightClock) : derived,
     nightIndex:
@@ -128,10 +150,17 @@ export function readNightFields(raw: Record<string, unknown> | null | undefined,
         ? Math.floor(src.nightIndex)
         : 1,
     atDawn: src.atDawn === true,
-    nightCash0: typeof src.nightCash0 === 'number' && Number.isFinite(src.nightCash0) ? src.nightCash0 : 0,
-    nightXp0: typeof src.nightXp0 === 'number' && Number.isFinite(src.nightXp0) ? src.nightXp0 : 0,
+    nightCash0: typeof src.nightCash0 === 'number' && Number.isFinite(src.nightCash0) ? src.nightCash0 : cash,
+    nightXp0: typeof src.nightXp0 === 'number' && Number.isFinite(src.nightXp0) ? src.nightXp0 : xp,
+    nightCashEarned:
+      typeof src.nightCashEarned === 'number' && Number.isFinite(src.nightCashEarned)
+        ? Math.max(0, src.nightCashEarned)
+        : 0,
     nightBags: typeof src.nightBags === 'number' && Number.isFinite(src.nightBags) ? Math.max(0, src.nightBags) : 0,
     nightFights:
       typeof src.nightFights === 'number' && Number.isFinite(src.nightFights) ? Math.max(0, src.nightFights) : 0,
+    nightFightIds: Array.isArray(src.nightFightIds)
+      ? src.nightFightIds.filter((id): id is string => typeof id === 'string')
+      : [],
   };
 }

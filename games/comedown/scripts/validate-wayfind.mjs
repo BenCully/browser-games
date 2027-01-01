@@ -32,6 +32,8 @@ try {
           heatDecayPerSec,
           copHeatThreshold,
           nightHeatFloor,
+          crimeHeatMul,
+          readQaNightScale,
         } from './src/game/night.ts';
 
         const errors: string[] = [];
@@ -80,6 +82,13 @@ try {
         assert(heatDecayPerSec(1) < heatDecayPerSec(0), 'late night heat sticks longer');
         assert(copHeatThreshold(1) < copHeatThreshold(0), 'late night cops notice sooner');
         assert(nightHeatFloor(0) === 0 && nightHeatFloor(1) > nightHeatFloor(0.4), 'street heat floor rises toward dawn');
+        assert(nightHeatFloor(1, 1) + 6 <= copHeatThreshold(1, 1), 'innocent late-night heat stays below chase');
+        assert(nightHeatFloor(1, 4) + 4 <= copHeatThreshold(1, 4), 'later nights still keep passive heat below chase');
+        assert(crimeHeatMul(1, 2) > crimeHeatMul(0, 1), 'crime heat scales with night and clock');
+        assert(copHeatThreshold(0.5, 2) < copHeatThreshold(0.5, 1), 'night 2 cops notice sooner');
+        assert(readQaNightScale('example.com', '?qaNight=40', true) === 1, 'live hosts ignore qaNight');
+        assert(readQaNightScale('127.0.0.1', '?qaNight=40', false) === 1, 'production builds ignore qaNight');
+        assert(readQaNightScale('[::1]', '?qaNight=8', true) === 8, 'IPv6 localhost can use qaNight in dev');
         assert(NIGHT_REAL_SEC >= 12 * 60 && NIGHT_REAL_SEC <= 15 * 60, 'night length stays in the 12-15 minute window');
 
         const kept = tickOnboarding(ticked, {
@@ -125,6 +134,9 @@ try {
         assert(legacy!.nightIndex === 1, 'legacy saves start on night 1');
         assert(legacy!.nightClock === 40, 'legacy playTime seeds the night clock');
         assert(legacy!.atDawn === false, 'legacy saves are not already at dawn');
+        assert(legacy!.nightCash0 === 12, 'legacy cash seeds the night cash baseline');
+        assert(legacy!.nightXp0 === 0, 'legacy xp seeds the night xp baseline');
+        assert(legacy!.nightCashEarned === 0, 'legacy saves start with zero night earnings');
 
         const next = freshSave();
         next.onboarding.dealer = true;

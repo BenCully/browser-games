@@ -81,7 +81,7 @@ import {
   copNoticeRange,
   dawnOneLiner,
   formatNightTape,
-  heatCreepPerSec,
+  crimeHeatMul,
   heatDecayPerSec,
   nightBand,
   nightHeatFloor,
@@ -187,6 +187,7 @@ export class Game {
   private nightScale = 1;
   private nightEventCd = 40;
   private nightBandSeen: 'early' | 'mid' | 'late' = 'early';
+  private nightFightIds = new Set<string>();
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.canvas = canvas;
@@ -213,7 +214,9 @@ export class Game {
     this.npcs = spawnRoster(this.scene);
     this.look = new TapeLook(this.renderer, this.scene, this.camera);
     this.fx = new CombatFx(this.scene, uiRoot);
-    this.nightScale = readQaNightScale(location.hostname, location.search);
+    this.nightScale = import.meta.env.DEV
+      ? readQaNightScale(location.hostname, location.search, true)
+      : 1;
     this.applyGfx(this.settings.gfx);
     this.fx.setGfx(this.settings.gfx);
     this.look.applyToon(this.scene);
@@ -389,8 +392,11 @@ export class Game {
     this.save.atDawn = false;
     this.save.nightCash0 = this.save.cash;
     this.save.nightXp0 = this.save.xp;
+    this.save.nightCashEarned = 0;
     this.save.nightBags = 0;
     this.save.nightFights = 0;
+    this.save.nightFightIds = [];
+    this.nightFightIds.clear();
     void this.beginPlay();
   }
 
@@ -404,8 +410,9 @@ export class Game {
     this.hitOwlMart = !!this.save.onboarding?.owl;
     this.nightClock = clampNightClock(this.save.nightClock);
     this.nightBandSeen = nightBand(nightProgress(this.nightClock));
+    this.nightFightIds = new Set(this.save.nightFightIds ?? []);
     if (this.save.atDawn || reachedDawn(this.nightClock)) {
-      void this.beginPlay().then(() => this.showDawn());
+      void this.beginPlay({ forDawn: true }).then(() => this.showDawn());
       return;
     }
     void this.beginPlay();
@@ -422,7 +429,7 @@ export class Game {
     return this.session === token && this.mode !== 'dead' && this.mode !== 'title' && this.mode !== 'pause';
   }
 
-  private async beginPlay(): Promise<void> {
+  private async beginPlay(opts?: { forDawn?: boolean }): Promise<void> {
     this.bumpSession();
     void Promise.race([this.unlockMedia(), new Promise((resolve) => window.setTimeout(resolve, 400))]);
     this.resetWorldActors();
@@ -433,9 +440,13 @@ export class Game {
     this.capturePose();
     this.presentPose(1);
     this.syncWorldAudio();
+    this.fx.clear();
+    this.ui.clearToasts();
     this.ui.hideOverlay();
     this.ui.showHud(true);
     this.ui.setTapeLabel(formatNightTape(this.nightClock, this.save.nightIndex ?? 1), true);
+    this.refreshHud();
+    if (opts?.forDawn) return;
     this.captureLook();
     this.audio.sfxUi();
     this.say(null, 'player_greet', 'player');
@@ -612,6 +623,8 @@ export class Game {
     this.syncWorldAudio();
     this.input.exitLock();
     this.ui.showHud(false);
+    this.fx.clear();
+    this.ui.clearToasts();
     this.ui.showTitle(!!loadSave());
   }
 
@@ -622,6 +635,7 @@ export class Game {
     this.simAcc = 0;
     this.syncWorldAudio();
     this.input.exitLock();
+    this.fx.clear();
     this.persist();
     this.ui.showPause();
   }
@@ -658,8 +672,46 @@ export class Game {
     this.player.cash += amount;
     if (amount > 0) {
       this.madeMoney = true;
+      this.save.nightCashEarned = (this.save.nightCashEarned ?? 0) + amount;
       this.fx.popup('cash', amount, this.player.x, 1.85, this.player.z);
     }
+  }
+
+  private addHeat(amount: number): void {
+    const scaled = amount * crimeHeatMul(nightProgress(this.nightClock), this.save.nightIndex ?? 1);
+    this.save.heat = Math.min(100, this.save.heat + scaled);
+  }
+
+  private noteFight(id: string): void {
+    if (this.nightFightIds.has(id)) return;
+    this.nightFightIds.add(id);
+    this.save.nightFightIds = [...this.nightFightIds];
+    this.save.nightFights = this.nightFightIds.size;
+  }
+
+  private noteBag(): void {
+    this.save.nightBags = (this.save.nightBags ?? 0) + 1;
+  }
+
+  private refreshHud(): void {
+    this.ui.updateHud({
+      hp: this.player.hp,
+      maxHp: this.player.maxHp,
+      armor: this.player.armor,
+      maxArmor: this.player.maxArmor,
+      xp: this.save.xp,
+      level: this.save.level,
+      cash: this.player.cash,
+      product: this.player.product,
+      scrap: this.player.scrap,
+      heat: this.save.heat,
+      weapon: WEAPONS[this.player.weapon].name,
+      gang: this.npcs.filter((n) => n.recruited).length,
+      stamina: this.player.stamina,
+      maxStamina: this.player.maxStamina,
+      ammo: WEAPONS[this.player.weapon].isRanged ? (this.save.ammo[this.player.weapon] ?? 0) : null,
+      highLeft: this.highLeft,
+    });
   }
 
   private tickNightEscalation(dt: number, progress: number): void {
@@ -672,11 +724,11 @@ export class Game {
     }
     this.nightEventCd -= dt * this.nightScale;
     if (this.nightEventCd > 0) return;
-    this.nightEventCd = nightEventEvery(progress);
+    this.nightEventCd = nightEventEvery(progress, this.save.nightIndex ?? 1);
     this.audio.playSirenWhoop();
     const cop = this.npcs.find((n) => n.role === 'cop_patrol' && n.state !== 'down');
     if (cop && progress > 0.3) {
-      cop.state = this.save.heat >= copHeatThreshold(progress) - 6 ? 'chase' : cop.state;
+      cop.state = this.save.heat >= copHeatThreshold(progress, this.save.nightIndex ?? 1) - 6 ? 'chase' : cop.state;
       if (progress > 0.66 && cop.state !== 'chase') {
         cop.targetX = this.player.x;
         cop.targetZ = this.player.z;
@@ -693,7 +745,7 @@ export class Game {
   }
 
   private showDawn(): void {
-    if (this.mode === 'dawn' || this.mode === 'dead' || this.mode === 'title') return;
+    if (this.mode === 'dawn' || this.mode === 'dead' || this.mode === 'title' || this.player.hp <= 0) return;
     this.nightClock = NIGHT_REAL_SEC;
     this.save.nightClock = this.nightClock;
     this.save.atDawn = true;
@@ -701,17 +753,20 @@ export class Game {
       ...(this.save.onboarding ?? { dealer: false, money: false, owl: false, dawn: false }),
       dawn: true,
     };
-    this.ui.updateOnboarding(this.save.onboarding, !this.save.onboardingDismissed);
-    this.ui.setTapeLabel(formatNightTape(this.nightClock, this.save.nightIndex ?? 1), true);
+    this.ui.updateOnboarding(this.save.onboarding, false);
+    this.ui.setTapeLabel(formatNightTape(this.nightClock, this.save.nightIndex ?? 1), false);
     this.bumpSession();
     this.mode = 'dawn';
     this.simAcc = 0;
     this.syncWorldAudio();
     this.input.exitLock();
+    this.fx.clear();
+    this.ui.clearToasts();
     this.persist();
-    const cashEarned = Math.floor(this.player.cash - (this.save.nightCash0 ?? 0));
+    const cashEarned = Math.max(0, Math.floor(this.save.nightCashEarned ?? 0));
     const xpGained = Math.max(0, Math.floor(this.save.xp - (this.save.nightXp0 ?? 0)));
-    this.ui.showHud(true);
+    this.refreshHud();
+    this.ui.showHud(false);
     this.ui.showDawn({
       night: this.save.nightIndex ?? 1,
       cashEarned,
@@ -724,17 +779,25 @@ export class Game {
   }
 
   private continueNextNight(): void {
+    if (this.mode !== 'dawn') return;
     this.save.nightIndex = (this.save.nightIndex ?? 1) + 1;
     this.save.nightClock = 0;
     this.nightClock = 0;
     this.save.atDawn = false;
     this.save.nightCash0 = this.player.cash;
     this.save.nightXp0 = this.save.xp;
+    this.save.nightCashEarned = 0;
     this.save.nightBags = 0;
     this.save.nightFights = 0;
+    this.save.nightFightIds = [];
+    this.nightFightIds.clear();
     this.save.heat = Math.min(this.save.heat, 8);
     this.save.fadeNight = false;
     this.save.scratchUsed = 0;
+    this.save.highLeft = 0;
+    this.save.scratchCd = 0;
+    this.highLeft = 0;
+    this.scratchCd = 0;
     this.save.npcDown = [];
     this.save.npcRobbed = [];
     this.save.npcPickCd = {};
@@ -764,8 +827,10 @@ export class Game {
     this.save.atDawn = !!this.save.atDawn;
     this.save.nightCash0 = this.save.nightCash0 ?? this.player.cash;
     this.save.nightXp0 = this.save.nightXp0 ?? this.save.xp;
+    this.save.nightCashEarned = this.save.nightCashEarned ?? 0;
     this.save.nightBags = this.save.nightBags ?? 0;
     this.save.nightFights = this.save.nightFights ?? 0;
+    this.save.nightFightIds = [...this.nightFightIds];
     this.save.gangCount = this.npcs.filter((n) => n.recruited).length;
     this.save.crew = this.npcs
       .filter((n) => n.recruited)
@@ -910,6 +975,8 @@ export class Game {
     this.ui.showGameOver(reason);
     this.say(null, 'player_die', 'player');
     this.ui.showHud(false);
+    this.fx.clear();
+    this.ui.clearToasts();
     clearSave();
   }
 
@@ -1303,7 +1370,7 @@ export class Game {
     if (clerk) this.sayNpc(clerk, 'hit');
     const take = 22 + Math.floor(Math.random() * 28);
     this.gainCash(take);
-    this.save.heat = Math.min(100, this.save.heat + 28);
+    this.addHeat(28);
     this.addXp(10);
     this.audio.sfxBuy();
     this.ui.toastMsg(`Register: +$${take} · heat rising`);
@@ -1347,7 +1414,7 @@ export class Game {
     if (npc.role === 'cop_patrol' || npc.truth === 'cop') {
       this.sayNpc(npc, 'greet');
       npc.state = 'chase';
-      this.save.heat = Math.min(100, this.save.heat + 20);
+      this.addHeat(20);
       return;
     }
     if (npc.role === 'rival' || npc.truth === 'rival') {
@@ -1373,7 +1440,7 @@ export class Game {
       npc.role = 'cop_patrol';
       npc.voiceKey = 'cop';
       npc.state = 'chase';
-      this.save.heat = Math.min(100, this.save.heat + 40);
+      this.addHeat(40);
       this.audio.playSirenWhoop();
       this.addXp(6);
     } else if (truth === 'rival') {
@@ -1443,7 +1510,6 @@ export class Game {
       }
       this.player.cash -= price;
       this.player.product += 1;
-      this.save.nightBags = (this.save.nightBags ?? 0) + 1;
       this.audio.sfxBuy();
       this.sayNpc(npc, 'deal');
       this.say(null, 'player_deal', 'player');
@@ -1467,9 +1533,9 @@ export class Game {
       const price = productSellPrice(this.charmRank());
       this.player.product -= 1;
       this.gainCash(price);
-      this.save.nightBags = (this.save.nightBags ?? 0) + 1;
+      this.noteBag();
       this.save.buyerCd = { ...(this.save.buyerCd ?? {}), [npc.name]: BUYER_DEMAND_SEC };
-      this.save.heat = Math.min(100, this.save.heat + BUYER_SELL_HEAT);
+      this.addHeat(BUYER_SELL_HEAT);
       this.audio.sfxBuy();
       this.sayNpc(npc, 'deal');
       this.say(null, 'player_deal', 'player');
@@ -1753,7 +1819,7 @@ export class Game {
         dealer.role = 'cop_patrol';
         dealer.voiceKey = 'cop';
         dealer.state = 'chase';
-        this.save.heat = Math.min(100, this.save.heat + 36);
+        this.addHeat(36);
         this.audio.playSirenWhoop();
         this.addXp(6);
         this.persist();
@@ -1799,7 +1865,6 @@ export class Game {
       }
       this.player.cash -= price;
       this.save.items.housebag = (this.save.items.housebag ?? 0) + 1;
-      this.save.nightBags = (this.save.nightBags ?? 0) + 1;
       this.audio.sfxBuy();
       if (dealer) this.sayNpc(dealer, 'deal');
       this.ui.toastMsg('Back-room bag pocketed.');
@@ -1896,6 +1961,7 @@ export class Game {
     } else if (id === 'housebag') {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + HOUSEBAG_HEAL);
       this.highLeft = Math.max(this.highLeft, HOUSEBAG_HIGH_SEC);
+      this.noteBag();
       this.ui.toastMsg(`Back-room bag. HP jumps. High holds ${HOUSEBAG_HIGH_SEC}s.`);
     }
     this.persist();
@@ -1949,7 +2015,7 @@ export class Game {
       return;
     }
     this.player.product -= 1;
-    this.save.nightBags = (this.save.nightBags ?? 0) + 1;
+    this.noteBag();
     this.player.hp = Math.min(this.player.maxHp, this.player.hp + PRODUCT_HEAL);
     this.highLeft = Math.max(this.highLeft, PRODUCT_HIGH_SEC);
     this.audio.sfxPickup();
@@ -2057,7 +2123,7 @@ export class Game {
       const falloff = pellets > 1 ? Math.max(0.4, 1 - dist / (w.range * 1.35)) : 1;
       const dmg = w.damage * pellets * falloff * dmgMul;
       const down = n.takeDamage(dmg);
-      this.save.nightFights = (this.save.nightFights ?? 0) + 1;
+      this.noteFight(n.name);
       this.fx.popup('dmg', dmg, n.x, 1.7, n.z);
       this.fx.triggerHitstop();
       if (w.isRanged) {
@@ -2071,10 +2137,10 @@ export class Game {
         n.displace(dx, dz, this.world.colliders, this.world.bounds);
       }
       if (n.role === 'wanderer' || n.role === 'buyer' || n.role === 'clerk' || n.role === 'bodega_clerk' || n.role === 'barber') {
-        this.save.heat = Math.min(100, this.save.heat + 12);
+        this.addHeat(12);
       }
       if (n.role === 'cop_patrol' || n.truth === 'cop' || n.role === 'gun_clerk') {
-        this.save.heat = Math.min(100, this.save.heat + 22);
+        this.addHeat(22);
       }
       if (down) this.onNpcKilled(n);
       else this.sayNpc(n, 'hit');
@@ -2083,14 +2149,12 @@ export class Game {
     if (!hit) {
       this.ui.setPrompt(null);
       if (w.isRanged) {
-        this.fx.tracer(
-          mx,
-          this.player.y + 1.42,
-          mz,
-          this.player.x + Math.sin(yaw) * w.range,
-          1.2,
-          this.player.z + Math.cos(yaw) * w.range,
-        );
+        const y0 = this.player.y + 1.42;
+        const x1 = this.player.x + Math.sin(yaw) * w.range;
+        const z1 = this.player.z + Math.cos(yaw) * w.range;
+        const y1 = 1.2;
+        const clip = cameraBlocked(mx, y0, mz, x1, y1, z1, this.world.colliders);
+        this.fx.tracer(mx, y0, mz, mx + (x1 - mx) * clip, y0 + (y1 - y0) * clip, mz + (z1 - mz) * clip);
       }
     }
   }
@@ -2114,7 +2178,7 @@ export class Game {
       n.role === 'gun_clerk' ||
       n.role === 'bodega_clerk' ||
       n.role === 'barber';
-    this.save.heat = Math.min(100, this.save.heat + (n.role === 'cop_patrol' ? 34 : civilian ? 22 : 14));
+    this.addHeat(n.role === 'cop_patrol' ? 34 : civilian ? 22 : 14);
     for (const other of this.npcs) {
       if (other === n || other.state === 'down') continue;
       const d = Math.hypot(other.x - n.x, other.z - n.z);
@@ -2151,7 +2215,7 @@ export class Game {
     if (Math.random() < chance) {
       const loot = pickpocketLoot();
       this.gainCash(loot);
-      this.save.heat = Math.min(100, this.save.heat + 10);
+      this.addHeat(10);
       this.say(null, 'player_deal', 'player');
       this.sayNpc(npc, 'hit');
       this.ui.toastMsg(`Pickpocket +$${loot}`);
@@ -2160,7 +2224,7 @@ export class Game {
       npc.state = 'flee';
     } else {
       this.sayNpc(npc, 'hit');
-      this.save.heat = Math.min(100, this.save.heat + 16);
+      this.addHeat(16);
       this.ui.toastMsg(`${npc.name} felt the lift. ${PICKPOCKET_CD}s before another try.`);
       npc.state = 'flee';
     }
@@ -2181,7 +2245,7 @@ export class Game {
         if (dmg > 0) {
           this.audio.sfxHurt();
           this.say(null, 'player_hit', 'player');
-          this.save.nightFights = (this.save.nightFights ?? 0) + 1;
+          this.noteFight(n.name);
           this.fx.popup('hurt', dmg, this.player.x, 1.8, this.player.z);
           this.fx.triggerHitstop();
         }
@@ -2246,14 +2310,22 @@ export class Game {
     this.player.speedMul = this.speedLeft > 0 ? 1.18 : 1;
     const drain = drainRate(this.perk('slow_drain'));
     if (this.highLeft <= 0) this.player.hp -= drain * dt;
+    if (this.player.hp <= 0) {
+      this.die('Came down too hard.');
+      return;
+    }
     const progress = nightProgress(this.nightClock);
+    const nightIndex = this.save.nightIndex ?? 1;
     const nightDt = dt * this.nightScale;
-    this.save.heat = Math.max(0, this.save.heat - nightDt * heatDecayPerSec(progress));
-    this.save.heat = Math.min(100, this.save.heat + nightDt * heatCreepPerSec(progress));
-    this.save.heat = Math.max(this.save.heat, nightHeatFloor(progress));
+    this.save.heat = Math.max(0, this.save.heat - nightDt * heatDecayPerSec(progress, nightIndex));
+    this.save.heat = Math.max(this.save.heat, nightHeatFloor(progress, nightIndex));
     this.playTime += dt;
     this.nightClock = clampNightClock(this.nightClock + nightDt);
     this.tickNightEscalation(dt, progress);
+    if (this.player.hp <= 0) {
+      this.die('Came down too hard.');
+      return;
+    }
     if (reachedDawn(this.nightClock)) {
       this.showDawn();
       return;
@@ -2287,7 +2359,7 @@ export class Game {
             this.player.product -= 1;
             const pay = productSellPrice(0) - CREW_SELL_CUT;
             this.gainCash(pay);
-            this.save.nightBags = (this.save.nightBags ?? 0) + 1;
+            this.noteBag();
             this.ui.toastMsg(`${n.name} sold a bag (+$${pay})`);
             this.addXp(CREW_SELL_XP);
           }
@@ -2591,8 +2663,8 @@ export class Game {
           this.save.heat,
           notice,
           this.npcs,
-          copHeatThreshold(nightProgress(this.nightClock)),
-          copNoticeRange(nightProgress(this.nightClock)),
+          copHeatThreshold(nightProgress(this.nightClock), this.save.nightIndex ?? 1),
+          copNoticeRange(nightProgress(this.nightClock), this.save.nightIndex ?? 1),
         );
         if (
           n.state !== 'down' &&
@@ -2732,24 +2804,7 @@ export class Game {
           this.world.life.updateWind(this.time);
         }
         this.ui.setPrompt(this.promptText());
-        this.ui.updateHud({
-          hp: this.player.hp,
-          maxHp: this.player.maxHp,
-          armor: this.player.armor,
-          maxArmor: this.player.maxArmor,
-          xp: this.save.xp,
-          level: this.save.level,
-          cash: this.player.cash,
-          product: this.player.product,
-          scrap: this.player.scrap,
-          heat: this.save.heat,
-          weapon: WEAPONS[this.player.weapon].name,
-          gang: this.npcs.filter((n) => n.recruited).length,
-          stamina: this.player.stamina,
-          maxStamina: this.player.maxStamina,
-          ammo: WEAPONS[this.player.weapon].isRanged ? (this.save.ammo[this.player.weapon] ?? 0) : null,
-          highLeft: this.highLeft,
-        });
+        this.refreshHud();
       }
     } else {
       this.input.consumeMouse();
@@ -2792,7 +2847,7 @@ export class Game {
     this.fx.tick(frameDt);
     this.ui.setTapeLabel(
       formatNightTape(this.nightClock, this.save.nightIndex ?? 1),
-      this.mode === 'play' || this.mode === 'pause' || this.mode === 'dawn',
+      this.mode === 'play' || this.mode === 'pause',
     );
     if (this.mode === 'play') this.syncWayfind();
     this.input.endFrame();
@@ -2957,6 +3012,7 @@ export class Game {
         atDawn: !!this.save.atDawn,
         nightBags: this.save.nightBags ?? 0,
         nightFights: this.save.nightFights ?? 0,
+        nightCashEarned: this.save.nightCashEarned ?? 0,
         nightBand: nightBand(nightProgress(this.nightClock)),
         fx: this.fx.snapshot(),
         items: { ...this.save.items },
@@ -3150,6 +3206,15 @@ export class Game {
       setHp: (n: number) => {
         this.player.hp = n;
       },
+      setNightClock: (n: number) => {
+        this.nightClock = clampNightClock(n);
+        this.save.nightClock = this.nightClock;
+      },
+      persistNow: () => this.persist(),
+      cops: () =>
+        this.npcs
+          .filter((n) => n.role === 'cop_patrol')
+          .map((n) => ({ name: n.name, state: n.state, x: n.x, z: n.z })),
       addXp: (n: number) => this.addXp(n),
       interact: () => this.interact(),
       use: () => this.useProduct(),

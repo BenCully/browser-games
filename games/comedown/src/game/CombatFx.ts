@@ -5,6 +5,9 @@ const FLASH_POOL = 6;
 const TRACER_POOL = 10;
 const POP_POOL = 16;
 const HITSTOP_SEC = 0.045;
+const FLASH_LIFE = 0.12;
+const FLASH_LIFE_LOW = 0.09;
+const TRACER_LIFE = 0.12;
 
 interface Popup {
   el: HTMLDivElement;
@@ -27,23 +30,28 @@ export class CombatFx {
   tracerCount = 0;
   popupCount = 0;
   lastHitstop = 0;
+  lastTracerLen = 0;
   private holdHitstop = false;
   private flashes: THREE.Mesh[] = [];
+  private flashMats: THREE.MeshBasicMaterial[] = [];
   private flashLife: number[] = [];
+  private flashMax: number[] = [];
   private tracers: THREE.Mesh[] = [];
+  private tracerMats: THREE.MeshBasicMaterial[] = [];
   private tracerLife: number[] = [];
+  private tracerMax: number[] = [];
   private tracerEnds = new Float32Array(TRACER_POOL * 6);
   private pops: Popup[] = [];
   private layer: HTMLDivElement;
   private gfx: GfxMode = 'full';
   private reduced = false;
+  private motionMq: MediaQueryList | null = null;
+  private readonly onMotionChange = (): void => this.syncMotionPref();
   private readonly proj = new THREE.Vector3();
   private readonly tracerDir = new THREE.Vector3();
   private readonly tracerSide = new THREE.Vector3();
   private readonly tracerToCam = new THREE.Vector3();
   private readonly tracerBasis = new THREE.Matrix4();
-  private readonly flashMat: THREE.MeshBasicMaterial;
-  private readonly tracerMat: THREE.MeshBasicMaterial;
   private flashCursor = 0;
   private tracerCursor = 0;
   private popCursor = 0;
@@ -54,54 +62,64 @@ export class CombatFx {
     this.layer.className = 'fx-popups';
     this.layer.setAttribute('aria-hidden', 'true');
     uiRoot.appendChild(this.layer);
-    this.flashMat = new THREE.MeshBasicMaterial({
-      color: 0xfff4c2,
-      map: makeFlashTexture(),
-      transparent: true,
-      opacity: 0.95,
-      depthWrite: false,
-      depthTest: true,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-    });
-    this.tracerMat = new THREE.MeshBasicMaterial({
-      color: 0xfff3b0,
-      transparent: true,
-      opacity: 0.96,
-      depthWrite: false,
-      depthTest: false,
-      side: THREE.DoubleSide,
-    });
+    const flashMap = makeFlashTexture();
     const flashGeo = new THREE.PlaneGeometry(0.34, 0.34);
     const tracerGeo = new THREE.PlaneGeometry(1, 0.16);
     for (let i = 0; i < FLASH_POOL; i++) {
-      const mesh = new THREE.Mesh(flashGeo, this.flashMat);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xfff4c2,
+        map: flashMap,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+      });
+      const mesh = new THREE.Mesh(flashGeo, mat);
       mesh.visible = false;
       mesh.frustumCulled = false;
       mesh.renderOrder = 12;
       this.group.add(mesh);
       this.flashes.push(mesh);
+      this.flashMats.push(mat);
       this.flashLife.push(0);
+      this.flashMax.push(FLASH_LIFE);
     }
     for (let i = 0; i < TRACER_POOL; i++) {
-      const mesh = new THREE.Mesh(tracerGeo, this.tracerMat);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xfff3b0,
+        transparent: true,
+        opacity: 0.96,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(tracerGeo, mat);
       mesh.visible = false;
       mesh.frustumCulled = false;
       mesh.renderOrder = 11;
       this.group.add(mesh);
       this.tracers.push(mesh);
+      this.tracerMats.push(mat);
       this.tracerLife.push(0);
+      this.tracerMax.push(TRACER_LIFE);
     }
     for (let i = 0; i < POP_POOL; i++) {
       const el = document.createElement('div');
       el.className = 'fx-pop';
       el.style.display = 'none';
+      el.style.visibility = 'hidden';
       this.layer.appendChild(el);
       this.pops.push({ el, life: 0, maxLife: 0.7, x: 0, y: 0, z: 0, vy: 0, active: false, sx: -9999, sy: -9999, fade: -1 });
     }
     this.group.visible = false;
     scene.add(this.group);
     this.syncMotionPref();
+    if (typeof window !== 'undefined') {
+      this.motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      this.motionMq.addEventListener('change', this.onMotionChange);
+    }
   }
 
   setGfx(mode: GfxMode): void {
@@ -130,14 +148,17 @@ export class CombatFx {
 
   muzzle(x: number, y: number, z: number): void {
     if (!this.juiceEnabled()) return;
-    if (this.gfx === 'low' && this.flashLife.some((life) => life > 0) && this.flashCount % 2 === 1) return;
+    if (this.gfx === 'low' && this.flashLife.some((life) => life > 0)) return;
     const idx = this.flashCursor;
     this.flashCursor = (this.flashCursor + 1) % FLASH_POOL;
     const mesh = this.flashes[idx]!;
     mesh.visible = true;
     mesh.position.set(x, y, z);
     mesh.scale.setScalar(this.gfx === 'low' ? 0.72 : 1);
-    this.flashLife[idx] = this.gfx === 'low' ? 0.28 : 0.38;
+    const life = this.gfx === 'low' ? FLASH_LIFE_LOW : FLASH_LIFE;
+    this.flashLife[idx] = life;
+    this.flashMax[idx] = life;
+    this.flashMats[idx]!.opacity = 0.95;
     this.flashCount += 1;
     this.group.visible = true;
   }
@@ -156,7 +177,10 @@ export class CombatFx {
     this.tracerEnds[base + 5] = z1;
     mesh.visible = true;
     mesh.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
-    this.tracerLife[idx] = 0.4;
+    this.tracerLife[idx] = TRACER_LIFE;
+    this.tracerMax[idx] = TRACER_LIFE;
+    this.tracerMats[idx]!.opacity = 0.96;
+    this.lastTracerLen = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
     this.tracerCount += 1;
     this.group.visible = true;
   }
@@ -179,6 +203,8 @@ export class CombatFx {
     pop.el.textContent = kind === 'cash' ? `+$${n}` : `-${n}`;
     pop.el.className = `fx-pop ${kind}`;
     pop.el.style.display = 'block';
+    pop.el.style.visibility = 'hidden';
+    pop.el.style.opacity = '0';
     this.popupCount += 1;
   }
 
@@ -189,6 +215,8 @@ export class CombatFx {
       const mesh = this.flashes[i]!;
       mesh.visible = true;
       mesh.quaternion.copy(camera.quaternion);
+      const fade = Math.max(0, this.flashLife[i]! / (this.flashMax[i] || FLASH_LIFE));
+      this.flashMats[i]!.opacity = 0.95 * fade;
       live = true;
     }
     for (let i = 0; i < TRACER_POOL; i++) {
@@ -214,6 +242,8 @@ export class CombatFx {
       mesh.quaternion.setFromRotationMatrix(this.tracerBasis);
       mesh.scale.set(len, 1, 1);
       mesh.visible = true;
+      const fade = Math.max(0, this.tracerLife[i]! / (this.tracerMax[i] || TRACER_LIFE));
+      this.tracerMats[i]!.opacity = 0.96 * fade;
       live = true;
     }
     this.group.visible = live;
@@ -221,6 +251,10 @@ export class CombatFx {
     for (const pop of this.pops) {
       if (!pop.active) continue;
       this.proj.set(pop.x, pop.y, pop.z).project(camera);
+      if (this.proj.z < -1 || this.proj.z > 1) {
+        pop.el.style.visibility = 'hidden';
+        continue;
+      }
       const sx = ((this.proj.x * 0.5 + 0.5) * width + 0.5) | 0;
       const sy = ((-this.proj.y * 0.5 + 0.5) * height + 0.5) | 0;
       const fade = Math.max(0, Math.round((pop.life / pop.maxLife) * 20) / 20);
@@ -233,6 +267,7 @@ export class CombatFx {
         pop.fade = fade;
         pop.el.style.opacity = String(fade);
       }
+      pop.el.style.visibility = 'visible';
     }
   }
 
@@ -257,9 +292,30 @@ export class CombatFx {
       if (pop.life <= 0) {
         pop.active = false;
         pop.el.style.display = 'none';
+        pop.el.style.visibility = 'hidden';
         this.livePops = Math.max(0, this.livePops - 1);
       }
     }
+  }
+
+  clear(): void {
+    this.hitstopLeft = 0;
+    this.holdHitstop = false;
+    this.group.visible = false;
+    for (let i = 0; i < FLASH_POOL; i++) {
+      this.flashLife[i] = 0;
+      this.flashes[i]!.visible = false;
+    }
+    for (let i = 0; i < TRACER_POOL; i++) {
+      this.tracerLife[i] = 0;
+      this.tracers[i]!.visible = false;
+    }
+    for (const pop of this.pops) {
+      pop.active = false;
+      pop.el.style.display = 'none';
+      pop.el.style.visibility = 'hidden';
+    }
+    this.livePops = 0;
   }
 
   snapshot(): {
@@ -271,6 +327,7 @@ export class CombatFx {
     liveFlash: number;
     liveTracer: number;
     livePop: number;
+    lastTracerLen: number;
     frozen: boolean;
   } {
     return {
@@ -282,6 +339,7 @@ export class CombatFx {
       liveFlash: this.flashes.filter((m) => m.visible).length,
       liveTracer: this.tracers.filter((m) => m.visible).length,
       livePop: this.pops.filter((p) => p.active).length,
+      lastTracerLen: this.lastTracerLen,
       frozen: this.frozen(),
     };
   }

@@ -115,8 +115,10 @@ export interface SaveData {
   atDawn: boolean;
   nightCash0: number;
   nightXp0: number;
+  nightCashEarned: number;
   nightBags: number;
   nightFights: number;
+  nightFightIds: string[];
 }
 
 export const DEFAULT_SAVE: SaveData = {
@@ -167,8 +169,10 @@ export const DEFAULT_SAVE: SaveData = {
   atDawn: DEFAULT_NIGHT.atDawn,
   nightCash0: DEFAULT_NIGHT.nightCash0,
   nightXp0: DEFAULT_NIGHT.nightXp0,
+  nightCashEarned: DEFAULT_NIGHT.nightCashEarned,
   nightBags: DEFAULT_NIGHT.nightBags,
   nightFights: DEFAULT_NIGHT.nightFights,
+  nightFightIds: [...DEFAULT_NIGHT.nightFightIds],
 };
 
 export interface Vec2 {
