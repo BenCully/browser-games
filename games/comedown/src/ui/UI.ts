@@ -1,4 +1,4 @@
-import { PERKS, type PerkDef, type PerkId } from '../data/perks';
+import { PERKS, PERK_LANE_LABEL, type PerkDef, type PerkId } from '../data/perks';
 import { xpForLevel } from '../data/perks';
 import type { GameSettings, GfxMode } from '../game/Look';
 
@@ -34,6 +34,7 @@ export interface HudState {
   stamina: number;
   maxStamina: number;
   ammo: number | null;
+  highLeft: number;
 }
 
 export class UI {
@@ -167,7 +168,9 @@ export class UI {
       CASH <strong>$${Math.floor(s.cash)}</strong><br/>
       PRODUCT <strong>${s.product}</strong> · SCRAP <strong>${s.scrap}</strong><br/>
       WEAPON <strong>${s.weapon}</strong>${s.ammo === null ? '' : ` · AMMO <strong>${s.ammo}</strong>`} · HEAT <strong>${Math.floor(s.heat)}</strong><br/>
-      CREW <strong>${s.gang}</strong>
+      CREW <strong>${s.gang}</strong>${
+        s.highLeft > 0 ? `<br/>HIGH <strong>${Math.ceil(s.highLeft)}s</strong>` : ''
+      }
     `;
     this.heatBanner.classList.toggle('visible', s.heat >= 35);
     this.setLowHp(s.hp < 28);
@@ -307,7 +310,8 @@ export class UI {
     const items = choices
       .map((p) => {
         const rank = ranks[p.id] ?? 0;
-        return `<button class="perk-item" data-perk="${p.id}">
+        return `<button class="perk-item" data-perk="${p.id}" data-lane="${p.lane}">
+          <span class="perk-lane">${PERK_LANE_LABEL[p.lane]}</span>
           <h3>${p.name} ${p.maxRank > 1 ? `(${rank}/${p.maxRank})` : ''}</h3>
           <p>${p.description}</p>
         </button>`;
@@ -315,7 +319,7 @@ export class UI {
       .join('');
     this.card.innerHTML = `
       <p class="logo" style="font-size:3rem">LEVEL ${level}</p>
-      <p class="subtitle">Pick a bad habit upgrade</p>
+      <p class="subtitle">Pick one lane: economy, combat, or utility</p>
       <div>${items}</div>
     `;
     this.card.querySelectorAll('.perk-item').forEach((btn) => {
@@ -394,7 +398,7 @@ export class UI {
     });
   }
 
-  showBodega(cash: number, rows: Array<{ id: string; label: string }>): void {
+  showBodega(cash: number, rows: Array<{ id: string; label: string; disabled?: boolean }>): void {
     this.showShopCard('bodega', 'OWL MART', `Cash $${Math.floor(cash)}. Snacks, smoke, and bad lottery math.`, rows, 'data-bodega', (id) =>
       this.onBodega?.(id),
     );
@@ -421,7 +425,7 @@ export class UI {
     kind: OverlayKind,
     title: string,
     blurb: string,
-    rows: Array<{ id: string; label: string }>,
+    rows: Array<{ id: string; label: string; disabled?: boolean }>,
     attr: string,
     onPick: (id: string) => void,
   ): void {
@@ -432,7 +436,12 @@ export class UI {
       <p class="logo" style="font-size:2.3rem">${title}</p>
       <p class="blurb">${blurb}</p>
       <div class="btn-row">
-        ${rows.map((r) => `<button class="btn" ${attr}="${r.id}">${r.label}</button>`).join('')}
+        ${rows
+          .map(
+            (r) =>
+              `<button class="btn ${r.disabled ? 'ghost' : ''}" ${attr}="${r.id}" ${r.disabled ? 'disabled' : ''}>${r.label}</button>`,
+          )
+          .join('')}
         <button class="btn ghost" ${attr}="leave">Leave</button>
       </div>
     `;

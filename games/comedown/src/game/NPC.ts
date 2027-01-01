@@ -41,6 +41,9 @@ export class NPC {
   voiceKey: string;
   homeX: number;
   homeZ: number;
+  robbed = false;
+  pickCd = 0;
+  scrapTargetId: string | null = null;
 
   constructor(scene: THREE.Scene, role: NpcRole, x: number, z: number, name: string) {
     this.id = nextId++;
@@ -220,6 +223,7 @@ export class NPC {
     notice = 1,
   ): void {
     this.attackCd = Math.max(0, this.attackCd - dt);
+    this.pickCd = Math.max(0, this.pickCd - dt);
     this.barkCd -= dt;
     if (this.state === 'down') {
       this.downTimer -= dt;
@@ -228,6 +232,8 @@ export class NPC {
         this.x = this.homeX;
         this.z = this.homeZ;
         this.y = 0;
+        this.robbed = false;
+        this.pickCd = 0;
         this.mesh.rotation.x = 0;
         if (this.recruited) this.state = this.job === 'follow' ? 'follow' : 'work';
         else {

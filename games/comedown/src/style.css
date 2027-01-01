@@ -376,6 +376,16 @@ button.btn:disabled {
   background: rgba(255, 179, 71, 0.08);
 }
 
+.perk-lane {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
 .perk-item h3 {
   margin: 0 0 0.25rem;
   font-family: var(--font-display);

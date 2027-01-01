@@ -3,7 +3,31 @@ import { AudioEngine } from '../audio/AudioEngine';
 import { speak, stopSpeaking, unlockSpeech } from '../audio/Voice';
 import { lineType, pickLine } from '../data/lines';
 import { loadSettings, saveSettings, TapeLook, type GameSettings, type GfxMode } from './Look';
-import { levelFromXp, PERKS, type PerkId } from '../data/perks';
+import { draftPerks, levelFromXp, PERKS, type PerkId } from '../data/perks';
+import {
+  CHIPS_HEAL,
+  CHIPS_REGEN_RATE,
+  CHIPS_REGEN_SEC,
+  CREW_JOB_SEC,
+  CREW_SCRAP_RANGE,
+  CREW_SCRAP_XP,
+  drainRate,
+  HOUSEBAG_HEAL,
+  HOUSEBAG_HIGH_SEC,
+  housebagPrice,
+  HOOKUP_PRICE,
+  LUCK_SEC,
+  PICKPOCKET_CD,
+  PICKPOCKET_XP,
+  PRODUCT_HEAL,
+  PRODUCT_HIGH_SEC,
+  productBuyPrice,
+  productSellPrice,
+  SCRAP_PRICE,
+  SCRATCHER_CAP,
+  SCRATCHER_CD,
+  SMOKES_SEC,
+} from '../data/economy';
 import { UI } from '../ui/UI';
 import { cameraBlocked, cameraInside, cameraSphere, dist2, resolveCapsule } from './Collision';
 import { Input } from './Input';
@@ -19,10 +43,6 @@ import { TouchControls, wantsTouch } from '../ui/Touch';
 
 type Mode = 'title' | 'play' | 'pause' | 'overlay' | 'dead';
 
-const PRODUCT_PRICE = 28;
-const SELL_PRICE = 42;
-const SCRAP_PRICE = 6;
-const HOOKUP_PRICE = 18;
 
 function buryAmount(count: number): number {
   if (count <= 0) return 0;
@@ -74,6 +94,8 @@ export class Game {
   private speedLeft = 0;
   private luckLeft = 0;
   private scratchCd = 0;
+  private highLeft = 0;
+  private lastPerkDraft: ReturnType<typeof draftPerks> = [];
   private saveWarned = false;
   private simAcc = 0;
   private readonly simDt = 1 / 60;
@@ -256,6 +278,7 @@ export class Game {
     this.speedLeft = 0;
     this.luckLeft = 0;
     this.scratchCd = 0;
+    this.highLeft = 0;
     this.world.life.reset();
     this.look.applyToon(this.scene);
     this.world.life.rebindWind();
@@ -275,6 +298,7 @@ export class Game {
     this.player.x = s.x;
     this.player.z = s.z;
     this.playTime = s.playTime;
+    this.highLeft = s.highLeft ?? 0;
     const taken = new Set(s.takenIds ?? []);
     for (const it of this.world.interactables) {
       if (!taken.has(it.id)) continue;
@@ -292,6 +316,7 @@ export class Game {
     const truths = this.save.npcTruth ?? {};
     const revealed = new Set(this.save.npcRevealed ?? []);
     const down = new Set(this.save.npcDown ?? []);
+    const robbed = new Set(this.save.npcRobbed ?? []);
     for (const n of this.npcs) {
       const truth = truths[n.name];
       if (truth === 'dealer' || truth === 'cop' || truth === 'rival' || truth === 'worker') {
@@ -302,6 +327,7 @@ export class Game {
         this.restoreRevealedIdentity(n);
       }
       if (down.has(n.name)) n.markDown();
+      n.robbed = robbed.has(n.name);
     }
   }
 
@@ -432,10 +458,13 @@ export class Game {
     this.save.npcTruth = {};
     this.save.npcRevealed = [];
     this.save.npcDown = [];
+    this.save.npcRobbed = [];
+    this.save.highLeft = this.highLeft;
     for (const n of this.npcs) {
       if (n.truth) this.save.npcTruth[n.name] = n.truth;
       if (n.revealed) this.save.npcRevealed.push(n.name);
       if (n.state === 'down') this.save.npcDown.push(n.name);
+      if (n.robbed) this.save.npcRobbed.push(n.name);
     }
     this.save.x = this.player.x;
     this.save.z = this.player.z;
@@ -489,25 +518,15 @@ export class Game {
       stamina: this.player.stamina,
       maxStamina: this.player.maxStamina,
       ammo: WEAPONS[this.player.weapon].isRanged ? (this.save.ammo[this.player.weapon] ?? 0) : null,
+      highLeft: this.highLeft,
     });
     const choices = this.perkChoices();
     this.ui.showLevelUp(this.save.level, choices.length ? choices : PERKS.slice(0, 3), this.save.perks);
   }
 
   private perkChoices(): (typeof PERKS)[number][] {
-    const avail = this.ui.availablePerks(this.save.perks);
-    const priority: PerkId[] = ['stash', 'armor', 'gang', 'sprint', 'cop_tells', 'slow_drain', 'weapon_damage', 'weapon_speed'];
-    const picked: (typeof PERKS)[number][] = [];
-    for (const id of priority) {
-      const p = avail.find((x) => x.id === id);
-      if (p) picked.push(p);
-      if (picked.length >= 4) return picked;
-    }
-    for (const p of avail) {
-      if (!picked.includes(p)) picked.push(p);
-      if (picked.length >= 4) break;
-    }
-    return picked;
+    this.lastPerkDraft = draftPerks(this.save.perks);
+    return this.lastPerkDraft;
   }
 
   private pickPerk(id: PerkId): void {
@@ -650,10 +669,37 @@ export class Game {
         } else if (npc.recruited) text = 'F  Talk · R  Crew orders';
         else if (this.perk('gang') > 0 && npc.role === 'wanderer') text = 'F  Talk · R  Recruit';
         else text = 'F  Talk';
+        const lift = this.pickpocketPrompt(npc);
+        if (lift) text = `${text} · ${lift}`;
       }
     }
     if (!text || !this.touch.armed) return text;
-    return text.replace(/^F  /, '').replace(/ · R  /g, ' · CREW ');
+    return text.replace(/^F  /, '').replace(/ · R  /g, ' · CREW ').replace(/ · G  /g, ' · LIFT ');
+  }
+
+  private pickpocketPrompt(npc: NPC): string | null {
+    if (npc.role !== 'wanderer' && npc.role !== 'buyer') return null;
+    if (npc.robbed) return 'G  Pockets empty';
+    if (npc.pickCd > 0) return `G  Wait ${Math.ceil(npc.pickCd)}s`;
+    return 'G  Lift pocket';
+  }
+
+  private crewScrapTarget(npc: NPC, claimed: Set<string>): Interactable | null {
+    const current = npc.scrapTargetId
+      ? this.world.interactables.find((it) => it.id === npc.scrapTargetId && it.kind === 'scrap' && !it.taken)
+      : null;
+    if (current) return current;
+    let best: Interactable | null = null;
+    let bestD = Infinity;
+    for (const it of this.world.interactables) {
+      if (it.kind !== 'scrap' || it.taken || claimed.has(it.id)) continue;
+      const d = dist2(npc.x, npc.z, it.x, it.z);
+      if (d < bestD) {
+        bestD = d;
+        best = it;
+      }
+    }
+    return best;
   }
 
   private interact(): void {
@@ -881,7 +927,7 @@ export class Game {
     this.encounterNpc = npc;
     this.mode = 'overlay';
     this.input.exitLock();
-    const price = Math.max(16, PRODUCT_PRICE - this.charmRank() * 4);
+    const price = productBuyPrice(this.charmRank());
     this.ui.showEncounter(npc.name, `Product on deck. $${price} a bag. HP is a subscription.`, [
       { id: 'buy', label: `Buy ($${price})` },
       { id: 'leave', label: 'Walk' },
@@ -893,7 +939,7 @@ export class Game {
     this.mode = 'overlay';
     this.input.exitLock();
     this.sayNpc(npc, 'greet');
-    const price = SELL_PRICE + this.charmRank() * 6;
+    const price = productSellPrice(this.charmRank());
     this.ui.showEncounter(npc.name, `They want what you're holding. Offer: $${price}.`, [
       { id: 'sell', label: `Sell 1 ($${price})` },
       { id: 'leave', label: 'Nah' },
@@ -919,7 +965,7 @@ export class Game {
       return;
     }
     if (choice === 'buy') {
-      const price = Math.max(16, PRODUCT_PRICE - this.charmRank() * 4);
+      const price = productBuyPrice(this.charmRank());
       if (this.player.cash < price) {
         this.sayNpc(npc, 'deal');
         this.ui.toastMsg('Not enough cash');
@@ -942,7 +988,7 @@ export class Game {
         this.resume();
         return;
       }
-      const price = SELL_PRICE + this.charmRank() * 6;
+      const price = productSellPrice(this.charmRank());
       this.player.product -= 1;
       this.player.cash += price;
       this.audio.sfxBuy();
@@ -1154,10 +1200,18 @@ export class Game {
     this.input.exitLock();
     this.ui.showBodega(
       this.player.cash,
-      BODEGA_ITEMS.map((item) => ({
-        id: item.id,
-        label: `${item.name} $${item.price} · ${item.blurb}`,
-      })),
+      BODEGA_ITEMS.map((item) => {
+        const soldOut =
+          item.id === 'scratcher' &&
+          this.save.scratchUsed + (this.save.items.scratcher ?? 0) >= SCRATCHER_CAP;
+        return {
+          id: item.id,
+          label: soldOut
+            ? `${item.name} — three a night. Machine's done.`
+            : `${item.name} $${item.price} · ${item.blurb}`,
+          disabled: soldOut,
+        };
+      }),
     );
   }
 
@@ -1169,6 +1223,11 @@ export class Game {
     const item = BODEGA_ITEMS.find((i) => i.id === choice);
     const clerk = this.npcs.find((n) => n.role === 'bodega_clerk') ?? null;
     if (!item) {
+      this.openBodega(false);
+      return;
+    }
+    if (item.id === 'scratcher' && this.save.scratchUsed + (this.save.items.scratcher ?? 0) >= SCRATCHER_CAP) {
+      this.ui.toastMsg('Three scratchers a night. The machine is done with you.');
       this.openBodega(false);
       return;
     }
@@ -1218,8 +1277,8 @@ export class Game {
     if (greet) this.sayNpc(dealer, 'greet');
     this.mode = 'overlay';
     this.input.exitLock();
-    const price = Math.max(14, 22 - this.charmRank() * 2);
-    const rows = [{ id: 'buy', label: `Back-room bag $${price} · heavier HP` }];
+    const price = housebagPrice(this.charmRank());
+    const rows = [{ id: 'buy', label: `Back-room bag $${price} · heavier HP + longer high` }];
     if (this.save.quest === 'none') rows.push({ id: 'quest', label: 'Take the sealed drop to Owl Mart' });
     if (this.save.quest === 'carry') rows.push({ id: 'quest', label: 'Drop is in your pocket. Take it to Owl Mart.' });
     this.ui.showTrap(this.player.cash, rows);
@@ -1242,7 +1301,7 @@ export class Game {
       return;
     }
     if (choice === 'buy') {
-      const price = Math.max(14, 22 - this.charmRank() * 2);
+      const price = housebagPrice(this.charmRank());
       if (this.player.cash < price) {
         if (dealer) this.sayNpc(dealer, 'broke');
         this.ui.toastMsg('Not enough cash.');
@@ -1303,26 +1362,38 @@ export class Game {
       this.ui.toastMsg('Pockets are empty of that.');
       return;
     }
+    if (id === 'chips' && this.player.regenLeft > 0) {
+      this.ui.toastMsg('Still chewing. Finish the bag first.');
+      return;
+    }
+    if (id === 'smokes' && this.speedLeft > 0) {
+      this.ui.toastMsg('Already lit. Let that one burn out.');
+      return;
+    }
+    if (id === 'scratcher' && (this.scratchCd > 0 || this.save.scratchUsed >= SCRATCHER_CAP)) {
+      this.ui.toastMsg(
+        this.save.scratchUsed >= SCRATCHER_CAP
+          ? 'Three scratchers a night. The machine is done with you.'
+          : 'Scratcher needs a minute.',
+      );
+      return;
+    }
     this.save.items[id] = count - 1;
     this.audio.sfxItem();
     if (id === 'chips') {
-      this.player.regenLeft = Math.max(this.player.regenLeft, 8);
-      this.ui.toastMsg('Chips in. HP crawls back.');
+      this.player.regenLeft = CHIPS_REGEN_SEC;
+      this.player.regenRate = CHIPS_REGEN_RATE;
+      this.ui.toastMsg(`Chips in. +${CHIPS_HEAL} HP if you live that long.`);
     } else if (id === 'soda') {
       this.player.stamina = this.player.maxStamina;
       this.ui.toastMsg('Soda down. Stamina back.');
     } else if (id === 'smokes') {
-      this.speedLeft = 22;
+      this.speedLeft = SMOKES_SEC;
       this.ui.toastMsg('Short speed kick.');
     } else if (id === 'scratcher') {
-      if (this.scratchCd > 0 || this.save.scratchUsed >= 3) {
-        this.save.items.scratcher = (this.save.items.scratcher ?? 0) + 1;
-        this.ui.toastMsg(this.save.scratchUsed >= 3 ? 'Three scratchers a night. The machine is done with you.' : 'Scratcher needs a minute.');
-        return;
-      }
-      this.scratchCd = 20;
+      this.scratchCd = SCRATCHER_CD;
       this.save.scratchUsed += 1;
-      this.luckLeft = 40;
+      this.luckLeft = LUCK_SEC;
       const win = Math.random() < 0.22;
       if (win) {
         const prize = 4 + Math.floor(Math.random() * 9);
@@ -1332,8 +1403,9 @@ export class Game {
         this.ui.toastMsg('Scratcher lost. Luck still sticks for a bit.');
       }
     } else if (id === 'housebag') {
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 52);
-      this.ui.toastMsg('Back-room bag. HP jumps.');
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + HOUSEBAG_HEAL);
+      this.highLeft = Math.max(this.highLeft, HOUSEBAG_HIGH_SEC);
+      this.ui.toastMsg(`Back-room bag. HP jumps. High holds ${HOUSEBAG_HIGH_SEC}s.`);
     }
     this.persist();
   }
@@ -1386,10 +1458,11 @@ export class Game {
       return;
     }
     this.player.product -= 1;
-    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 38);
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + PRODUCT_HEAL);
+    this.highLeft = Math.max(this.highLeft, PRODUCT_HIGH_SEC);
     this.audio.sfxPickup();
     this.say(null, 'player_ambient', 'player');
-    this.ui.toastMsg('HP restored. Clock starts again.');
+    this.ui.toastMsg(`The high holds. Drain pauses ${PRODUCT_HIGH_SEC}s.`);
   }
 
   private tryRecruit(): void {
@@ -1456,10 +1529,9 @@ export class Game {
       this.audio.sfxGun();
     } else this.audio.sfxSwing();
 
-    const dmg = w.damage * (1 + this.perk('weapon_damage') * 0.25);
-    let hit = false;
-    let target: NPC | null = null;
-    let targetDist = Infinity;
+    const dmgMul = 1 + this.perk('weapon_damage') * 0.25;
+    const cone = w.spread ?? (w.isRanged ? 0.35 : 0.9);
+    const hits: Array<{ n: NPC; dist: number }> = [];
     for (const n of this.npcs) {
       if (n.state === 'down') continue;
       const dx = n.x - this.player.x;
@@ -1470,18 +1542,25 @@ export class Game {
       let diff = facing - (w.isRanged ? this.camYaw : this.player.yaw);
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      if (Math.abs(diff) > (w.isRanged ? 0.35 : 0.9)) continue;
+      if (Math.abs(diff) > cone) continue;
       if (w.isRanged && !this.hasLineOfSight(n.x, n.z)) continue;
-      if (dist < targetDist) {
-        target = n;
-        targetDist = dist;
-      }
+      hits.push({ n, dist });
     }
-    if (target) {
-      const n = target;
+    hits.sort((a, b) => a.dist - b.dist);
+    const pellets = w.pellets ?? 1;
+    const victims = pellets > 1 ? hits : hits.slice(0, 1);
+    let hit = false;
+    for (const { n, dist } of victims) {
       hit = true;
+      const falloff = pellets > 1 ? Math.max(0.4, 1 - dist / (w.range * 1.35)) : 1;
+      const dmg = w.damage * pellets * falloff * dmgMul;
       const down = n.takeDamage(dmg);
-      this.audio.sfxHit();
+      if (w.knockback) {
+        const push = w.knockback * falloff;
+        const len = Math.hypot(n.x - this.player.x, n.z - this.player.z) || 1;
+        n.x += ((n.x - this.player.x) / len) * push;
+        n.z += ((n.z - this.player.z) / len) * push;
+      }
       if (n.role === 'wanderer' || n.role === 'buyer' || n.role === 'clerk' || n.role === 'bodega_clerk' || n.role === 'barber') {
         this.save.heat = Math.min(100, this.save.heat + 12);
       }
@@ -1491,6 +1570,7 @@ export class Game {
       if (down) this.onNpcKilled(n);
       else this.sayNpc(n, 'hit');
     }
+    if (hit) this.audio.sfxHit();
     if (!hit) this.ui.setPrompt(null);
   }
 
@@ -1535,6 +1615,15 @@ export class Game {
   }
 
   private stealFrom(npc: NPC): void {
+    if (npc.robbed) {
+      this.ui.toastMsg(`${npc.name}'s pockets are already empty.`);
+      return;
+    }
+    if (npc.pickCd > 0) {
+      this.ui.toastMsg(`Wait ${Math.ceil(npc.pickCd)}s. They felt that.`);
+      return;
+    }
+    npc.pickCd = PICKPOCKET_CD;
     const chance = 0.55 + this.perk('charm') * 0.1 + (this.player.crouching ? 0.22 : 0);
     if (Math.random() < chance) {
       const loot = 8 + Math.floor(Math.random() * 16);
@@ -1543,13 +1632,16 @@ export class Game {
       this.say(null, 'player_deal', 'player');
       this.sayNpc(npc, 'hit');
       this.ui.toastMsg(`Pickpocket +$${loot}`);
-      this.addXp(7);
+      this.addXp(PICKPOCKET_XP);
+      npc.robbed = true;
       npc.state = 'flee';
     } else {
       this.sayNpc(npc, 'hit');
       this.save.heat = Math.min(100, this.save.heat + 16);
+      this.ui.toastMsg(`${npc.name} felt the lift. ${PICKPOCKET_CD}s before another try.`);
       npc.state = 'flee';
     }
+    this.persist();
   }
 
   private updateCombat(dt: number): void {
@@ -1621,9 +1713,10 @@ export class Game {
     this.speedLeft = Math.max(0, this.speedLeft - dt);
     this.luckLeft = Math.max(0, this.luckLeft - dt);
     this.scratchCd = Math.max(0, this.scratchCd - dt);
+    this.highLeft = Math.max(0, this.highLeft - dt);
     this.player.speedMul = this.speedLeft > 0 ? 1.18 : 1;
-    const drain = 0.85 * (1 - this.perk('slow_drain') * 0.18);
-    this.player.hp -= drain * dt;
+    const drain = drainRate(this.perk('slow_drain'));
+    if (this.highLeft <= 0) this.player.hp -= drain * dt;
     this.save.heat = Math.max(0, this.save.heat - dt * 2.4);
     this.playTime += dt;
     if (this.save.quest === 'carry') {
@@ -1639,25 +1732,53 @@ export class Game {
       this.surviveXp = 0;
       this.addXp(3);
     }
+    const claimedScrap = new Set<string>();
     for (const n of this.npcs) {
-      if (!n.recruited || n.job === 'follow') continue;
-      n.jobTimer += dt;
-      if (n.jobTimer > 9) {
-        n.jobTimer = 0;
-        if (n.job === 'sell') {
+      if (!n.recruited || n.job !== 'scrap' || n.state === 'down') continue;
+      if (n.scrapTargetId) claimedScrap.add(n.scrapTargetId);
+    }
+    for (const n of this.npcs) {
+      if (!n.recruited || n.job === 'follow' || n.state === 'down') continue;
+      if (n.job === 'sell') {
+        n.jobTimer += dt;
+        if (n.jobTimer > CREW_JOB_SEC) {
+          n.jobTimer = 0;
           // Keep one bag and a usable HP floor so crew sales cannot flatline the player.
           if (this.player.product > 1 && this.player.hp >= 40) {
             this.player.product -= 1;
-            const pay = SELL_PRICE - 6;
+            const pay = productSellPrice(0) - 6;
             this.player.cash += pay;
             this.ui.toastMsg(`${n.name} sold a bag (+$${pay})`);
             this.addXp(6);
           }
-        } else if (n.job === 'scrap') {
-          this.player.scrap += 1;
-          this.ui.toastMsg(`${n.name} dragged in scrap`);
-          this.addXp(3);
         }
+        continue;
+      }
+      if (n.job !== 'scrap') continue;
+      const pile = this.crewScrapTarget(n, claimedScrap);
+      if (!pile) {
+        n.scrapTargetId = null;
+        n.targetX = -32;
+        n.targetZ = 26;
+        n.jobTimer = 0;
+        continue;
+      }
+      n.scrapTargetId = pile.id;
+      claimedScrap.add(pile.id);
+      n.targetX = pile.x;
+      n.targetZ = pile.z;
+      const dist = Math.hypot(n.x - pile.x, n.z - pile.z);
+      if (dist > CREW_SCRAP_RANGE) continue;
+      n.jobTimer += dt;
+      if (n.jobTimer > CREW_JOB_SEC) {
+        n.jobTimer = 0;
+        pile.taken = true;
+        pile.mesh.visible = false;
+        n.scrapTargetId = null;
+        this.player.scrap += 1;
+        this.ui.toastMsg(`${n.name} hauled scrap from the pile`);
+        this.addXp(CREW_SCRAP_XP);
+        this.persist();
       }
     }
     if (this.player.hp <= 0) this.die('Came down too hard.');
@@ -2053,6 +2174,7 @@ export class Game {
           stamina: this.player.stamina,
           maxStamina: this.player.maxStamina,
           ammo: WEAPONS[this.player.weapon].isRanged ? (this.save.ammo[this.player.weapon] ?? 0) : null,
+          highLeft: this.highLeft,
         });
       }
     } else {
@@ -2203,6 +2325,11 @@ export class Game {
         level: this.save.level,
         perks: { ...this.save.perks },
         overlay: this.ui.overlayKind,
+        highLeft: this.highLeft,
+        regenLeft: this.player.regenLeft,
+        speedLeft: this.speedLeft,
+        scratchUsed: this.save.scratchUsed,
+        perkChoices: this.lastPerkDraft.map((p) => p.id),
         npcs: this.npcs.map((n) => ({
           name: n.name,
           role: n.role,
@@ -2213,6 +2340,11 @@ export class Game {
           homeX: n.homeX,
           homeZ: n.homeZ,
           state: n.state,
+          robbed: n.robbed,
+          pickCd: n.pickCd,
+          recruited: n.recruited,
+          job: n.job,
+          scrapTargetId: n.scrapTargetId,
         })),
       }),
       placement: () => {
@@ -2333,6 +2465,31 @@ export class Game {
       addXp: (n: number) => this.addXp(n),
       interact: () => this.interact(),
       use: () => this.useProduct(),
+      steal: (name?: string) => {
+        const npc = name
+          ? this.npcs.find((n) => n.name === name) ?? null
+          : this.nearestNpc(INTERACT_RANGE);
+        if (!npc) return false;
+        this.player.x = npc.x + 0.9;
+        this.player.z = npc.z + 0.2;
+        this.stealFrom(npc);
+        return true;
+      },
+      perkDraft: () => this.lastPerkDraft.map((p) => ({ id: p.id, lane: p.lane, name: p.name })),
+      forceLevelUp: () => {
+        this.save.perkPoints = Math.max(1, this.save.perkPoints);
+        this.pendingLevel = true;
+        this.openLevelUp();
+      },
+      crewScrap: () => {
+        this.save.perks.gang = 1;
+        const marks = this.npcs.filter((n) => n.role === 'wanderer' || n.role === 'buyer').slice(0, 2);
+        for (const n of marks) {
+          if (!n.recruited) this.recruitNpc(n, 'scrap', false);
+          n.job = 'scrap';
+          n.state = 'work';
+        }
+      },
       attack: () => this.attack(),
       nearest: () => this.nearestNpc(99),
       findDealerTruth: (truth: string) =>

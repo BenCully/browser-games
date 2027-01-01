@@ -52,6 +52,8 @@ export function loadSave(): SaveData | null {
       npcTruth: readNpcTruth(data.npcTruth),
       npcRevealed: Array.isArray(data.npcRevealed) ? data.npcRevealed.filter((name) => typeof name === 'string') : [],
       npcDown: Array.isArray(data.npcDown) ? data.npcDown.filter((name) => typeof name === 'string') : [],
+      highLeft: Number.isFinite(data.highLeft) ? Math.max(0, data.highLeft) : 0,
+      npcRobbed: Array.isArray(data.npcRobbed) ? data.npcRobbed.filter((name) => typeof name === 'string') : [],
     };
   } catch {
     return null;
