@@ -5,28 +5,53 @@ import { lineType, pickLine } from '../data/lines';
 import { loadSettings, saveSettings, TapeLook, type GameSettings, type GfxMode } from './Look';
 import { draftPerks, levelFromXp, PERKS, type PerkId } from '../data/perks';
 import {
+  BUYER_DEMAND_SEC,
+  BUYER_SELL_HEAT,
   CHIPS_HEAL,
   CHIPS_REGEN_RATE,
   CHIPS_REGEN_SEC,
   CREW_JOB_SEC,
+  CREW_MAX,
+  CREW_RECRUIT_COST,
+  CREW_RECRUIT_XP,
+  CREW_SCRAP_PAY_SEC,
   CREW_SCRAP_RANGE,
   CREW_SCRAP_XP,
+  CREW_SELL_CUT,
+  CREW_SELL_SEC,
+  CREW_SELL_XP,
+  CREW_STUCK_MOVE,
+  CREW_STUCK_SEC,
+  DEAL_BUY_XP,
+  DEAL_SELL_XP,
   drainRate,
+  HOOKUP_HEAL,
   HOUSEBAG_HEAL,
   HOUSEBAG_HIGH_SEC,
   housebagPrice,
   HOOKUP_PRICE,
+  KILL_XP,
   LUCK_SEC,
   PICKPOCKET_CD,
   PICKPOCKET_XP,
+  pickpocketChance,
+  pickpocketLoot,
+  PLAYER_SCRAP_XP,
   PRODUCT_HEAL,
   PRODUCT_HIGH_SEC,
   productBuyPrice,
   productSellPrice,
   SCRAP_PRICE,
+  SCRAP_RESPAWN_SEC,
+  SCRAP_SELL_XP,
   SCRATCHER_CAP,
   SCRATCHER_CD,
+  SCRATCHER_PRIZE_MAX,
+  SCRATCHER_PRIZE_MIN,
+  SCRATCHER_WIN,
   SMOKES_SEC,
+  SURVIVE_XP,
+  SURVIVE_XP_EVERY,
 } from '../data/economy';
 import { UI } from '../ui/UI';
 import { cameraBlocked, cameraInside, cameraSphere, dist2, resolveCapsule } from './Collision';
@@ -96,6 +121,7 @@ export class Game {
   private scratchCd = 0;
   private highLeft = 0;
   private lastPerkDraft: ReturnType<typeof draftPerks> = [];
+  private crewScrapPayCd = 0;
   private saveWarned = false;
   private simAcc = 0;
   private readonly simDt = 1 / 60;
@@ -279,6 +305,8 @@ export class Game {
     this.luckLeft = 0;
     this.scratchCd = 0;
     this.highLeft = 0;
+    this.crewScrapPayCd = 0;
+    this.lastPerkDraft = [];
     this.world.life.reset();
     this.look.applyToon(this.scene);
     this.world.life.rebindWind();
@@ -299,14 +327,29 @@ export class Game {
     this.player.z = s.z;
     this.playTime = s.playTime;
     this.highLeft = s.highLeft ?? 0;
+    this.scratchCd = s.scratchCd ?? 0;
     const taken = new Set(s.takenIds ?? []);
+    const scrapGone = { ...(s.scrapGone ?? {}) };
+    for (const id of taken) {
+      if (id.startsWith('scrap-') && scrapGone[id] == null) scrapGone[id] = SCRAP_RESPAWN_SEC;
+    }
+    this.save.scrapGone = scrapGone;
     for (const it of this.world.interactables) {
+      if (it.kind === 'scrap') {
+        const left = scrapGone[it.id] ?? 0;
+        it.taken = left > 0;
+        it.mesh.visible = left <= 0;
+        continue;
+      }
       if (!taken.has(it.id)) continue;
       it.taken = true;
       if (it.kind !== 'stash') it.mesh.visible = false;
     }
     this.world.setStashVisible((s.perks.stash ?? 0) > 0);
     this.world.setScrapGlow((s.perks.scrap_sense ?? 0) > 0);
+    this.lastPerkDraft = (s.pendingDraft ?? [])
+      .map((id) => PERKS.find((p) => p.id === id))
+      .filter((p): p is (typeof PERKS)[number] => !!p);
     this.restoreNpcSaveState();
     for (const n of this.npcs) n.applyTellVisual(s.perks.cop_tells ?? 0);
     this.syncGangFromSave();
@@ -317,6 +360,7 @@ export class Game {
     const revealed = new Set(this.save.npcRevealed ?? []);
     const down = new Set(this.save.npcDown ?? []);
     const robbed = new Set(this.save.npcRobbed ?? []);
+    const pickCd = this.save.npcPickCd ?? {};
     for (const n of this.npcs) {
       const truth = truths[n.name];
       if (truth === 'dealer' || truth === 'cop' || truth === 'rival' || truth === 'worker') {
@@ -328,20 +372,24 @@ export class Game {
       }
       if (down.has(n.name)) n.markDown();
       n.robbed = robbed.has(n.name);
+      n.pickCd = pickCd[n.name] ?? 0;
     }
   }
 
   private syncGangFromSave(): void {
     const savedCrew = this.save.crew ?? [];
     if (savedCrew.length) {
+      let restored = 0;
       for (const entry of savedCrew) {
+        if (restored >= CREW_MAX) break;
         const n = this.npcs.find((npc) => npc.name === entry.name);
         if (!n) continue;
         this.recruitNpc(n, entry.job, false);
+        restored++;
       }
       return;
     }
-    let left = this.save.gangCount;
+    let left = Math.min(this.save.gangCount, CREW_MAX);
     for (const n of this.npcs) {
       if (left <= 0) break;
       if ((n.role === 'wanderer' || n.role === 'buyer') && !n.recruited && n.state !== 'down') {
@@ -459,16 +507,31 @@ export class Game {
     this.save.npcRevealed = [];
     this.save.npcDown = [];
     this.save.npcRobbed = [];
+    this.save.npcPickCd = {};
     this.save.highLeft = this.highLeft;
+    this.save.scratchCd = this.scratchCd;
+    if (this.save.perkPoints <= 0) this.save.pendingDraft = [];
+    else if (this.lastPerkDraft.length) this.save.pendingDraft = this.lastPerkDraft.map((p) => p.id);
     for (const n of this.npcs) {
       if (n.truth) this.save.npcTruth[n.name] = n.truth;
       if (n.revealed) this.save.npcRevealed.push(n.name);
       if (n.state === 'down') this.save.npcDown.push(n.name);
       if (n.robbed) this.save.npcRobbed.push(n.name);
+      if (n.pickCd > 0) this.save.npcPickCd[n.name] = n.pickCd;
     }
     this.save.x = this.player.x;
     this.save.z = this.player.z;
-    this.save.takenIds = this.world.interactables.filter((it) => it.taken).map((it) => it.id);
+    this.save.takenIds = this.world.interactables.filter((it) => it.taken && it.kind !== 'scrap').map((it) => it.id);
+    this.save.scrapGone = { ...(this.save.scrapGone ?? {}) };
+    this.save.buyerCd = { ...(this.save.buyerCd ?? {}) };
+    for (const it of this.world.interactables) {
+      if (it.kind !== 'scrap') continue;
+      if (it.taken) {
+        if (!(this.save.scrapGone[it.id] > 0)) this.save.scrapGone[it.id] = SCRAP_RESPAWN_SEC;
+      } else {
+        delete this.save.scrapGone[it.id];
+      }
+    }
     if (writeSave(this.save)) {
       this.saveWarned = false;
       return;
@@ -521,11 +584,23 @@ export class Game {
       highLeft: this.highLeft,
     });
     const choices = this.perkChoices();
+    this.persist();
     this.ui.showLevelUp(this.save.level, choices.length ? choices : PERKS.slice(0, 3), this.save.perks);
   }
 
   private perkChoices(): (typeof PERKS)[number][] {
+    const saved = this.save.pendingDraft ?? [];
+    if (saved.length) {
+      const restored = saved
+        .map((id) => PERKS.find((p) => p.id === id))
+        .filter((p): p is (typeof PERKS)[number] => !!p && this.perk(p.id) < p.maxRank);
+      if (restored.length) {
+        this.lastPerkDraft = restored;
+        return restored;
+      }
+    }
     this.lastPerkDraft = draftPerks(this.save.perks);
+    this.save.pendingDraft = this.lastPerkDraft.map((p) => p.id);
     return this.lastPerkDraft;
   }
 
@@ -550,6 +625,8 @@ export class Game {
     }
     this.ui.toastMsg(`Unlocked: ${def.name}`);
     this.pendingLevel = this.save.perkPoints > 0;
+    this.save.pendingDraft = [];
+    this.lastPerkDraft = [];
     this.persist();
     if (this.pendingLevel) this.openLevelUp();
     else this.resume();
@@ -674,7 +751,12 @@ export class Game {
       }
     }
     if (!text || !this.touch.armed) return text;
-    return text.replace(/^F  /, '').replace(/ · R  /g, ' · CREW ').replace(/ · G  /g, ' · LIFT ');
+    return text
+      .replace(/^F  /, '')
+      .replace(/ · R  /g, ' · CREW ')
+      .replace(/ · G  Lift pocket/g, ' · LIFT pocket')
+      .replace(/ · G  Wait /g, ' · LIFT Wait ')
+      .replace(/ · G  Pockets empty/g, ' · LIFT empty');
   }
 
   private pickpocketPrompt(npc: NPC): string | null {
@@ -682,6 +764,43 @@ export class Game {
     if (npc.robbed) return 'G  Pockets empty';
     if (npc.pickCd > 0) return `G  Wait ${Math.ceil(npc.pickCd)}s`;
     return 'G  Lift pocket';
+  }
+
+  private takeScrapPile(it: Interactable): void {
+    it.taken = true;
+    it.mesh.visible = false;
+    this.save.scrapGone = { ...(this.save.scrapGone ?? {}), [it.id]: SCRAP_RESPAWN_SEC };
+  }
+
+  private tickScrapRespawn(dt: number): void {
+    const gone = { ...(this.save.scrapGone ?? {}) };
+    let changed = false;
+    for (const it of this.world.interactables) {
+      if (it.kind !== 'scrap') continue;
+      const left = gone[it.id] ?? 0;
+      if (left <= 0) continue;
+      const next = left - dt;
+      if (next <= 0) {
+        delete gone[it.id];
+        it.taken = false;
+        it.mesh.visible = true;
+        changed = true;
+      } else {
+        gone[it.id] = next;
+      }
+    }
+    this.save.scrapGone = gone;
+    if (changed && this.perk('scrap_sense') > 0) this.world.setScrapGlow(true);
+  }
+
+  private tickBuyerDemand(dt: number): void {
+    const cds = { ...(this.save.buyerCd ?? {}) };
+    for (const [name, left] of Object.entries(cds)) {
+      const next = left - dt;
+      if (next <= 0) delete cds[name];
+      else cds[name] = next;
+    }
+    this.save.buyerCd = cds;
   }
 
   private crewScrapTarget(npc: NPC, claimed: Set<string>): Interactable | null {
@@ -715,13 +834,13 @@ export class Game {
 
   private useInteractable(it: Interactable): void {
     if (it.kind === 'scrap') {
-      it.taken = true;
-      it.mesh.visible = false;
+      this.takeScrapPile(it);
       this.player.scrap += 1;
       this.audio.sfxPickup();
       this.say(null, 'player_deal', 'player');
-      this.addXp(4);
+      this.addXp(PLAYER_SCRAP_XP);
       this.ui.toastMsg('+1 scrap');
+      this.persist();
       return;
     }
     if (it.kind === 'weapon' && it.weapon) {
@@ -753,7 +872,7 @@ export class Game {
       this.player.scrap = 0;
       this.audio.sfxBuy();
       this.say(null, 'player_deal', 'player');
-      this.addXp(8);
+      this.addXp(SCRAP_SELL_XP);
       return;
     }
     if (it.kind === 'store') {
@@ -977,7 +1096,7 @@ export class Game {
       this.audio.sfxBuy();
       this.sayNpc(npc, 'deal');
       this.say(null, 'player_deal', 'player');
-      this.addXp(12);
+      this.addXp(DEAL_BUY_XP);
       this.ui.toastMsg(this.touch.armed ? 'Bought product. Tap USE to take it.' : 'Bought product. Press X to use.');
       this.resume();
       return;
@@ -988,14 +1107,23 @@ export class Game {
         this.resume();
         return;
       }
+      const wait = this.save.buyerCd?.[npc.name] ?? 0;
+      if (wait > 0) {
+        this.ui.toastMsg(`${npc.name} is tapped out. Wait ${Math.ceil(wait)}s.`);
+        this.resume();
+        return;
+      }
       const price = productSellPrice(this.charmRank());
       this.player.product -= 1;
       this.player.cash += price;
+      this.save.buyerCd = { ...(this.save.buyerCd ?? {}), [npc.name]: BUYER_DEMAND_SEC };
+      this.save.heat = Math.min(100, this.save.heat + BUYER_SELL_HEAT);
       this.audio.sfxBuy();
       this.sayNpc(npc, 'deal');
       this.say(null, 'player_deal', 'player');
-      this.addXp(10);
+      this.addXp(DEAL_SELL_XP);
       this.ui.toastMsg(`Sold for $${price}`);
+      this.persist();
       this.resume();
       return;
     }
@@ -1010,8 +1138,8 @@ export class Game {
       this.say(null, 'player_deal', 'player');
       this.ui.hideOverlay();
       await this.ui.fadeBlack(1400);
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 8);
-      this.ui.toastMsg('Dignity -1 · HP +8 · wallet lighter');
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + HOOKUP_HEAL);
+      this.ui.toastMsg(`Dignity -1 · HP +${HOOKUP_HEAL} · wallet lighter`);
       this.addXp(5);
       this.resume();
     }
@@ -1394,9 +1522,9 @@ export class Game {
       this.scratchCd = SCRATCHER_CD;
       this.save.scratchUsed += 1;
       this.luckLeft = LUCK_SEC;
-      const win = Math.random() < 0.22;
+      const win = Math.random() < SCRATCHER_WIN;
       if (win) {
-        const prize = 4 + Math.floor(Math.random() * 9);
+        const prize = SCRATCHER_PRIZE_MIN + Math.floor(Math.random() * (SCRATCHER_PRIZE_MAX - SCRATCHER_PRIZE_MIN + 1));
         this.player.cash += prize;
         this.ui.toastMsg(`Scratcher hit. +$${prize}. Luck sticks.`);
       } else {
@@ -1463,6 +1591,7 @@ export class Game {
     this.audio.sfxPickup();
     this.say(null, 'player_ambient', 'player');
     this.ui.toastMsg(`The high holds. Drain pauses ${PRODUCT_HIGH_SEC}s.`);
+    this.persist();
   }
 
   private tryRecruit(): void {
@@ -1479,13 +1608,17 @@ export class Game {
       this.ui.toastMsg('They are not joining your LinkedIn.');
       return;
     }
-    if (this.player.cash < 15) {
-      this.ui.toastMsg('Recruiting costs $15.');
+    if (this.npcs.filter((n) => n.recruited).length >= CREW_MAX) {
+      this.ui.toastMsg(`Crew is full (${CREW_MAX}).`);
       return;
     }
-    this.player.cash -= 15;
+    if (this.player.cash < CREW_RECRUIT_COST) {
+      this.ui.toastMsg(`Recruiting costs $${CREW_RECRUIT_COST}.`);
+      return;
+    }
+    this.player.cash -= CREW_RECRUIT_COST;
     this.recruitNpc(npc, 'follow', true);
-    this.addXp(14);
+    this.addXp(CREW_RECRUIT_XP);
     this.ui.toastMsg(`${npc.name} joined the crew`);
     this.persist();
   }
@@ -1558,8 +1691,17 @@ export class Game {
       if (w.knockback) {
         const push = w.knockback * falloff;
         const len = Math.hypot(n.x - this.player.x, n.z - this.player.z) || 1;
-        n.x += ((n.x - this.player.x) / len) * push;
-        n.z += ((n.z - this.player.z) / len) * push;
+        const dx = ((n.x - this.player.x) / len) * push;
+        const dz = ((n.z - this.player.z) / len) * push;
+        const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (n.radius * 0.45)));
+        for (let i = 0; i < steps; i++) {
+          n.x += dx / steps;
+          n.z += dz / steps;
+          const resolved = resolveCapsule(n.x, n.z, n.y, n.radius, 1.6, this.world.colliders, this.world.bounds, 0.22);
+          n.x = resolved.x;
+          n.z = resolved.z;
+        }
+        n.sync();
       }
       if (n.role === 'wanderer' || n.role === 'buyer' || n.role === 'clerk' || n.role === 'bodega_clerk' || n.role === 'barber') {
         this.save.heat = Math.min(100, this.save.heat + 12);
@@ -1575,7 +1717,7 @@ export class Game {
   }
 
   private onNpcKilled(n: NPC): void {
-    this.addXp(16);
+    this.addXp(KILL_XP);
     this.sayNpc(n, 'die');
     if (n.weaponDrop && Math.random() < 0.7) {
       this.giveWeapon(n.weaponDrop);
@@ -1624,9 +1766,9 @@ export class Game {
       return;
     }
     npc.pickCd = PICKPOCKET_CD;
-    const chance = 0.55 + this.perk('charm') * 0.1 + (this.player.crouching ? 0.22 : 0);
+    const chance = pickpocketChance(this.perk('charm'), this.player.crouching);
     if (Math.random() < chance) {
-      const loot = 8 + Math.floor(Math.random() * 16);
+      const loot = pickpocketLoot();
       this.player.cash += loot;
       this.save.heat = Math.min(100, this.save.heat + 10);
       this.say(null, 'player_deal', 'player');
@@ -1714,6 +1856,9 @@ export class Game {
     this.luckLeft = Math.max(0, this.luckLeft - dt);
     this.scratchCd = Math.max(0, this.scratchCd - dt);
     this.highLeft = Math.max(0, this.highLeft - dt);
+    this.crewScrapPayCd = Math.max(0, this.crewScrapPayCd - dt);
+    this.tickScrapRespawn(dt);
+    this.tickBuyerDemand(dt);
     this.player.speedMul = this.speedLeft > 0 ? 1.18 : 1;
     const drain = drainRate(this.perk('slow_drain'));
     if (this.highLeft <= 0) this.player.hp -= drain * dt;
@@ -1728,9 +1873,9 @@ export class Game {
       }
     }
     this.surviveXp += dt;
-    if (this.surviveXp >= 12) {
+    if (this.surviveXp >= SURVIVE_XP_EVERY) {
       this.surviveXp = 0;
-      this.addXp(3);
+      this.addXp(SURVIVE_XP);
     }
     const claimedScrap = new Set<string>();
     for (const n of this.npcs) {
@@ -1741,15 +1886,15 @@ export class Game {
       if (!n.recruited || n.job === 'follow' || n.state === 'down') continue;
       if (n.job === 'sell') {
         n.jobTimer += dt;
-        if (n.jobTimer > CREW_JOB_SEC) {
+        if (n.jobTimer > CREW_SELL_SEC) {
           n.jobTimer = 0;
           // Keep one bag and a usable HP floor so crew sales cannot flatline the player.
           if (this.player.product > 1 && this.player.hp >= 40) {
             this.player.product -= 1;
-            const pay = productSellPrice(0) - 6;
+            const pay = productSellPrice(0) - CREW_SELL_CUT;
             this.player.cash += pay;
             this.ui.toastMsg(`${n.name} sold a bag (+$${pay})`);
-            this.addXp(6);
+            this.addXp(CREW_SELL_XP);
           }
         }
         continue;
@@ -1768,12 +1913,34 @@ export class Game {
       n.targetX = pile.x;
       n.targetZ = pile.z;
       const dist = Math.hypot(n.x - pile.x, n.z - pile.z);
-      if (dist > CREW_SCRAP_RANGE) continue;
+      if (dist > CREW_SCRAP_RANGE) {
+        const moved = Math.hypot(n.x - n.scrapLastX, n.z - n.scrapLastZ);
+        if (moved < CREW_STUCK_MOVE) n.scrapStuckT += dt;
+        else {
+          n.scrapStuckT = 0;
+          n.scrapLastX = n.x;
+          n.scrapLastZ = n.z;
+        }
+        if (n.scrapStuckT >= CREW_STUCK_SEC) {
+          claimedScrap.delete(pile.id);
+          n.scrapTargetId = null;
+          n.scrapStuckT = 0;
+          const side = (n.id % 2 === 0 ? 1 : -1) * 1.6;
+          n.x += side;
+          n.z -= side * 0.6;
+          const resolved = resolveCapsule(n.x, n.z, n.y, n.radius, 1.6, this.world.colliders, this.world.bounds, 0.22);
+          n.x = resolved.x;
+          n.z = resolved.z;
+          n.sync();
+        }
+        continue;
+      }
+      n.scrapStuckT = 0;
       n.jobTimer += dt;
-      if (n.jobTimer > CREW_JOB_SEC) {
+      if (n.jobTimer > CREW_JOB_SEC && this.crewScrapPayCd <= 0) {
         n.jobTimer = 0;
-        pile.taken = true;
-        pile.mesh.visible = false;
+        this.crewScrapPayCd = CREW_SCRAP_PAY_SEC;
+        this.takeScrapPile(pile);
         n.scrapTargetId = null;
         this.player.scrap += 1;
         this.ui.toastMsg(`${n.name} hauled scrap from the pile`);
@@ -2329,6 +2496,12 @@ export class Game {
         regenLeft: this.player.regenLeft,
         speedLeft: this.speedLeft,
         scratchUsed: this.save.scratchUsed,
+        scratchCd: this.scratchCd,
+        perkPoints: this.save.perkPoints,
+        pendingDraft: [...(this.save.pendingDraft ?? [])],
+        buyerCd: { ...(this.save.buyerCd ?? {}) },
+        scrapGone: { ...(this.save.scrapGone ?? {}) },
+        crewCount: this.npcs.filter((n) => n.recruited).length,
         perkChoices: this.lastPerkDraft.map((p) => p.id),
         npcs: this.npcs.map((n) => ({
           name: n.name,
@@ -2353,6 +2526,16 @@ export class Game {
           this.npcs.map((n) => ({ name: n.name, role: n.role, homeX: n.homeX, homeZ: n.homeZ })),
         );
         return { snapshot, errors: validatePlacement(snapshot) };
+      },
+      teleportNpc: (name: string, x: number, z: number) => {
+        const n = this.npcs.find((npc) => npc.name === name);
+        if (!n) return false;
+        n.x = x;
+        n.z = z;
+        n.targetX = x;
+        n.targetZ = z;
+        n.sync();
+        return true;
       },
       teleport: (x: number, z: number) => {
         this.player.x = x;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER_STEP, resolveCapsule, supportHeight, type AABB } from './Collision';
 import { animateWalk, attachWeaponMesh, createCharacter } from './Humanoid';
+import { MAX_HP, START_CASH, START_HP } from '../data/economy';
 import type { WeaponId } from './types';
 
 export class Player {
@@ -11,11 +12,11 @@ export class Player {
   vy = 0;
   yaw = 0;
   pitch = 0.28;
-  hp = 72;
-  maxHp = 100;
+  hp = START_HP;
+  maxHp = MAX_HP;
   armor = 0;
   maxArmor = 0;
-  cash = 45;
+  cash = START_CASH;
   product = 0;
   scrap = 0;
   weapon: WeaponId = 'fists';

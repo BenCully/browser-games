@@ -530,6 +530,26 @@ button.btn:disabled {
     padding: 0.35rem 0.55rem;
     font-size: 0.78rem;
   }
+  .card .subtitle {
+    margin: 0.15rem 0 0.4rem;
+    font-size: 0.82rem;
+  }
+  .perk-item {
+    padding: 0.38rem 0.6rem;
+    margin-bottom: 0.28rem;
+  }
+  .perk-lane {
+    font-size: 0.58rem;
+    margin-bottom: 0.08rem;
+  }
+  .perk-item h3 {
+    font-size: 1.02rem;
+    margin: 0 0 0.08rem;
+  }
+  .perk-item p {
+    font-size: 0.74rem;
+    line-height: 1.25;
+  }
 }
 
 .touch-ui {

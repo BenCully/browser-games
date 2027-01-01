@@ -44,6 +44,9 @@ export class NPC {
   robbed = false;
   pickCd = 0;
   scrapTargetId: string | null = null;
+  scrapStuckT = 0;
+  scrapLastX = 0;
+  scrapLastZ = 0;
 
   constructor(scene: THREE.Scene, role: NpcRole, x: number, z: number, name: string) {
     this.id = nextId++;

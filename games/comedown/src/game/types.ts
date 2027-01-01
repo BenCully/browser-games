@@ -1,3 +1,4 @@
+import { START_CASH, START_HP } from '../data/economy';
 import type { ItemId } from '../data/items';
 import type { PerkId } from '../data/perks';
 
@@ -100,14 +101,19 @@ export interface SaveData {
   npcDown: string[];
   highLeft: number;
   npcRobbed: string[];
+  npcPickCd: Record<string, number>;
+  scratchCd: number;
+  pendingDraft: PerkId[];
+  scrapGone: Record<string, number>;
+  buyerCd: Record<string, number>;
 }
 
 export const DEFAULT_SAVE: SaveData = {
   version: 1,
-  cash: 45,
+  cash: START_CASH,
   product: 0,
   scrap: 0,
-  hp: 72,
+  hp: START_HP,
   armor: 0,
   maxArmor: 0,
   xp: 0,
@@ -138,6 +144,11 @@ export const DEFAULT_SAVE: SaveData = {
   npcDown: [],
   highLeft: 0,
   npcRobbed: [],
+  npcPickCd: {},
+  scratchCd: 0,
+  pendingDraft: [],
+  scrapGone: {},
+  buyerCd: {},
 };
 
 export interface Vec2 {
