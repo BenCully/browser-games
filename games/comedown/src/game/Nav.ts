@@ -316,8 +316,10 @@ function shopWaypoint(
     return shop.doorIn;
   }
   if (!insideHere && insideGoal) {
-    if (dist(x, z, shop.doorOut.x, shop.doorOut.z) > 0.55) return shop.doorOut;
-    return shop.doorIn;
+    if (pathClear(x, z, shop.doorIn.x, shop.doorIn.z, radius, colliders, feetY) || dist(x, z, shop.doorOut.x, shop.doorOut.z) < 0.9) {
+      return shop.doorIn;
+    }
+    return shop.doorOut;
   }
   return null;
 }
