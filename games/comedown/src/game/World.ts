@@ -3,6 +3,7 @@ import { bakeMeshesVertexColored, mergeMeshes } from './batch';
 import { CityLife } from './CityLife';
 import { ShopDress } from './ShopDress';
 import { resolveWorld, type AABB } from './Collision';
+import { inInterior } from './placement';
 import type { GfxMode } from './Look';
 import {
   BUILDING_BLOCKS,
@@ -75,6 +76,8 @@ export class World {
   private moon: THREE.DirectionalLight | null = null;
   extraLights: THREE.PointLight[] = [];
   shopLights: THREE.PointLight[] = [];
+  private gfxMode: GfxMode = 'full';
+  barberNeon: THREE.PointLight | null = null;
   private matCache = new Map<string, THREE.MeshStandardMaterial>();
   stashMarker: THREE.Object3D | null = null;
   train: THREE.Group | null = null;
@@ -179,8 +182,8 @@ export class World {
     };
   }
 
-  insideShop(x: number, z: number): boolean {
-    return this.interiors.some((room) => x > room.minX && x < room.maxX && z > room.minZ && z < room.maxZ);
+  insideShop(x: number, z: number, pad = 0): boolean {
+    return inInterior(x, z, this.interiors, pad);
   }
 
   private foliageFrontOnly(): number {
@@ -292,14 +295,15 @@ export class World {
     this.scene.add(sw);
 
     for (let i = 0; i < 18; i++) {
+      const r = 0.6 + Math.random() * 1.4;
       const puddle = new THREE.Mesh(
-        new THREE.CircleGeometry(0.6 + Math.random() * 1.4, 12),
+        new THREE.CircleGeometry(r, 12),
         this.mat(0x0c1016, { roughness: 0.12, metalness: 0.55 }),
       );
       puddle.rotation.x = -Math.PI / 2;
       const px = (Math.random() - 0.5) * 70;
       const pz = (Math.random() - 0.5) * 70;
-      if (this.insideShop(px, pz)) continue;
+      if (this.insideShop(px, pz, r)) continue;
       puddle.position.set(px, 0.03, pz);
       this.scene.add(puddle);
     }
@@ -1052,6 +1056,7 @@ export class World {
   }
 
   setQuality(mode: GfxMode): void {
+    this.gfxMode = mode;
     const shadows = mode === 'full';
     if (this.moon) this.moon.castShadow = shadows;
     this.lights.forEach((sl, i) => {
@@ -1062,7 +1067,17 @@ export class World {
     this.extraLights.forEach((light, i) => {
       light.visible = mode === 'full' || (mode === 'low' && i === 0);
     });
-    for (const light of this.shopLights) light.visible = true;
+    this.cullShopLights(this.fadeCam.playerX, this.fadeCam.playerZ);
+  }
+
+  private cullShopLights(px: number, pz: number): void {
+    for (const light of this.shopLights) {
+      light.visible = Math.hypot(light.position.x - px, light.position.z - pz) < 18;
+    }
+    if (this.barberNeon) {
+      const near = Math.hypot(px - 38.05, pz - 43.85) < 16;
+      this.barberNeon.visible = near && this.gfxMode === 'full';
+    }
   }
 
   private isProtected(obj: THREE.Object3D): boolean {
@@ -1168,7 +1183,8 @@ export class World {
       camY - this.trapBulb.position.y,
       camZ - this.trapBulb.position.z,
     );
-    this.trapBulb.visible = !inRoom && dist > 0.95;
+    this.trapBulb.scale.setScalar(inRoom ? 0.72 : 1);
+    this.trapBulb.visible = inRoom || dist > 0.95;
   }
 
   ceilingState(): Array<{ solid: boolean; opacity: number; transparent: boolean }> {
@@ -1281,20 +1297,21 @@ export class World {
     this.occluders.push(roof);
 
     this.addBox(cx, 0.55, cz + 1.5, 3.4, 1.1, 0.7, this.mat(0x5a4030));
-    this.addBox(cx, 1.7, cz + 3.15, 5.2, 1.6, 0.12, this.mat(0x3a3330), false);
+    const plate = this.addBox(cx, 2.85, cz - 3.62, 3.55, 0.72, 0.08, this.mat(0x070504), false);
+    plate.userData.fadeX = cx;
+    plate.userData.fadeZ = cz;
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(3.4, 0.55),
-      new THREE.MeshStandardMaterial({
-        map: this.textTexture('CLIP JOINT', '#ffd2a1', '#1a0808'),
-        emissive: 0xff6a2a,
-        emissiveIntensity: 0.45,
+      new THREE.MeshBasicMaterial({
+        map: this.textTexture('CLIP JOINT', '#ffd2a1', '#070504'),
+        toneMapped: false,
       }),
     );
     sign.position.set(cx, 2.85, cz - 3.68);
     sign.rotation.y = Math.PI;
     sign.userData.dynamic = true;
     this.scene.add(sign);
-    const lamp = new THREE.PointLight(0xffc090, 7.2, 12, 2);
+    const lamp = new THREE.PointLight(0xffc090, 7.2, 7.2, 2.4);
     lamp.position.set(cx, 2.8, cz);
     this.scene.add(lamp);
     this.shopLights.push(lamp);
@@ -1386,7 +1403,7 @@ export class World {
         new THREE.SphereGeometry(0.07, 8, 6),
         new THREE.MeshStandardMaterial({ color: 0xffc090, emissive: 0xff8040, emissiveIntensity: 1.1 }),
       );
-      bulb.position.set(cx, 3.34, cz);
+      bulb.position.set(cx, 3.22, cz);
       bulb.userData.dynamic = true;
       this.scene.add(bulb);
       this.trapBulb = bulb;
@@ -1416,7 +1433,7 @@ export class World {
     sign.rotation.y = east ? Math.PI / 2 : -Math.PI / 2;
     sign.userData.dynamic = true;
     this.scene.add(sign);
-    const lamp = new THREE.PointLight(spec.accent, spec.kind === 'traphouse' ? 5.6 : 8.6, 12, 2);
+    const lamp = new THREE.PointLight(spec.accent, spec.kind === 'traphouse' ? 5.6 : 8.6, 7.2, 2.4);
     lamp.position.set(cx, spec.kind === 'traphouse' ? 3.15 : 2.7, cz);
     this.scene.add(lamp);
     this.shopLights.push(lamp);
@@ -1487,6 +1504,7 @@ export class World {
     }
     this.stepPigeons(dt, time, playerX, playerZ, sprinting);
     this.dress.update(time);
+    this.cullShopLights(playerX, playerZ);
     this.fadeOccluders();
     if (this.steam) {
       this.steam.position.y = 0.45 + Math.sin(time * 1.6) * 0.15;

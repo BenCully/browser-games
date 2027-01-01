@@ -18,6 +18,9 @@ try {
           compassSlot,
           tickOnboarding,
           shouldShowOnboarding,
+          spreadCompassSlots,
+          visibleCompassMarks,
+          compassMarks,
           DAWN_PLAY_SEC,
         } from './src/game/wayfind.ts';
         import { DEFAULT_SAVE } from './src/game/types.ts';
@@ -61,11 +64,22 @@ try {
         });
         assert(kept.dealer && kept.money && kept.owl && kept.dawn, 'ticks must stick once earned');
 
-        assert(shouldShowOnboarding({ dismissed: false, ticks: fresh, continued: false }), 'new night shows checklist');
-        assert(!shouldShowOnboarding({ dismissed: true, ticks: fresh, continued: false }), 'dismiss hides checklist');
-        assert(!shouldShowOnboarding({ dismissed: false, ticks: ticked, continued: false }), 'completed checklist hides');
-        assert(!shouldShowOnboarding({ dismissed: true, ticks: fresh, continued: true }), 'returning dismissed save stays quiet');
-        assert(shouldShowOnboarding({ dismissed: false, ticks: fresh, continued: true }), 'in-progress continue can keep checklist');
+        assert(shouldShowOnboarding({ dismissed: false, ticks: fresh }), 'new night shows checklist');
+        assert(!shouldShowOnboarding({ dismissed: true, ticks: fresh }), 'dismiss hides checklist');
+        assert(!shouldShowOnboarding({ dismissed: false, ticks: ticked }), 'completed checklist hides');
+        assert(!shouldShowOnboarding({ dismissed: true, ticks: fresh }), 'returning dismissed save stays quiet');
+        assert(shouldShowOnboarding({ dismissed: false, ticks: fresh }), 'in-progress continue can keep checklist');
+
+        const carry = compassMarks({ stashOpen: true, questCarry: true, stash: { x: 19.4, z: 16 } });
+        assert(!carry.some((m) => m.id === 'owl') && carry.some((m) => m.id === 'quest'), 'DROP replaces OWL while carrying');
+        const nearOwl = visibleCompassMarks(carry, -42.2, 22.4);
+        assert(!nearOwl.some((m) => m.id === 'quest'), 'nearby shop marks hide indoors');
+        const stacked = spreadCompassSlots([
+          { id: 'clip', label: 'CLIP', kind: 'shop', left: 4, edge: true },
+          { id: 'fade', label: 'FADE', kind: 'shop', left: 4, edge: true },
+          { id: 'stash', label: 'STASH', kind: 'stash', left: 4, edge: true },
+        ]);
+        assert(stacked[1].left - stacked[0].left >= 8.9 && stacked[2].left - stacked[1].left >= 8.9, 'edge marks keep separation');
 
         const store = new Map<string, string>();
         (globalThis as unknown as { localStorage: Storage }).localStorage = {

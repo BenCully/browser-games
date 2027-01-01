@@ -1047,7 +1047,7 @@ body.touch-device button.btn {
   left: 50%;
   transform: translateX(-50%);
   width: min(420px, 62vw);
-  height: 28px;
+  height: 34px;
   pointer-events: none;
   z-index: 10;
 }
@@ -1080,7 +1080,6 @@ body.touch-device button.btn {
 .compass-card,
 .compass-mark {
   position: absolute;
-  top: 8px;
   transform: translateX(-50%);
   font-family: var(--font-mono);
   font-size: 0.62rem;
@@ -1091,8 +1090,13 @@ body.touch-device button.btn {
 }
 
 .compass-card {
+  top: 3px;
   color: #ffd7a1;
   font-weight: 600;
+}
+
+.compass-mark {
+  top: 17px;
 }
 
 .compass-mark.shop {
@@ -1141,12 +1145,12 @@ body.touch-device button.btn {
 
 .night-check-x {
   pointer-events: auto;
-  min-width: 28px;
-  min-height: 28px;
+  min-width: 44px;
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 1rem;
+  font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -1180,22 +1184,34 @@ body.touch-device button.btn {
 }
 
 body.touch-device .compass {
-  top: calc(96px + env(safe-area-inset-top));
+  top: calc(108px + env(safe-area-inset-top));
   width: min(280px, 72vw);
-  height: 22px;
+  height: 28px;
 }
 
 body.touch-device .compass-card,
 body.touch-device .compass-mark {
-  top: 6px;
   font-size: 0.52rem;
 }
 
+body.touch-device .compass-card {
+  top: 2px;
+}
+
+body.touch-device .compass-mark {
+  top: 14px;
+}
+
 body.touch-device .night-check {
-  top: calc(248px + env(safe-area-inset-top));
+  top: calc(292px + env(safe-area-inset-top));
   left: calc(8px + env(safe-area-inset-left));
   width: min(168px, 46vw);
-  padding: 0.28rem 0.38rem 0.32rem;
+  padding: 0.2rem 0.32rem 0.28rem;
+}
+
+body.touch-device .night-check-x {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 body.touch-device .night-check li,
@@ -1204,11 +1220,11 @@ body.touch-device .night-check-head {
 }
 
 body.touch-device .speech {
-  top: calc(168px + env(safe-area-inset-top));
+  top: calc(142px + env(safe-area-inset-top));
 }
 
 body.touch-device .toast {
-  top: calc(214px + env(safe-area-inset-top));
+  top: calc(196px + env(safe-area-inset-top));
 }
 
 body.touch-device .heat-banner {
@@ -1216,20 +1232,26 @@ body.touch-device .heat-banner {
 }
 
 body.touch-device .touch-ui {
-  --touch-top: calc(214px + env(safe-area-inset-top));
+  --touch-top: calc(248px + env(safe-area-inset-top));
 }
 
 @media (orientation: landscape) {
+  body.touch-device .hud-top {
+    max-height: 68px;
+  }
   body.touch-device .compass {
-    top: calc(78px + env(safe-area-inset-top));
+    top: calc(90px + env(safe-area-inset-top));
     width: min(320px, 48vw);
   }
   body.touch-device .night-check {
-    top: calc(214px + env(safe-area-inset-top));
+    top: calc(118px + env(safe-area-inset-top));
+    left: auto;
+    right: calc(8px + env(safe-area-inset-right));
     width: min(156px, 28vw);
   }
   body.touch-device .speech {
-    top: calc(132px + env(safe-area-inset-top));
+    top: calc(122px + env(safe-area-inset-top));
+    right: calc(172px + env(safe-area-inset-right));
   }
   body.touch-device .touch-ui {
     --touch-top: calc(176px + env(safe-area-inset-top));

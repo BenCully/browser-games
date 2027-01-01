@@ -5,8 +5,11 @@ import {
   compassSlot,
   headingFromYaw,
   relativeBearing,
+  spreadCompassSlots,
+  visibleCompassMarks,
   wrapAngle,
   type CompassMark,
+  type CompassSlot,
   type OnboardingTicks,
 } from '../game/wayfind';
 
@@ -98,6 +101,8 @@ export class UI {
   private nightCheck: HTMLElement | null = null;
   private lastCompassKey = '';
   private lastOnboardKey = '';
+  private compassCards = new Map<string, HTMLElement>();
+  private compassMarkEls = new Map<string, HTMLElement>();
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -201,14 +206,18 @@ export class UI {
     if (!on) {
       this.compass?.classList.remove('visible');
       this.nightCheck?.classList.remove('visible');
+      this.lastCompassKey = '';
+      this.lastOnboardKey = '';
     }
   }
 
   updateCompass(yaw: number, px: number, pz: number, marks: CompassMark[]): void {
     if (!this.compass || !this.compassMarksEl) return;
     this.compass.classList.add('visible');
+    this.ensureCompassNodes();
     const heading = headingFromYaw(yaw);
-    const key = `${heading.toFixed(3)}:${px.toFixed(2)}:${pz.toFixed(2)}:${marks.map((m) => m.id).join(',')}`;
+    const visible = visibleCompassMarks(marks, px, pz);
+    const key = `${heading.toFixed(3)}:${px.toFixed(2)}:${pz.toFixed(2)}:${visible.map((m) => m.id).join(',')}`;
     if (key === this.lastCompassKey) return;
     this.lastCompassKey = key;
     const cards: Array<[string, number]> = [
@@ -217,21 +226,52 @@ export class UI {
       ['S', Math.PI],
       ['W', -Math.PI / 2],
     ];
-    const bits: string[] = [];
     for (const [label, angle] of cards) {
+      const el = this.compassCards.get(label);
+      if (!el) continue;
       const rel = wrapAngle(angle - heading);
       const slot = compassSlot(rel);
-      if (slot.edge) continue;
-      bits.push(`<span class="compass-card" style="left:${slot.left.toFixed(2)}%">${label}</span>`);
+      el.style.display = slot.edge ? 'none' : '';
+      el.style.left = `${slot.left.toFixed(2)}%`;
     }
-    for (const mark of marks) {
+    const slots: CompassSlot[] = visible.map((mark) => {
       const rel = relativeBearing(heading, px, pz, mark.x, mark.z);
       const slot = compassSlot(rel);
-      bits.push(
-        `<span class="compass-mark ${mark.kind}${slot.edge ? ' edge' : ''}" data-mark="${mark.id}" style="left:${slot.left.toFixed(2)}%">${mark.label}</span>`,
-      );
+      return { id: mark.id, label: mark.label, kind: mark.kind, left: slot.left, edge: slot.edge };
+    });
+    const laid = spreadCompassSlots(slots);
+    const shown = new Set(laid.map((slot) => slot.id));
+    for (const [id, el] of this.compassMarkEls) {
+      if (!shown.has(id)) el.style.display = 'none';
     }
-    this.compassMarksEl.innerHTML = bits.join('');
+    for (const slot of laid) {
+      const el = this.compassMarkEls.get(slot.id);
+      if (!el) continue;
+      el.style.display = '';
+      el.style.left = `${slot.left.toFixed(2)}%`;
+      el.textContent = slot.label;
+      el.className = `compass-mark ${slot.kind}${slot.edge ? ' edge' : ''}`;
+      el.setAttribute('data-mark', slot.id);
+    }
+  }
+
+  private ensureCompassNodes(): void {
+    if (!this.compassMarksEl || this.compassCards.size) return;
+    for (const label of ['N', 'E', 'S', 'W']) {
+      const el = document.createElement('span');
+      el.className = 'compass-card';
+      el.textContent = label;
+      this.compassMarksEl.appendChild(el);
+      this.compassCards.set(label, el);
+    }
+    for (const id of ['owl', 'clip', 'trap', 'fade', 'stash', 'quest']) {
+      const el = document.createElement('span');
+      el.className = 'compass-mark shop';
+      el.setAttribute('data-mark', id);
+      el.style.display = 'none';
+      this.compassMarksEl.appendChild(el);
+      this.compassMarkEls.set(id, el);
+    }
   }
 
   updateOnboarding(ticks: OnboardingTicks, visible: boolean): void {
