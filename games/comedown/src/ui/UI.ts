@@ -197,6 +197,22 @@ export class UI {
     }, ms);
   }
 
+  hideSpeech(): void {
+    window.clearTimeout((this.speech as HTMLElement & { _t?: number })._t);
+    this.speech.classList.remove('visible');
+  }
+
+  speechVisible(): boolean {
+    return this.speech.classList.contains('visible');
+  }
+
+  speechText(): { who: string; line: string } {
+    return {
+      who: this.speech.querySelector('#speech-who')?.textContent ?? '',
+      line: this.speech.querySelector('#speech-line')?.textContent ?? '',
+    };
+  }
+
   toastMsg(text: string): void {
     const el = document.createElement('div');
     el.className = 'toast-item';
@@ -205,12 +221,25 @@ export class UI {
     window.setTimeout(() => el.remove(), 2800);
   }
 
-  async fadeBlack(holdMs: number): Promise<void> {
+  async fadeBlack(holdMs: number, alive: () => boolean = () => true): Promise<boolean> {
     this.fade.classList.add('on');
     await wait(700);
+    if (!alive()) {
+      this.fade.classList.remove('on');
+      return false;
+    }
     await wait(holdMs);
+    if (!alive()) {
+      this.fade.classList.remove('on');
+      return false;
+    }
     this.fade.classList.remove('on');
     await wait(700);
+    if (!alive()) {
+      this.fade.classList.remove('on');
+      return false;
+    }
+    return true;
   }
 
   hideOverlay(): void {
