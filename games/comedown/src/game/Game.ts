@@ -71,6 +71,8 @@ import { Player } from './Player';
 import { clearSave, freshSave, loadSave, writeSave } from './Save';
 import { BODEGA_ITEMS, ITEMS, type ItemId } from '../data/items';
 import { AMMO_PACKS, SHOP_GUNS, WEAPONS, type SaveData, type WeaponId } from './types';
+import { compassMarks, shouldShowOnboarding, tickOnboarding } from './wayfind';
+import { STASH_SPOT } from './layout';
 import { validatePlacement } from './placement';
 import { World, type Interactable } from './World';
 import { TouchControls, wantsTouch } from '../ui/Touch';
@@ -156,6 +158,11 @@ export class Game {
   private speechCurrentPriority = 0;
   private speechHeard: Array<{ who: string; line: string }> = [];
   private fading = false;
+  private continuedNight = false;
+  private foundDealer = false;
+  private madeMoney = false;
+  private hitOwlMart = false;
+  private lastCash = 0;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.canvas = canvas;
@@ -259,6 +266,7 @@ export class Game {
       if (gfxChanged) this.applyGfx(this.settings.gfx);
     };
     this.ui.onMuteToggle = () => this.toggleMute();
+    this.ui.onDismissOnboarding = () => this.dismissOnboarding();
     this.touch.onModeChange = () => {
       this.mobile = this.touch.armed;
       this.applyGfx(this.settings.gfx);
@@ -333,6 +341,10 @@ export class Game {
     this.save = freshSave();
     this.pendingLevel = false;
     this.surviveXp = 0;
+    this.continuedNight = false;
+    this.foundDealer = false;
+    this.madeMoney = false;
+    this.hitOwlMart = false;
     void this.beginPlay();
   }
 
@@ -341,6 +353,10 @@ export class Game {
     this.save = loaded ?? freshSave();
     this.pendingLevel = this.save.perkPoints > 0;
     this.surviveXp = 0;
+    this.continuedNight = true;
+    this.foundDealer = !!this.save.onboarding?.dealer;
+    this.madeMoney = !!this.save.onboarding?.money;
+    this.hitOwlMart = !!this.save.onboarding?.owl;
     void this.beginPlay();
   }
 
@@ -420,6 +436,7 @@ export class Game {
     this.player.x = s.x;
     this.player.z = s.z;
     this.playTime = s.playTime;
+    this.lastCash = s.cash;
     this.highLeft = s.highLeft ?? 0;
     this.scratchCd = s.scratchCd ?? 0;
     const taken = new Set(s.takenIds ?? []);
@@ -1135,6 +1152,9 @@ export class Game {
   }
 
   private talk(npc: NPC): void {
+    if (npc.role === 'dealer_face' || npc.role === 'trap_dealer' || npc.truth === 'dealer') {
+      this.foundDealer = true;
+    }
     if (npc.role === 'dealer_face' && !npc.revealed) {
       this.revealDealer(npc);
       return;
@@ -1492,6 +1512,7 @@ export class Game {
       this.resume();
       return;
     }
+    this.hitOwlMart = true;
     if (this.save.quest === 'carry') {
       this.save.quest = 'done';
       this.player.cash += 40;
@@ -2517,6 +2538,7 @@ export class Game {
           ammo: WEAPONS[this.player.weapon].isRanged ? (this.save.ammo[this.player.weapon] ?? 0) : null,
           highLeft: this.highLeft,
         });
+        this.syncWayfind();
       }
     } else {
       this.input.consumeMouse();
@@ -2556,8 +2578,51 @@ export class Game {
     this.cullDistantActors();
     this.look.render(this.time);
     this.ui.setTapeTime(this.playTime, this.mode === 'play' || this.mode === 'pause');
+    if (this.mode === 'play' || this.mode === 'pause' || this.mode === 'overlay') this.syncWayfind();
     this.input.endFrame();
   };
+
+  private dismissOnboarding(): void {
+    this.save.onboardingDismissed = true;
+    this.persist();
+    this.ui.updateOnboarding(this.save.onboarding, false);
+  }
+
+  private syncWayfind(): void {
+    if (this.player.cash > this.lastCash + 0.01) this.madeMoney = true;
+    this.lastCash = this.player.cash;
+    const next = tickOnboarding(this.save.onboarding ?? { dealer: false, money: false, owl: false, dawn: false }, {
+      talkedDealer: this.foundDealer,
+      cashGained: this.madeMoney,
+      openedOwlMart: this.hitOwlMart,
+      playTime: this.playTime,
+    });
+    const changed =
+      next.dealer !== this.save.onboarding.dealer ||
+      next.money !== this.save.onboarding.money ||
+      next.owl !== this.save.onboarding.owl ||
+      next.dawn !== this.save.onboarding.dawn;
+    this.save.onboarding = next;
+    if (changed) this.persist();
+    this.ui.updateCompass(
+      this.camYaw,
+      this.player.x,
+      this.player.z,
+      compassMarks({
+        stashOpen: (this.save.perks.stash ?? 0) > 0,
+        questCarry: this.save.quest === 'carry',
+        stash: STASH_SPOT,
+      }),
+    );
+    this.ui.updateOnboarding(
+      next,
+      shouldShowOnboarding({
+        dismissed: !!this.save.onboardingDismissed,
+        ticks: next,
+        continued: this.continuedNight,
+      }),
+    );
+  }
 
   private cullDistantActors(): void {
     if (this.portrait?.npc) return;
@@ -2681,6 +2746,11 @@ export class Game {
         level: this.save.level,
         perks: { ...this.save.perks },
         overlay: this.ui.overlayKind,
+        onboarding: { ...this.save.onboarding },
+        onboardingDismissed: !!this.save.onboardingDismissed,
+        onboardingVisible: this.ui.onboardingVisible(),
+        compassVisible: this.ui.compassVisible(),
+        heading: this.camYaw,
         highLeft: this.highLeft,
         regenLeft: this.player.regenLeft,
         speedLeft: this.speedLeft,
@@ -2818,6 +2888,9 @@ export class Game {
       },
       giveCash: (n: number) => {
         this.player.cash += n;
+      },
+      setPlayTime: (n: number) => {
+        this.playTime = Math.max(0, n);
       },
       giveProduct: (n: number) => {
         this.player.product += n;

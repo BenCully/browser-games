@@ -1,0 +1,114 @@
+import { build } from 'esbuild';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const dir = mkdtempSync(join(tmpdir(), 'comedown-wayfind-'));
+const outfile = join(dir, 'check.mjs');
+
+try {
+  await build({
+    stdin: {
+      contents: `
+        import {
+          headingFromYaw,
+          relativeBearing,
+          wrapAngle,
+          compassSlot,
+          tickOnboarding,
+          shouldShowOnboarding,
+          DAWN_PLAY_SEC,
+        } from './src/game/wayfind.ts';
+        import { DEFAULT_SAVE } from './src/game/types.ts';
+        import { loadSave, writeSave, freshSave } from './src/game/Save.ts';
+
+        const errors: string[] = [];
+        const assert = (cond: boolean, msg: string) => { if (!cond) errors.push(msg); };
+
+        assert(Math.abs(headingFromYaw(Math.PI) - 0) < 1e-6, 'yaw PI should face north');
+        assert(Math.abs(headingFromYaw(Math.PI / 2) - Math.PI / 2) < 1e-6, 'yaw PI/2 should face east');
+        assert(Math.abs(wrapAngle(Math.PI * 3) - Math.PI) < 1e-6, 'wrapAngle should fold past PI');
+
+        const eastOfOwl = relativeBearing(0, -8.8, 10.6, -42.2, 22.4);
+        assert(eastOfOwl < -0.4 && eastOfOwl > -2.2, 'Owl Mart should sit west/southwest of spawn, got ' + eastOfOwl);
+        const owlSlot = compassSlot(eastOfOwl);
+        assert(owlSlot.edge && owlSlot.left < 12, 'off-FOV Owl Mart should pin to the left compass edge');
+        const ahead = compassSlot(0);
+        assert(!ahead.edge && Math.abs(ahead.left - 50) < 1e-6, 'dead-ahead marks sit at compass center');
+
+        const fresh = tickOnboarding(DEFAULT_SAVE.onboarding, {
+          talkedDealer: false,
+          cashGained: false,
+          openedOwlMart: false,
+          playTime: 0,
+        });
+        assert(!fresh.dealer && !fresh.money && !fresh.owl && !fresh.dawn, 'fresh night starts unchecked');
+
+        const ticked = tickOnboarding(fresh, {
+          talkedDealer: true,
+          cashGained: true,
+          openedOwlMart: true,
+          playTime: DAWN_PLAY_SEC,
+        });
+        assert(ticked.dealer && ticked.money && ticked.owl && ticked.dawn, 'real events should tick every box');
+
+        const kept = tickOnboarding(ticked, {
+          talkedDealer: false,
+          cashGained: false,
+          openedOwlMart: false,
+          playTime: 0,
+        });
+        assert(kept.dealer && kept.money && kept.owl && kept.dawn, 'ticks must stick once earned');
+
+        assert(shouldShowOnboarding({ dismissed: false, ticks: fresh, continued: false }), 'new night shows checklist');
+        assert(!shouldShowOnboarding({ dismissed: true, ticks: fresh, continued: false }), 'dismiss hides checklist');
+        assert(!shouldShowOnboarding({ dismissed: false, ticks: ticked, continued: false }), 'completed checklist hides');
+        assert(!shouldShowOnboarding({ dismissed: true, ticks: fresh, continued: true }), 'returning dismissed save stays quiet');
+        assert(shouldShowOnboarding({ dismissed: false, ticks: fresh, continued: true }), 'in-progress continue can keep checklist');
+
+        const store = new Map<string, string>();
+        (globalThis as unknown as { localStorage: Storage }).localStorage = {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => { store.set(k, v); },
+          removeItem: (k: string) => { store.delete(k); },
+          clear: () => store.clear(),
+          key: () => null,
+          length: 0,
+        };
+
+        store.set('comedown_save_v1', JSON.stringify({ version: 1, cash: 12, playTime: 40 }));
+        const legacy = loadSave();
+        assert(!!legacy, 'legacy save should load');
+        assert(legacy!.onboardingDismissed === true, 'legacy saves must not nag returning players');
+        assert(legacy!.cash === 12, 'legacy cash must survive');
+
+        const next = freshSave();
+        next.onboarding.dealer = true;
+        next.onboardingDismissed = false;
+        assert(writeSave(next), 'writeSave should accept onboarding fields');
+        const round = loadSave();
+        assert(round?.onboarding.dealer === true, 'onboarding ticks persist');
+        assert(round?.onboardingDismissed === false, 'dismiss flag persists');
+        assert(round?.version === 1, 'save version stays 1');
+
+        if (errors.length) {
+          for (const err of errors) console.error('FAIL ' + err);
+          process.exit(1);
+        }
+        console.log('wayfind validation passed');
+      `,
+      resolveDir: new URL('..', import.meta.url).pathname,
+      sourcefile: 'validate-wayfind-entry.ts',
+      loader: 'ts',
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    outfile,
+    logLevel: 'silent',
+  });
+  await import(pathToFileURL(outfile).href);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}

@@ -1,6 +1,7 @@
 import { START_CASH, START_HP } from '../data/economy';
 import type { ItemId } from '../data/items';
 import type { PerkId } from '../data/perks';
+import { DEFAULT_ONBOARDING, type OnboardingTicks } from './wayfind';
 
 export type WeaponId = 'fists' | 'bat' | 'pipe' | 'knife' | 'pistol' | 'shotgun' | 'smg';
 
@@ -106,6 +107,8 @@ export interface SaveData {
   pendingDraft: PerkId[];
   scrapGone: Record<string, number>;
   buyerCd: Record<string, number>;
+  onboarding: OnboardingTicks;
+  onboardingDismissed: boolean;
 }
 
 export const DEFAULT_SAVE: SaveData = {
@@ -149,6 +152,8 @@ export const DEFAULT_SAVE: SaveData = {
   pendingDraft: [],
   scrapGone: {},
   buyerCd: {},
+  onboarding: { ...DEFAULT_ONBOARDING },
+  onboardingDismissed: false,
 };
 
 export interface Vec2 {

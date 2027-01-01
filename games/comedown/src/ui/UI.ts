@@ -1,6 +1,14 @@
 import { PERKS, PERK_LANE_LABEL, type PerkDef, type PerkId } from '../data/perks';
 import { xpForLevel } from '../data/perks';
 import { clampMouseSens, clampTouchSens, clampVolume, defaultSettings, type GameSettings, type GfxMode } from '../game/Look';
+import {
+  compassSlot,
+  headingFromYaw,
+  relativeBearing,
+  wrapAngle,
+  type CompassMark,
+  type OnboardingTicks,
+} from '../game/wayfind';
 
 export type OverlayKind =
   | 'title'
@@ -76,6 +84,7 @@ export class UI {
   onShowSettings: (() => void) | null = null;
   onSettingsChange: ((settings: GameSettings) => void) | null = null;
   onMuteToggle: (() => void) | null = null;
+  onDismissOnboarding: (() => void) | null = null;
   private tape: HTMLElement | null = null;
   private tapeTimeEl: HTMLElement | null = null;
   private muteBtn: HTMLButtonElement | null = null;
@@ -84,6 +93,11 @@ export class UI {
   private settingsFromPause = false;
   private settingsState: GameSettings = defaultSettings();
   private speechHeld = false;
+  private compass: HTMLElement | null = null;
+  private compassMarksEl: HTMLElement | null = null;
+  private nightCheck: HTMLElement | null = null;
+  private lastCompassKey = '';
+  private lastOnboardKey = '';
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -96,6 +110,24 @@ export class UI {
         <span id="tape-time">00:00:00</span>
       </div>
       <div class="hud" id="hud">
+        <div class="compass" id="compass" aria-hidden="true">
+          <div class="compass-window">
+            <div class="compass-marks" id="compass-marks"></div>
+            <div class="compass-caret"></div>
+          </div>
+        </div>
+        <div class="night-check" id="night-check">
+          <div class="night-check-head">
+            <span>FIRST NIGHT</span>
+            <button type="button" class="night-check-x" id="night-check-x" aria-label="Dismiss first-night checklist">×</button>
+          </div>
+          <ul>
+            <li data-tick="dealer">Find a dealer</li>
+            <li data-tick="money">Make some money</li>
+            <li data-tick="owl">Hit Owl Mart</li>
+            <li data-tick="dawn">Survive till dawn</li>
+          </ul>
+        </div>
         <div class="hud-top">
           <div class="bars">
             <div class="bar-row"><span>HP</span><div class="bar-track"><div class="bar-fill hp" id="hp-fill"></div></div><span id="hp-val">0</span></div>
@@ -135,11 +167,19 @@ export class UI {
     this.tape = root.querySelector('#tape')!;
     this.tapeTimeEl = root.querySelector('#tape-time');
     this.muteBtn = root.querySelector('#hud-mute');
+    this.compass = root.querySelector('#compass');
+    this.compassMarksEl = root.querySelector('#compass-marks');
+    this.nightCheck = root.querySelector('#night-check');
     this.muteBtn?.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       this.onMuteToggle?.();
       this.muteBtn?.blur();
+    });
+    root.querySelector('#night-check-x')?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.onDismissOnboarding?.();
     });
   }
 
@@ -158,6 +198,59 @@ export class UI {
 
   showHud(on: boolean): void {
     this.hud.classList.toggle('visible', on);
+    if (!on) {
+      this.compass?.classList.remove('visible');
+      this.nightCheck?.classList.remove('visible');
+    }
+  }
+
+  updateCompass(yaw: number, px: number, pz: number, marks: CompassMark[]): void {
+    if (!this.compass || !this.compassMarksEl) return;
+    this.compass.classList.add('visible');
+    const heading = headingFromYaw(yaw);
+    const key = `${heading.toFixed(3)}:${px.toFixed(2)}:${pz.toFixed(2)}:${marks.map((m) => m.id).join(',')}`;
+    if (key === this.lastCompassKey) return;
+    this.lastCompassKey = key;
+    const cards: Array<[string, number]> = [
+      ['N', 0],
+      ['E', Math.PI / 2],
+      ['S', Math.PI],
+      ['W', -Math.PI / 2],
+    ];
+    const bits: string[] = [];
+    for (const [label, angle] of cards) {
+      const rel = wrapAngle(angle - heading);
+      const slot = compassSlot(rel);
+      if (slot.edge) continue;
+      bits.push(`<span class="compass-card" style="left:${slot.left.toFixed(2)}%">${label}</span>`);
+    }
+    for (const mark of marks) {
+      const rel = relativeBearing(heading, px, pz, mark.x, mark.z);
+      const slot = compassSlot(rel);
+      bits.push(
+        `<span class="compass-mark ${mark.kind}${slot.edge ? ' edge' : ''}" data-mark="${mark.id}" style="left:${slot.left.toFixed(2)}%">${mark.label}</span>`,
+      );
+    }
+    this.compassMarksEl.innerHTML = bits.join('');
+  }
+
+  updateOnboarding(ticks: OnboardingTicks, visible: boolean): void {
+    if (!this.nightCheck) return;
+    const key = `${visible}:${ticks.dealer}:${ticks.money}:${ticks.owl}:${ticks.dawn}`;
+    if (key === this.lastOnboardKey) return;
+    this.lastOnboardKey = key;
+    this.nightCheck.classList.toggle('visible', visible);
+    for (const id of ['dealer', 'money', 'owl', 'dawn'] as const) {
+      this.nightCheck.querySelector(`[data-tick="${id}"]`)?.classList.toggle('done', ticks[id]);
+    }
+  }
+
+  onboardingVisible(): boolean {
+    return !!this.nightCheck?.classList.contains('visible');
+  }
+
+  compassVisible(): boolean {
+    return !!this.compass?.classList.contains('visible');
   }
 
   setMuted(muted: boolean): void {
