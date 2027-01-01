@@ -402,7 +402,7 @@ export class TouchControls {
 
 function actionLabel(prompt: string | null): string {
   if (!prompt) return 'ACTION';
-  const text = prompt.toLowerCase();
+  const text = prompt.split(' · ')[0]!.toLowerCase();
   if (text.includes('stick up') || text.includes('corner store')) return 'ROB';
   if (text.includes('sell scrap') || text.includes('sell product')) return 'SELL';
   if (text.includes('shop') || text.includes('clip joint') || text.includes('back room') || text.includes('fade')) {

@@ -1,3 +1,4 @@
+import { START_CASH, START_HP } from '../data/economy';
 import type { ItemId } from '../data/items';
 import type { PerkId } from '../data/perks';
 
@@ -10,16 +11,29 @@ export interface WeaponDef {
   range: number;
   cooldown: number;
   isRanged?: boolean;
+  pellets?: number;
+  spread?: number;
+  knockback?: number;
 }
 
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
   fists: { id: 'fists', name: 'Fists', damage: 8, range: 1.6, cooldown: 0.45 },
-  bat: { id: 'bat', name: 'Alley Bat', damage: 16, range: 2.1, cooldown: 0.55 },
-  pipe: { id: 'pipe', name: 'Rusty Pipe', damage: 18, range: 2.0, cooldown: 0.6 },
-  knife: { id: 'knife', name: 'Kitchen Knife', damage: 14, range: 1.7, cooldown: 0.35 },
+  bat: { id: 'bat', name: 'Alley Bat', damage: 18, range: 2.1, cooldown: 0.52 },
+  pipe: { id: 'pipe', name: 'Rusty Pipe', damage: 20, range: 2.0, cooldown: 0.58 },
+  knife: { id: 'knife', name: 'Kitchen Knife', damage: 12, range: 1.7, cooldown: 0.38 },
   pistol: { id: 'pistol', name: 'Saturday Special', damage: 28, range: 12, cooldown: 0.7, isRanged: true },
-  shotgun: { id: 'shotgun', name: 'Porch Sweeper', damage: 42, range: 8, cooldown: 1.05, isRanged: true },
-  smg: { id: 'smg', name: 'Corner Chatter', damage: 16, range: 11, cooldown: 0.16, isRanged: true },
+  shotgun: {
+    id: 'shotgun',
+    name: 'Porch Sweeper',
+    damage: 9,
+    range: 9,
+    cooldown: 0.95,
+    isRanged: true,
+    pellets: 6,
+    spread: 0.55,
+    knockback: 1.35,
+  },
+  smg: { id: 'smg', name: 'Corner Chatter', damage: 14, range: 11, cooldown: 0.17, isRanged: true },
 };
 
 export const SHOP_GUNS: Array<{ id: WeaponId; price: number; level: number; ammo: number }> = [
@@ -30,8 +44,8 @@ export const SHOP_GUNS: Array<{ id: WeaponId; price: number; level: number; ammo
 
 export const AMMO_PACKS: Array<{ id: WeaponId; price: number; rounds: number }> = [
   { id: 'pistol', price: 18, rounds: 12 },
-  { id: 'shotgun', price: 24, rounds: 6 },
-  { id: 'smg', price: 22, rounds: 24 },
+  { id: 'shotgun', price: 18, rounds: 6 },
+  { id: 'smg', price: 26, rounds: 24 },
 ];
 
 export type NpcRole =
@@ -85,14 +99,21 @@ export interface SaveData {
   npcTruth: Record<string, DealerTruth>;
   npcRevealed: string[];
   npcDown: string[];
+  highLeft: number;
+  npcRobbed: string[];
+  npcPickCd: Record<string, number>;
+  scratchCd: number;
+  pendingDraft: PerkId[];
+  scrapGone: Record<string, number>;
+  buyerCd: Record<string, number>;
 }
 
 export const DEFAULT_SAVE: SaveData = {
   version: 1,
-  cash: 45,
+  cash: START_CASH,
   product: 0,
   scrap: 0,
-  hp: 72,
+  hp: START_HP,
   armor: 0,
   maxArmor: 0,
   xp: 0,
@@ -121,6 +142,13 @@ export const DEFAULT_SAVE: SaveData = {
   npcTruth: {},
   npcRevealed: [],
   npcDown: [],
+  highLeft: 0,
+  npcRobbed: [],
+  npcPickCd: {},
+  scratchCd: 0,
+  pendingDraft: [],
+  scrapGone: {},
+  buyerCd: {},
 };
 
 export interface Vec2 {

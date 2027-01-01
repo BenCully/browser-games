@@ -376,6 +376,16 @@ button.btn:disabled {
   background: rgba(255, 179, 71, 0.08);
 }
 
+.perk-lane {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
 .perk-item h3 {
   margin: 0 0 0.25rem;
   font-family: var(--font-display);
@@ -519,6 +529,26 @@ button.btn:disabled {
   .card .btn {
     padding: 0.35rem 0.55rem;
     font-size: 0.78rem;
+  }
+  .card .subtitle {
+    margin: 0.15rem 0 0.4rem;
+    font-size: 0.82rem;
+  }
+  .perk-item {
+    padding: 0.38rem 0.6rem;
+    margin-bottom: 0.28rem;
+  }
+  .perk-lane {
+    font-size: 0.58rem;
+    margin-bottom: 0.08rem;
+  }
+  .perk-item h3 {
+    font-size: 1.02rem;
+    margin: 0 0 0.08rem;
+  }
+  .perk-item p {
+    font-size: 0.74rem;
+    line-height: 1.25;
   }
 }
 

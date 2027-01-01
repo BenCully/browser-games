@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER_STEP, resolveCapsule, supportHeight, type AABB } from './Collision';
 import { animateWalk, attachWeaponMesh, createCharacter } from './Humanoid';
+import { MAX_HP, START_CASH, START_HP } from '../data/economy';
 import type { WeaponId } from './types';
 
 export class Player {
@@ -11,11 +12,11 @@ export class Player {
   vy = 0;
   yaw = 0;
   pitch = 0.28;
-  hp = 72;
-  maxHp = 100;
+  hp = START_HP;
+  maxHp = MAX_HP;
   armor = 0;
   maxArmor = 0;
-  cash = 45;
+  cash = START_CASH;
   product = 0;
   scrap = 0;
   weapon: WeaponId = 'fists';
@@ -38,6 +39,7 @@ export class Player {
   boardMesh: THREE.Group | null = null;
   speedMul = 1;
   regenLeft = 0;
+  regenRate = 3.2;
 
   constructor(scene: THREE.Scene) {
     this.mesh = createCharacter('player', 1);
@@ -76,6 +78,7 @@ export class Player {
     this.bailTimer = 0;
     this.speedMul = 1;
     this.regenLeft = 0;
+    this.regenRate = 3.2;
   }
 
   takeDamage(amount: number): number {
@@ -104,7 +107,7 @@ export class Player {
     this.bailTimer = Math.max(0, this.bailTimer - dt);
     if (this.regenLeft > 0) {
       this.regenLeft = Math.max(0, this.regenLeft - dt);
-      this.hp = Math.min(this.maxHp, this.hp + 3.2 * dt);
+      this.hp = Math.min(this.maxHp, this.hp + this.regenRate * dt);
     }
     this.crouching = opts.crouch && this.vy <= 0.05 && !this.skating;
     this.maxStamina = 100 + opts.sprintRank * 25;
@@ -192,7 +195,9 @@ export class Player {
     }
 
     if (opts.jump && this.grounded && !this.crouching && this.bailTimer <= 0) {
-      this.vy = this.skating ? 8.4 : 7.5;
+      // Dumpsters are 1.2 m. A full hop from the lid used to clear 2.2 m alley fences.
+      const elevated = this.y > 0.4;
+      this.vy = this.skating ? (elevated ? 5.4 : 8.4) : elevated ? 5.2 : 7.5;
       this.grounded = false;
     }
     if (!this.grounded) {

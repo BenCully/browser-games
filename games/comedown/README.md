@@ -46,11 +46,11 @@ Settings on the title screen and pause menu control graphics (Full / Low / Off) 
 
 ## How to survive
 
-- HP drains while you come down. Buy product from a real dealer and press **X**. Sprint with Shift; crouch to stay quieter and lift pockets more easily.
+- HP drains while you come down. Buy product from a real dealer and press **X**. The bag restores HP and pauses the drain for 30 seconds. Hot Chips are only a small snack. Sprint with Shift; crouch to stay quieter and lift pockets more easily.
 - Corner faces are a gamble: dealer, undercover cop, rival, or someone just trying to hook up. Watch the subtle tells.
-- Earn cash by selling product, pickpocketing, robbing the corner store, grabbing street cash, and selling scrap at the yard.
+- Earn cash by selling product, pickpocketing, robbing the corner store, grabbing street cash, and selling scrap at the yard. Each buyer takes one bag, then needs about 40 seconds before the next sale. A successful lift empties that person's pockets; a miss still locks **G** on them for a few seconds. Crew on scrap only pay out after they reach a pile, and world piles come back after a couple of minutes. Crew caps at 6.
 - You start with fists. Bats, pipes, knives, and a Saturday Special are hidden around the block — or take one off someone you beat. Clip Joint, south of the block, sells a pistol, shotgun, and SMG plus ammo. Guns need rounds.
-- Owl Mart on the west edge sells chips, soda, smokes, and scratchers. Use them from pockets (I). The back room on the east side sells a heavier bag cheaper, with the same undercover risk, and may ask you to drop a sealed bag at Owl Mart. Fade Or Die, southeast, sells a $25 fade that sweetens prices for the night.
+- Owl Mart on the west edge sells chips, soda, smokes, and scratchers (three scratchers a night). Use them from pockets (I). The back room on the east side sells a heavier bag cheaper, with the same undercover risk, and may ask you to drop a sealed bag at Owl Mart. Fade Or Die, southeast, sells a $25 fade that sweetens prices for the night.
 - Weeds, rats, and alley junk dress the block. Rats scatter if you get close or sprint. Dumpsters block you. Litter does not.
 - Skateboards sit by the court and the alley. Press B to ride. Crash at speed and you bail.
 - People you drop stay down for a while, drop cash, raise heat, and the block reacts. They come back so the street does not empty.

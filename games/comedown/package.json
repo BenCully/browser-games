@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "validate-placement": "node scripts/validate-placement.mjs",
-    "validate-placement-data": "node scripts/validate-placement-data.mjs"
+    "validate-placement-data": "node scripts/validate-placement-data.mjs",
+    "economy-sim": "node scripts/economy-sim.mjs"
   },
   "dependencies": {
     "three": "^0.172.0"

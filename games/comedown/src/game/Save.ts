@@ -1,4 +1,16 @@
+import { PERKS, type PerkId } from '../data/perks';
 import { DEFAULT_SAVE, type DealerTruth, type SaveData, type WeaponId } from './types';
+
+const PERK_IDS = new Set(PERKS.map((p) => p.id));
+
+function readNumberMap(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) out[key] = value;
+  }
+  return out;
+}
 
 const DEALER_TRUTHS: DealerTruth[] = ['dealer', 'cop', 'rival', 'worker'];
 
@@ -52,6 +64,15 @@ export function loadSave(): SaveData | null {
       npcTruth: readNpcTruth(data.npcTruth),
       npcRevealed: Array.isArray(data.npcRevealed) ? data.npcRevealed.filter((name) => typeof name === 'string') : [],
       npcDown: Array.isArray(data.npcDown) ? data.npcDown.filter((name) => typeof name === 'string') : [],
+      highLeft: Number.isFinite(data.highLeft) ? Math.max(0, data.highLeft) : 0,
+      npcRobbed: Array.isArray(data.npcRobbed) ? data.npcRobbed.filter((name) => typeof name === 'string') : [],
+      npcPickCd: readNumberMap(data.npcPickCd),
+      scratchCd: Number.isFinite(data.scratchCd) ? Math.max(0, data.scratchCd) : 0,
+      pendingDraft: Array.isArray(data.pendingDraft)
+        ? data.pendingDraft.filter((id): id is PerkId => typeof id === 'string' && PERK_IDS.has(id as PerkId))
+        : [],
+      scrapGone: readNumberMap(data.scrapGone),
+      buyerCd: readNumberMap(data.buyerCd),
     };
   } catch {
     return null;
