@@ -27,6 +27,7 @@ export type OverlayKind =
   | 'trap'
   | 'barber'
   | 'inventory'
+  | 'dawn'
   | 'none';
 
 export interface HudState {
@@ -88,10 +89,12 @@ export class UI {
   onSettingsChange: ((settings: GameSettings) => void) | null = null;
   onMuteToggle: (() => void) | null = null;
   onDismissOnboarding: (() => void) | null = null;
+  onDawnContinue: (() => void) | null = null;
+  onDawnTitle: (() => void) | null = null;
   private tape: HTMLElement | null = null;
   private tapeTimeEl: HTMLElement | null = null;
   private muteBtn: HTMLButtonElement | null = null;
-  private lastTapeSec = -1;
+  private lastTapeLabel = '';
   private lastTapeVisible = false;
   private settingsFromPause = false;
   private settingsState: GameSettings = defaultSettings();
@@ -188,17 +191,13 @@ export class UI {
     });
   }
 
-  setTapeTime(seconds: number, visible: boolean): void {
+  setTapeLabel(label: string, visible: boolean): void {
     if (!this.tape) return;
-    const s = Math.floor(seconds);
-    if (s === this.lastTapeSec && visible === this.lastTapeVisible) return;
-    this.lastTapeSec = s;
+    if (label === this.lastTapeLabel && visible === this.lastTapeVisible) return;
+    this.lastTapeLabel = label;
     this.lastTapeVisible = visible;
     this.tape.classList.toggle('visible', visible);
-    const hh = String(Math.floor(s / 3600)).padStart(2, '0');
-    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-    const ss = String(s % 60).padStart(2, '0');
-    if (this.tapeTimeEl) this.tapeTimeEl.textContent = `${hh}:${mm}:${ss}`;
+    if (this.tapeTimeEl) this.tapeTimeEl.textContent = label;
   }
 
   showHud(on: boolean): void {
@@ -390,6 +389,10 @@ export class UI {
     window.setTimeout(() => el.remove(), 2800);
   }
 
+  clearToasts(): void {
+    this.toast.replaceChildren();
+  }
+
   clearFade(): void {
     this.fadeSeq += 1;
     this.fade.classList.remove('on');
@@ -494,6 +497,37 @@ export class UI {
     this.card.querySelector('#btn-controls')!.addEventListener('click', () => this.onShowControls?.());
     this.card.querySelector('#btn-settings')!.addEventListener('click', () => this.onShowSettings?.());
     this.card.querySelector('#btn-restart')!.addEventListener('click', () => this.onRestart?.());
+  }
+
+  showDawn(stats: {
+    night: number;
+    cashEarned: number;
+    bags: number;
+    fights: number;
+    xp: number;
+    crew: number;
+    line: string;
+  }): void {
+    this.revealOverlay('dawn');
+    const cash = stats.cashEarned >= 0 ? `+$${stats.cashEarned}` : `-$${Math.abs(stats.cashEarned)}`;
+    this.card.innerHTML = `
+      <p class="logo" style="font-size:3.1rem">DAWN</p>
+      <p class="subtitle">Night ${stats.night} survived · 6:00 AM</p>
+      <div class="dawn-stats">
+        <div><span>Cash earned</span><strong>${cash}</strong></div>
+        <div><span>Bags moved</span><strong>${stats.bags}</strong></div>
+        <div><span>Fights</span><strong>${stats.fights}</strong></div>
+        <div><span>XP</span><strong>+${stats.xp}</strong></div>
+        <div><span>Crew</span><strong>${stats.crew}</strong></div>
+      </div>
+      <p class="blurb">${stats.line}</p>
+      <div class="btn-row">
+        <button class="btn" id="btn-dawn-continue">Continue</button>
+        <button class="btn ghost" id="btn-dawn-title">Title</button>
+      </div>
+    `;
+    this.card.querySelector('#btn-dawn-continue')!.addEventListener('click', () => this.onDawnContinue?.());
+    this.card.querySelector('#btn-dawn-title')!.addEventListener('click', () => this.onDawnTitle?.());
   }
 
   showGameOver(reason: string): void {

@@ -12,6 +12,7 @@ export interface OnboardingEvents {
   cashGained: boolean;
   openedOwlMart: boolean;
   playTime: number;
+  reachedDawn?: boolean;
 }
 
 export const DEFAULT_ONBOARDING: OnboardingTicks = {
@@ -64,7 +65,7 @@ export function tickOnboarding(prev: OnboardingTicks, events: OnboardingEvents):
     dealer: prev.dealer || events.talkedDealer,
     money: prev.money || events.cashGained,
     owl: prev.owl || events.openedOwlMart,
-    dawn: prev.dawn || events.playTime >= DAWN_PLAY_SEC,
+    dawn: prev.dawn || events.reachedDawn === true,
   };
 }
 

@@ -2,6 +2,7 @@ import { START_CASH, START_HP } from '../data/economy';
 import type { ItemId } from '../data/items';
 import type { PerkId } from '../data/perks';
 import { DEFAULT_ONBOARDING, type OnboardingTicks } from './wayfind';
+import { DEFAULT_NIGHT } from './night';
 
 export type WeaponId = 'fists' | 'bat' | 'pipe' | 'knife' | 'pistol' | 'shotgun' | 'smg';
 
@@ -109,6 +110,15 @@ export interface SaveData {
   buyerCd: Record<string, number>;
   onboarding: OnboardingTicks;
   onboardingDismissed: boolean;
+  nightClock: number;
+  nightIndex: number;
+  atDawn: boolean;
+  nightCash0: number;
+  nightXp0: number;
+  nightCashEarned: number;
+  nightBags: number;
+  nightFights: number;
+  nightFightIds: string[];
 }
 
 export const DEFAULT_SAVE: SaveData = {
@@ -154,6 +164,15 @@ export const DEFAULT_SAVE: SaveData = {
   buyerCd: {},
   onboarding: { ...DEFAULT_ONBOARDING },
   onboardingDismissed: false,
+  nightClock: DEFAULT_NIGHT.nightClock,
+  nightIndex: DEFAULT_NIGHT.nightIndex,
+  atDawn: DEFAULT_NIGHT.atDawn,
+  nightCash0: DEFAULT_NIGHT.nightCash0,
+  nightXp0: DEFAULT_NIGHT.nightXp0,
+  nightCashEarned: DEFAULT_NIGHT.nightCashEarned,
+  nightBags: DEFAULT_NIGHT.nightBags,
+  nightFights: DEFAULT_NIGHT.nightFights,
+  nightFightIds: [...DEFAULT_NIGHT.nightFightIds],
 };
 
 export interface Vec2 {

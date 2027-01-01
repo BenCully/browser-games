@@ -57,8 +57,9 @@ Settings on the title screen and pause menu control graphics (Full / Low / Off),
 - People you drop stay down for a while, drop cash, raise heat, and the block reacts. They come back so the street does not empty.
 - Cops patrol. Heat rises when you steal or swing on the wrong people. Get caught and they take cash and product.
 - XP comes from deals, fights, scrapping, and staying alive. Level up to unlock weapon perks, a stash, armor, sprint, cop tells, and a crew.
+- Each night runs from **11:00 PM to 6:00 AM** (about 13 real minutes). Heat, cops, and street events escalate toward dawn. Survive to 6 AM for a Dawn summary, then Continue into the next night with your progress.
 
-Progress autosaves to `localStorage`.
+Progress autosaves to `localStorage`, including the night clock.
 
 ## Stack
 

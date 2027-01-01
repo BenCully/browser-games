@@ -133,8 +133,9 @@ def main() -> None:
             stem = f"{pool}_{i:02d}"
             mp3 = OUT / f"{stem}.mp3"
             expected = f"voices/{stem}.mp3"
-            cached = manifest.get(text) or {}
+            cached = manifest.get(stem) or manifest.get(text) or {}
             if cached.get("file") == expected and mp3.exists():
+                manifest[stem] = {"file": expected, "fx": fx, "pool": pool}
                 continue
             idx += 1
             wav = OUT / f"{stem}.wav"
@@ -162,16 +163,16 @@ def main() -> None:
                 stderr=subprocess.DEVNULL,
             )
             wav.unlink()
-            manifest[text] = {"file": f"voices/{stem}.mp3", "fx": fx, "pool": pool}
+            manifest[stem] = {"file": f"voices/{stem}.mp3", "fx": fx, "pool": pool}
             print(f"{idx:03d} {stem} {mp3.stat().st_size}b")
-    keep_text = set(seen)
-    keep_files = {f"{stem}.mp3" for stem in seen.values()}
-    manifest = {text: rec for text, rec in manifest.items() if text in keep_text}
+    keep_ids = set(seen.values())
+    keep_files = {f"{stem}.mp3" for stem in keep_ids}
+    manifest = {clip_id: rec for clip_id, rec in manifest.items() if clip_id in keep_ids}
     for mp3 in OUT.glob("*.mp3"):
         if mp3.name not in keep_files:
             mp3.unlink()
             print(f"removed orphan {mp3.name}")
-    (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    (OUT / "manifest.json").write_text(json.dumps(manifest, separators=(",", ":")))
     print("clips", len(manifest))
 
 

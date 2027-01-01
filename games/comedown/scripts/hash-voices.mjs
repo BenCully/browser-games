@@ -36,5 +36,5 @@ for (const name of readdirSync(distVoices)) {
   if (name.endsWith('.mp3')) rmSync(resolve(distVoices, name));
 }
 
-writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+writeFileSync(manifestPath, `${JSON.stringify(manifest)}\n`);
 console.log(`Hashed ${hashedBySource.size} voice clips into voices/h/`);
