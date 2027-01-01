@@ -286,6 +286,8 @@ export class NPC {
     heat: number,
     notice = 1,
     neighbors: NavNeighbor[] = [],
+    copHeat = 35,
+    copRange = 28,
   ): void {
     this.attackCd = Math.max(0, this.attackCd - dt);
     this.pickCd = Math.max(0, this.pickCd - dt);
@@ -322,7 +324,7 @@ export class NPC {
     }
 
     const d2p = dist2(this.x, this.z, playerX, playerZ);
-    if (this.role === 'cop_patrol' && heat >= 35 && d2p < 28 * 28 * notice * notice) this.state = 'chase';
+    if (this.role === 'cop_patrol' && heat >= copHeat && d2p < copRange * copRange * notice * notice) this.state = 'chase';
     if (this.recruited && this.job === 'follow') this.state = 'follow';
     this.fleeDetourT = Math.max(0, this.fleeDetourT - dt);
     if (

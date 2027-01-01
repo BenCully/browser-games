@@ -331,6 +331,7 @@ export function speak(
   text: string,
   profileKey = 'civilian',
   onStart?: (durationMs: number) => void,
+  clipId?: string,
 ): Promise<void> {
   stopSpeaking();
   const seq = ++speakSeq;
@@ -357,7 +358,7 @@ export function speak(
         done();
         return;
       }
-      const clip = manifest?.[text];
+      const clip = (clipId && manifest?.[clipId]) || manifest?.[text];
       if (clip && ctx) {
         const buf = await loadBuffer(clip.file);
         if (seq !== speakSeq) {

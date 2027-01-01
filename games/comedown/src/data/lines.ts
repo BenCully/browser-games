@@ -2494,11 +2494,21 @@ export const CLEAN_LINES: LinePool = {
 
 const recent = new Map<string, string[]>();
 
-export function pickLine(key: keyof typeof LINES | string, profanity = true): string {
+export interface PickedLine {
+  line: string;
+  clipId: string;
+}
+
+export function clipIdFor(pool: string, index: number, clean: boolean): string {
+  return `${clean ? "clean_" : ""}${pool}_${String(index).padStart(2, "0")}`;
+}
+
+export function pickLine(key: keyof typeof LINES | string, profanity = true): PickedLine {
   const effectiveKey = key in LINES ? key : "civilian_ambient";
   const dirty = LINES[effectiveKey]!;
   const clean = CLEAN_LINES[effectiveKey];
-  const pool = !profanity && clean?.length ? clean : dirty;
+  const useClean = !profanity && !!clean?.length;
+  const pool = useClean ? clean! : dirty;
   const bagKey = `${effectiveKey}:${profanity ? "d" : "c"}`;
   const used = recent.get(bagKey) ?? [];
   const fresh = pool.filter((line) => !used.includes(line));
@@ -2506,7 +2516,8 @@ export function pickLine(key: keyof typeof LINES | string, profanity = true): st
   const line = choices[Math.floor(Math.random() * choices.length)]!;
   const next = fresh.length ? [...used, line] : [line];
   recent.set(bagKey, next);
-  return line;
+  const index = Math.max(0, pool.indexOf(line));
+  return { line, clipId: clipIdFor(effectiveKey, index, useClean) };
 }
 
 export function lineType(role: string, truth: string | null, revealed: boolean, recruited: boolean): string {
