@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { bakeMeshesVertexColored, mergeMeshes } from './batch';
 import { CityLife } from './CityLife';
 import { resolveWorld, type AABB } from './Collision';
+import type { GfxMode } from './Look';
 import {
   BUILDING_BLOCKS,
   CASH_SPOTS,
@@ -59,6 +61,10 @@ export class World {
   readonly buildings: AABB[] = [];
   readonly life: CityLife;
   private dropSeq = 0;
+  private moon: THREE.DirectionalLight | null = null;
+  private extraLights: THREE.PointLight[] = [];
+  private shopLights: THREE.PointLight[] = [];
+  private matCache = new Map<string, THREE.MeshStandardMaterial>();
   stashMarker: THREE.Object3D | null = null;
   train: THREE.Group | null = null;
   private trainT = 0;
@@ -100,6 +106,7 @@ export class World {
     this.buildWalkIns();
     this.life = new CityLife(this);
     this.life.build();
+    this.batchStaticWorld();
   }
 
   placementSnapshot(player: { x: number; z: number }, npcs: Array<{ name: string; role: string; homeX: number; homeZ: number }>): PlacementSnapshot {
@@ -183,7 +190,12 @@ export class World {
   private windowBoarded = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.95 });
 
   private mat(color: number, extras: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
-    return new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.08, ...extras });
+    const key = JSON.stringify([color, extras]);
+    const hit = this.matCache.get(key);
+    if (hit) return hit;
+    const created = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.08, ...extras });
+    this.matCache.set(key, created);
+    return created;
   }
 
   private addBox(
@@ -223,6 +235,7 @@ export class World {
     this.scene.add(hemi);
 
     const moon = new THREE.DirectionalLight(0xb8c8e8, 0.55);
+    this.moon = moon;
     moon.position.set(-20, 40, -10);
     moon.castShadow = true;
     moon.shadow.mapSize.set(1024, 1024);
@@ -309,7 +322,12 @@ export class World {
 
   private buildingMat(seed: number): THREE.MeshStandardMaterial {
     const palette = [0x7a4336, 0x6a3a30, 0x8a5240, 0x5c342c, 0x734838, 0x62382e];
-    return this.mat(palette[seed % palette.length]!, { roughness: 0.92 });
+    // Unique per shell so camera fade can change one building without tinting the rest.
+    return new THREE.MeshStandardMaterial({
+      color: palette[seed % palette.length]!,
+      roughness: 0.92,
+      metalness: 0.08,
+    });
   }
 
   private addWindows(x: number, z: number, w: number, d: number, h: number, seed: number): void {
@@ -331,14 +349,15 @@ export class World {
           n = (n * 1103515245 + 12345) >>> 0;
           const roll = n % 10;
           const mat = roll < 3 ? lit : roll < 7 ? dark : boarded;
-          const win = new THREE.Mesh(this.windowPlane, mat.clone());
-          win.userData.fadeX = x;
-          win.userData.fadeZ = z;
-          win.userData.fadeR = Math.max(w, d) * 0.55;
-          this.occluders.push(win);
           const along = -face.span / 2 + 1.1 + c * ((face.span - 1.6) / Math.max(1, cols - 1 || 1));
           const y = 1.6 + r * 2.2;
           if (y > h - 0.8) continue;
+          const win = new THREE.Mesh(this.windowPlane, mat);
+          win.userData.fadeX = x;
+          win.userData.fadeZ = z;
+          win.userData.fadeR = Math.max(w, d) * 0.55;
+          win.userData.occluder = true;
+          this.occluders.push(win);
           if (face.nz !== 0) {
             win.position.set(x + along, y, z + face.nz * (d / 2 + 0.02));
             if (face.nz < 0) win.rotation.y = Math.PI;
@@ -355,6 +374,10 @@ export class World {
   private addBuilding(x: number, z: number, w: number, d: number, h: number, seed: number): void {
     this.buildings.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h });
     const shell = this.addBox(x, h / 2, z, w, h, d, this.buildingMat(seed));
+    shell.userData.fadeX = x;
+    shell.userData.fadeZ = z;
+    shell.userData.fadeR = Math.max(w, d) * 0.55;
+    shell.userData.occluder = true;
     this.occluders.push(shell);
     this.addWindows(x, z, w, d, h, seed);
     const roof = this.addBox(x, h + 0.12, z, w + 0.3, 0.24, d + 0.3, this.mat(0x1c1e22), false);
@@ -362,12 +385,14 @@ export class World {
     roof.userData.fadeX = x;
     roof.userData.fadeZ = z;
     roof.userData.fadeR = Math.max(w, d) * 0.55;
+    roof.userData.occluder = true;
     this.occluders.push(roof);
     if (seed % 3 === 0) {
       const top = this.addBox(x + w * 0.2, h + 1.1, z - d * 0.15, 1.2, 1.8, 1.2, this.mat(0x2a2c30), false);
       top.userData.fadeX = x;
       top.userData.fadeZ = z;
       top.userData.fadeR = Math.max(w, d) * 0.55;
+      top.userData.occluder = true;
       this.occluders.push(top);
     }
   }
@@ -452,6 +477,7 @@ export class World {
     );
     sign.position.set(-32, 2.6, 24.2);
     sign.rotation.y = Math.PI;
+    sign.userData.dynamic = true;
     this.scene.add(sign);
 
     const post = this.mat(0x333333, { metalness: 0.5 });
@@ -494,6 +520,7 @@ export class World {
     );
     neon.position.set(10, 4.4, 5.95);
     neon.rotation.y = Math.PI;
+    neon.userData.dynamic = true;
     this.scene.add(neon);
 
     const liquor = new THREE.Mesh(
@@ -511,6 +538,7 @@ export class World {
     const neonLight = new THREE.PointLight(0xff2d55, 6, 12, 2);
     neonLight.position.set(10, 4.2, 5.2);
     this.scene.add(neonLight);
+    this.extraLights.push(neonLight);
 
     this.interactables.push({
       id: 'store',
@@ -552,6 +580,20 @@ export class World {
       train.add(farWin);
     }
     train.position.set(-50, 9.6, -40);
+    train.userData.dynamic = true;
+    train.updateMatrixWorld(true);
+    const trainMeshes: THREE.Mesh[] = [];
+    train.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh) trainMeshes.push(mesh);
+    });
+    const trainInverse = new THREE.Matrix4().copy(train.matrixWorld).invert();
+    const bakedTrain = mergeMeshes(trainMeshes, (mesh) => {
+      mesh.updateMatrixWorld(true);
+      return new THREE.Matrix4().multiplyMatrices(trainInverse, mesh.matrixWorld);
+    });
+    for (const mesh of trainMeshes) mesh.parent?.remove(mesh);
+    for (const mesh of bakedTrain) train.add(mesh);
     this.scene.add(train);
     this.train = train;
   }
@@ -600,6 +642,7 @@ export class World {
     SCRAP_SPOTS.forEach(([x, z], i) => {
       const mesh = this.pickupMesh(0x8a6a3a, false);
       mesh.position.set(x, 0.2, z);
+      mesh.userData.dynamic = true;
       this.scene.add(mesh);
       this.interactables.push({ id: `scrap-${i}`, kind: 'scrap', mesh, x, z });
     });
@@ -616,6 +659,7 @@ export class World {
       };
       const mesh = this.pickupMesh(colors[id], true);
       mesh.position.set(x, y, z);
+      mesh.userData.dynamic = true;
       this.scene.add(mesh);
       this.interactables.push({ id: `wep-${id}`, kind: 'weapon', mesh, x, z, weapon: id });
     }
@@ -623,6 +667,7 @@ export class World {
     CASH_SPOTS.forEach(([x, z, cash], i) => {
       const mesh = this.pickupMesh(0x3d8a4a, true);
       mesh.position.set(x, 0.18, z);
+      mesh.userData.dynamic = true;
       this.scene.add(mesh);
       this.interactables.push({ id: `cash-${i}`, kind: 'cash', mesh, x, z, cash });
     });
@@ -633,6 +678,7 @@ export class World {
     );
     stash.position.set(STASH_SPOT.x, 0.18, STASH_SPOT.z);
     stash.visible = false;
+    stash.userData.dynamic = true;
     this.scene.add(stash);
     this.stashMarker = stash;
     this.interactables.push({
@@ -671,6 +717,7 @@ export class World {
         }),
       );
       bulb.position.set(x, 5.15, z);
+      bulb.userData.dynamic = true;
       this.scene.add(bulb);
       const light = new THREE.PointLight(0xffb347, 38, 30, 1.45);
       light.position.set(x, 5.0, z);
@@ -702,6 +749,7 @@ export class World {
     const courtLight = new THREE.PointLight(0xffc080, 24, 26, 1.45);
     courtLight.position.set(34, 4.5, -24);
     this.scene.add(courtLight);
+    this.extraLights.push(courtLight);
 
     // Guard booth and gate arm at the courtyard mouth.
     this.addBox(30.5, 1.1, -20.5, 1.6, 2.2, 1.6, this.mat(0x3a4048), true);
@@ -795,6 +843,7 @@ export class World {
     );
     this.steam.position.set(2.2, 0.5, -2);
     this.steam.name = 'steam';
+    this.steam.userData.dynamic = true;
     this.scene.add(this.steam);
   }
 
@@ -977,6 +1026,109 @@ export class World {
     this.addBox(x - 0.3, 2.6, z + 0.2, 0.08, 0.08, 0.8, this.mat(0x3a2a1c), false);
   }
 
+  setQuality(mode: GfxMode): void {
+    const shadows = mode === 'full';
+    if (this.moon) this.moon.castShadow = shadows;
+    this.lights.forEach((sl, i) => {
+      const on = mode === 'full' ? true : mode === 'low' ? i % 2 === 0 : i % 3 === 0;
+      sl.light.visible = on;
+      sl.light.intensity = on ? sl.base : 0;
+    });
+    this.extraLights.forEach((light, i) => {
+      light.visible = mode === 'full' || (mode === 'low' && i === 0);
+    });
+    for (const light of this.shopLights) light.visible = true;
+  }
+
+  private isProtected(obj: THREE.Object3D): boolean {
+    let cur: THREE.Object3D | null = obj;
+    while (cur) {
+      if (cur.userData.dynamic || cur.userData.occluder) return true;
+      cur = cur.parent;
+    }
+    return false;
+  }
+
+  private batchStaticWorld(): void {
+    this.scene.updateMatrixWorld(true);
+    this.batchOccluders();
+
+    const staticMeshes: THREE.Mesh[] = [];
+    this.scene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
+      if (this.isProtected(mesh)) return;
+      if (Array.isArray(mesh.material)) return;
+      staticMeshes.push(mesh);
+    });
+    if (staticMeshes.length < 2) return;
+
+    const chunks = new Map<string, THREE.Mesh[]>();
+    for (const mesh of staticMeshes) {
+      const cx = Math.floor(mesh.position.x / 48);
+      const cz = Math.floor(mesh.position.z / 48);
+      const key = `${cx}:${cz}`;
+      const list = chunks.get(key) ?? [];
+      list.push(mesh);
+      chunks.set(key, list);
+    }
+    for (const list of chunks.values()) {
+      const merged = mergeMeshes(list, (mesh) => mesh.matrixWorld);
+      for (const mesh of list) mesh.parent?.remove(mesh);
+      for (const mesh of merged) {
+        mesh.userData.batched = true;
+        mesh.receiveShadow = true;
+        this.scene.add(mesh);
+      }
+    }
+  }
+
+  private batchOccluders(): void {
+    const groups = new Map<string, THREE.Mesh[]>();
+    for (const mesh of this.occluders) {
+      const fx = (mesh.userData.fadeX as number | undefined) ?? mesh.position.x;
+      const fz = (mesh.userData.fadeZ as number | undefined) ?? mesh.position.z;
+      const key = `${fx.toFixed(2)}:${fz.toFixed(2)}`;
+      const list = groups.get(key) ?? [];
+      list.push(mesh);
+      groups.set(key, list);
+    }
+
+    const next: THREE.Mesh[] = [];
+    for (const meshes of groups.values()) {
+      const fadeX = (meshes[0]!.userData.fadeX as number | undefined) ?? meshes[0]!.position.x;
+      const fadeZ = (meshes[0]!.userData.fadeZ as number | undefined) ?? meshes[0]!.position.z;
+      const fadeR = (meshes[0]!.userData.fadeR as number | undefined) ?? 4;
+      const merged = mergeMeshes(meshes, (mesh) => mesh.matrixWorld);
+      for (const mesh of meshes) mesh.parent?.remove(mesh);
+      const emissive: THREE.Mesh[] = [];
+      const flat: THREE.Mesh[] = [];
+      for (const mesh of merged) {
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        if (mat.emissive && mat.emissive.getHex() !== 0) emissive.push(mesh);
+        else flat.push(mesh);
+      }
+      const baked = bakeMeshesVertexColored(flat, () => new THREE.Matrix4());
+      const kept = baked ? [baked, ...emissive] : [...flat, ...emissive];
+      if (baked) {
+        for (const mesh of flat) {
+          if (mesh !== baked) mesh.geometry.dispose();
+        }
+      }
+      for (const mesh of kept) {
+        mesh.material = (mesh.material as THREE.Material).clone();
+        mesh.userData.fadeX = fadeX;
+        mesh.userData.fadeZ = fadeZ;
+        mesh.userData.fadeR = fadeR;
+        mesh.userData.occluder = true;
+        this.scene.add(mesh);
+        next.push(mesh);
+      }
+    }
+    this.occluders.length = 0;
+    this.occluders.push(...next);
+  }
+
   fadeFrom(camX: number, camZ: number, playerX: number, playerZ: number): void {
     this.fadeCam = { camX, camZ, playerX, playerZ };
   }
@@ -1016,6 +1168,7 @@ export class World {
     const placed = resolveWorld(x, z, 0.28, colliders, bounds);
     const mesh = this.pickupMesh(0xd4b45a, true);
     mesh.position.set(placed.x, 0.22, placed.z);
+    mesh.userData.dynamic = true;
     this.scene.add(mesh);
     this.dropSeq += 1;
     this.interactables.push({ id: `drop-${this.dropSeq}`, kind: 'drop', mesh, x: placed.x, z: placed.z, cash });
@@ -1053,6 +1206,10 @@ export class World {
     this.addBox(cx + 2.5, 1.7, cz - 3.5, 3.2, 3.4, 0.28, wall);
     this.addBox(cx, 3.15, cz - 3.5, 1.8, 0.5, 0.28, wall);
     const roof = this.addBox(cx, 3.55, cz, 8.8, 0.22, 7.8, this.mat(0x1a1c20), false);
+    roof.userData.fadeX = cx;
+    roof.userData.fadeZ = cz;
+    roof.userData.fadeR = 5.2;
+    roof.userData.occluder = true;
     this.occluders.push(roof);
 
     this.addBox(cx, 0.55, cz + 1.5, 3.4, 1.1, 0.7, this.mat(0x5a4030));
@@ -1074,10 +1231,12 @@ export class World {
     );
     sign.position.set(cx, 2.85, cz - 3.68);
     sign.rotation.y = Math.PI;
+    sign.userData.dynamic = true;
     this.scene.add(sign);
     const lamp = new THREE.PointLight(0xffc090, 5, 10, 2);
     lamp.position.set(cx, 2.8, cz);
     this.scene.add(lamp);
+    this.shopLights.push(lamp);
     this.interactables.push({ id: 'gunshop', kind: 'gunshop', mesh: sign, x: cx, z: cz + 0.6 });
     this.buildings.push({ minX: 12.2, maxX: 20.8, minZ: 19.8, maxZ: 27.2, minY: 0, maxY: 3.6 });
   }
@@ -1153,6 +1312,7 @@ export class World {
     roof.userData.fadeX = cx;
     roof.userData.fadeZ = cz;
     roof.userData.fadeR = 5.2;
+    roof.userData.occluder = true;
     this.occluders.push(roof);
 
     const counterX = east ? cx - 1.5 : cx + 1.5;
@@ -1174,6 +1334,7 @@ export class World {
         new THREE.MeshStandardMaterial({ color: 0xffc090, emissive: 0xff8040, emissiveIntensity: 1.1 }),
       );
       bulb.position.set(cx, 2.9, cz);
+      bulb.userData.dynamic = true;
       this.scene.add(bulb);
     } else {
       this.addBox(cx + (east ? 0.4 : -0.4), 0.45, cz - 1.6, 0.7, 0.9, 0.7, this.mat(0x3a3030));
@@ -1202,10 +1363,12 @@ export class World {
     );
     sign.position.set(doorX + (east ? 0.18 : -0.18), 2.92, cz);
     sign.rotation.y = east ? Math.PI / 2 : -Math.PI / 2;
+    sign.userData.dynamic = true;
     this.scene.add(sign);
     const lamp = new THREE.PointLight(spec.accent, 4.5, 9, 2);
     lamp.position.set(cx, 2.7, cz);
     this.scene.add(lamp);
+    this.shopLights.push(lamp);
 
     this.interiors.push({ minX: cx - 3.7, maxX: cx + 3.7, minZ: cz - 4.2, maxZ: cz + 4.2 });
     this.buildings.push({ minX: cx - 3.7, maxX: cx + 3.7, minZ: cz - 4.2, maxZ: cz + 4.2, minY: 0, maxY: 3.6 });
@@ -1233,6 +1396,20 @@ export class World {
         board.add(wheel);
       }
       board.position.set(x, 0.16, z);
+      board.userData.dynamic = true;
+      board.updateMatrixWorld(true);
+      const boardMeshes: THREE.Mesh[] = [];
+      board.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh) boardMeshes.push(mesh);
+      });
+      const boardInverse = new THREE.Matrix4().copy(board.matrixWorld).invert();
+      const bakedBoard = mergeMeshes(boardMeshes, (mesh) => {
+        mesh.updateMatrixWorld(true);
+        return new THREE.Matrix4().multiplyMatrices(boardInverse, mesh.matrixWorld);
+      });
+      for (const mesh of boardMeshes) mesh.parent?.remove(mesh);
+      for (const mesh of bakedBoard) board.add(mesh);
       this.scene.add(board);
       this.interactables.push({ id, kind: 'skate', mesh: board, x, z });
     }
@@ -1240,6 +1417,7 @@ export class World {
 
   update(dt: number, time: number, playerX = PLAYER_SPAWN.x, playerZ = PLAYER_SPAWN.z, sprinting = false): void {
     for (const sl of this.lights) {
+      if (!sl.light.visible) continue;
       const n = Math.sin(time * 7 + sl.flicker) * Math.sin(time * 13.7 + sl.flicker * 2);
       const dip = n > 0.82 ? 0.25 : 1;
       sl.light.intensity = sl.base * dip * (0.92 + 0.08 * Math.sin(time * 3 + sl.flicker));

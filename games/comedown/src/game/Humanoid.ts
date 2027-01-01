@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { bakeVertexColored } from './batch';
 
 export type CharacterStyle =
   | 'player'
@@ -210,31 +210,6 @@ function hand(skin: THREE.Material, side: number): THREE.Group {
     g.add(finger);
   }
   return g;
-}
-
-function mergeRigid(group: THREE.Group): void {
-  const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  const meshes: THREE.Mesh[] = [];
-  for (const child of [...group.children]) {
-    const mesh = child as THREE.Mesh;
-    if (!mesh.isMesh || Array.isArray(mesh.material)) continue;
-    mesh.updateMatrix();
-    const geo = mesh.geometry.clone();
-    geo.applyMatrix4(mesh.matrix);
-    const list = buckets.get(mesh.material) ?? [];
-    list.push(geo);
-    buckets.set(mesh.material, list);
-    meshes.push(mesh);
-  }
-  if (meshes.length < 2) return;
-  for (const mesh of meshes) group.remove(mesh);
-  for (const [material, geos] of buckets) {
-    const merged = geos.length === 1 ? geos[0]! : mergeGeometries(geos, false);
-    if (!merged) continue;
-    const mesh = new THREE.Mesh(merged, material);
-    mesh.castShadow = false;
-    group.add(mesh);
-  }
 }
 
 export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
@@ -473,15 +448,54 @@ export function createCharacter(style: CharacterStyle, scale = 1): THREE.Group {
   }
 
   g.scale.setScalar(scale);
-  const parts: Parts = { armL, armR, foreL, foreR, legL, legR, shinL, shinR, torso, head, headGroup, hips, extras, bodyBits };
+  const keepShirt = (mesh: THREE.Mesh) => style === 'dealer_face' && mesh.material === shirt;
+  g.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh && mesh.material === shirt) mesh.userData.tellCloth = true;
+  });
+  const headBake = bakeVertexColored(headGroup, keepShirt, `${style}:head`);
+  bakeVertexColored(foreL, keepShirt, `${style}:foreL`);
+  bakeVertexColored(foreR, keepShirt, `${style}:foreR`);
+  bakeVertexColored(armL, (mesh) => mesh.parent !== armL || keepShirt(mesh), `${style}:armL`);
+  bakeVertexColored(armR, (mesh) => mesh.parent !== armR || keepShirt(mesh), `${style}:armR`);
+  bakeVertexColored(shinL, () => false, `${style}:shinL`);
+  bakeVertexColored(shinR, () => false, `${style}:shinR`);
+  bakeVertexColored(legL, (mesh) => mesh.parent !== legL, `${style}:legL`);
+  bakeVertexColored(legR, (mesh) => mesh.parent !== legR, `${style}:legR`);
+  bakeVertexColored(g, (mesh) => mesh === torso || mesh.parent !== g || keepShirt(mesh), `${style}:body`);
+  const liveBits = g.children.filter((child) => (child as THREE.Mesh).isMesh && child !== torso);
+  for (const bit of liveBits) bit.userData.restY = bit.position.y;
+  bodyBits.length = 0;
+  bodyBits.push(...liveBits);
+  extras.length = 0;
+  extras.push(...liveBits);
+  const parts: Parts = {
+    armL,
+    armR,
+    foreL,
+    foreR,
+    legL,
+    legR,
+    shinL,
+    shinR,
+    torso,
+    head: headBake ?? head,
+    headGroup,
+    hips,
+    extras,
+    bodyBits,
+  };
   g.userData.restArmY = 1.44;
-  mergeRigid(headGroup);
   g.userData.parts = parts;
   g.userData.style = style;
   g.userData.idle = Math.random() * 10;
   g.userData.restHeadY = headGroup.position.y;
   g.userData.restTorsoY = torso.position.y;
   g.userData.restHipY = hips.position.y;
+  g.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh) mesh.castShadow = mesh === torso || mesh.parent === headGroup;
+  });
   return g;
 }
 

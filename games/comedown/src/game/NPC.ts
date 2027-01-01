@@ -98,14 +98,22 @@ export class NPC {
   }
 
   applyTellVisual(copTellRank: number): void {
-    const shirt = (this.mesh.userData.parts as { torso: THREE.Mesh }).torso.material as THREE.MeshStandardMaterial & {
-      emissive: THREE.Color;
-      emissiveIntensity: number;
-    };
     if (this.role !== 'dealer_face' || !this.truth) return;
+    const cloth: Array<THREE.MeshStandardMaterial & { emissive: THREE.Color; emissiveIntensity: number }> = [];
+    this.mesh.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.userData.tellCloth) return;
+      const material = mesh.material as THREE.MeshStandardMaterial & { emissive: THREE.Color; emissiveIntensity: number };
+      if (!cloth.includes(material)) cloth.push(material);
+    });
+    const shirt = cloth[0];
+    if (!shirt) return;
+    const paint = (hex: number) => {
+      for (const material of cloth) material.color.setHex(hex);
+    };
     // Subtle tells
     if (this.truth === 'cop') {
-      shirt.color.setHex(copTellRank > 0 ? 0x243656 : 0x1c3328);
+      paint(copTellRank > 0 ? 0x243656 : 0x1c3328);
       if (copTellRank >= 1 && !this.mesh.getObjectByName('tell-badge')) {
         const badge = new THREE.Mesh(
           new THREE.BoxGeometry(0.062, 0.076, 0.018),
@@ -117,15 +125,17 @@ export class NPC {
         this.mesh.add(badge);
       }
       if (copTellRank >= 2) {
-        shirt.emissive = new THREE.Color(0x2244aa);
-        shirt.emissiveIntensity = 0.25;
+        for (const material of cloth) {
+          material.emissive = new THREE.Color(0x2244aa);
+          material.emissiveIntensity = 0.25;
+        }
       }
     } else if (this.truth === 'rival') {
-      shirt.color.setHex(0x3a2418);
+      paint(0x3a2418);
     } else if (this.truth === 'worker') {
-      shirt.color.setHex(0x4a2838);
+      paint(0x4a2838);
     } else {
-      shirt.color.setHex(0x1a3a28);
+      paint(0x1a3a28);
     }
   }
 
